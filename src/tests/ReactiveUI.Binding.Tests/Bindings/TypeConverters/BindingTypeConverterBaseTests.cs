@@ -9,7 +9,7 @@ namespace ReactiveUI.Binding.Tests.Bindings.TypeConverters;
 /// exercising the TryConvertTyped method's null handling and type dispatch paths
 /// through both production converters and purpose-built test stubs.
 /// </summary>
-public class BindingTypeConverterBaseTests
+public partial class BindingTypeConverterBaseTests
 {
     /// <summary>The conversion hint passed to the converter, which selects the output format.</summary>
     private const int ConversionHint = 3;
