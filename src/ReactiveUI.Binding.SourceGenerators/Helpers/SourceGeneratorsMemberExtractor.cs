@@ -5,6 +5,7 @@
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using ReactiveUI.Binding.SourceGenerators.Models;
 using ReactiveUI.Binding.SourceGenerators.Plugins.PropertyRaise;
 
@@ -236,7 +237,10 @@ internal static class SourceGeneratorsMemberExtractor
     internal static string PropertyName(string fieldName)
     {
         var start = PrefixLength(fieldName);
-        return start >= fieldName.Length
+
+        // Nothing usable is left to name a property after, as in "_", "m_" or "_1x": ReactiveUI.SourceGenerators keeps the
+        // field's name there too, and reports a collision.
+        return start >= fieldName.Length || !SyntaxFacts.IsIdentifierStartCharacter(fieldName[start])
             ? fieldName
             : char.ToUpperInvariant(fieldName[start]) + fieldName.Substring(start + 1);
     }
@@ -254,9 +258,15 @@ internal static class SourceGeneratorsMemberExtractor
             length -= AsyncSuffix.Length;
         }
 
-        return length == 0
-            ? CommandSuffix
-            : char.ToUpperInvariant(methodName[start]) + methodName.Substring(start + 1, length - 1) + CommandSuffix;
+        // Stripping left no identifier to name the command after, as for "_", "Async" or "_1x": the whole name is one,
+        // as it is in ReactiveUI.SourceGenerators.
+        if (length <= 0 || !SyntaxFacts.IsIdentifierStartCharacter(methodName[start]))
+        {
+            start = 0;
+            length = methodName.Length;
+        }
+
+        return char.ToUpperInvariant(methodName[start]) + methodName.Substring(start + 1, length - 1) + CommandSuffix;
     }
 
     /// <summary>Describes the property generated from a field.</summary>

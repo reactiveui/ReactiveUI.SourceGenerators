@@ -233,7 +233,7 @@ public class SourceGeneratorsDeclarationTests
     [Arguments("void m_Reset() { }", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::ReactiveUI.Primitives.RxVoid> ResetCommand")]
     [Arguments("void _clear() { }", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::ReactiveUI.Primitives.RxVoid> ClearCommand")]
     [Arguments("int SendAsync() => 0;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, int> SendAsyncCommand")]
-    [Arguments("Task Async() => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::ReactiveUI.Primitives.RxVoid> Command")]
+    [Arguments("Task Async() => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::ReactiveUI.Primitives.RxVoid> AsyncCommand")]
     public async Task ReactiveCommand_DeclaresTypedCommand(string method, string property) =>
         await Assert.That(Declarations(CommandModel(method), PrimitivesReactiveUI)).Contains($"public global::ReactiveUI.{property} {{ get {{ throw null; }} }}");
 
