@@ -56,7 +56,7 @@ public static class BindCommandExamples
         Console.WriteLine(view.AddButton.IsEnabled);
 
         // The command starts the work and returns, so start listening for the new selection before the click.
-        Task<TodoItem> added = viewModel.WhenChanged(static x => x.SelectedItem).Where(static item => item is not null).FirstAsync();
+        Task<TodoItem?> added = viewModel.WhenChanged(static x => x.SelectedItem).Where(static item => item is not null).FirstAsync();
         ((IButtonController)view.AddButton).SendClicked();
         await added;
 

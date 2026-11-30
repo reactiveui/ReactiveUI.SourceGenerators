@@ -291,7 +291,13 @@ public static class PropertyPathExamples
 
         browser.SelectedObject = launchBanner;
 
-        using (browser.WhenChanged(static x => x.SelectedObject!).Subscribe(selected => keys.Add(selected.Key)))
+        using (browser.WhenChanged(static x => x.SelectedObject).Subscribe(selected =>
+        {
+            if (selected is not null)
+            {
+                keys.Add(selected.Key);
+            }
+        }))
         {
             // A plain setter raises nothing, so the subscriber is not told.
             launchBanner.Key = RenamedLaunchBannerKey;
