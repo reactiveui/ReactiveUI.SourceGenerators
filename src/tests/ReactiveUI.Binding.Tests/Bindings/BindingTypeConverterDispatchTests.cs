@@ -7,7 +7,7 @@ using ReactiveUI.Binding.Tests.TestModels;
 namespace ReactiveUI.Binding.Tests.Bindings;
 
 /// <summary>Unit tests for <see cref="BindingTypeConverterDispatch"/>.</summary>
-public class BindingTypeConverterDispatchTests
+public partial class BindingTypeConverterDispatchTests
 {
     /// <summary>The value the stub fallback converter returns.</summary>
     private const string FallbackResult = "fallback";

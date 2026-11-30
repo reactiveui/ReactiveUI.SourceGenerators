@@ -45,46 +45,31 @@ public static class RuntimeBindingConverter
         }
 
         object? boxed = value;
+        if (resolved is null)
+        {
+            return TryReadValue(boxed, out result);
+        }
+
+        // A converter for the declared pair can accept a source whose boxed type is more specific.
         object? converted;
-
-        if (converterOverride is not null)
+        var success = resolved is IBindingTypeConverter converter && converter.FromType == fromType && converter.ToType == toType
+            ? converter.TryConvertTyped(boxed, conversionHint, out converted)
+            : BindingTypeConverterDispatch.TryConvertAny(resolved, fromType, boxed, toType, conversionHint, out converted);
+        if (success)
         {
-            if (BindingTypeConverterDispatch.TryConvert(converterOverride, boxed, toType, conversionHint, out converted)
-                && converted is TTo typedOverride)
-            {
-                result = typedOverride;
-                return true;
-            }
-
-            result = default!;
-            return false;
-        }
-
-        if (resolved is null && TryPassThrough(boxed, out result))
-        {
-            return true;
-        }
-
-        if (BindingTypeConverterDispatch.TryConvertAny(resolved, fromType, boxed, toType, conversionHint, out converted)
-            && converted is TTo typed)
-        {
-            result = typed;
-            return true;
+            return TryReadValue(converted, out result);
         }
 
         result = default!;
         return false;
     }
 
-    /// <summary>Passes a value through unconverted when nothing is registered for the pair.</summary>
+    /// <summary>Accepts a boxed value, including null, when it fits the target type.</summary>
     /// <typeparam name="TTo">The target property type.</typeparam>
-    /// <param name="value">The boxed source value.</param>
-    /// <param name="result">The value as the target type when it passes through.</param>
-    /// <returns>
-    /// <see langword="true"/> when the value already is the target type at runtime (an object-typed
-    /// <c>SelectedItem</c> holding a string, or an int bound to an int), or is a null the target can hold.
-    /// </returns>
-    private static bool TryPassThrough<TTo>(object? value, out TTo result)
+    /// <param name="value">The boxed source or converter output.</param>
+    /// <param name="result">The value as the target type.</param>
+    /// <returns>True when the target type can hold the value.</returns>
+    private static bool TryReadValue<TTo>(object? value, out TTo result)
     {
         if (value is TTo same)
         {

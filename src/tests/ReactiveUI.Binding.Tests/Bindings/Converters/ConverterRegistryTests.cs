@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 namespace ReactiveUI.Binding.Tests.Bindings.Converters;
 
 /// <summary>Tests for the converter registries.</summary>
-public class ConverterRegistryTests
+public partial class ConverterRegistryTests
 {
     /// <summary>A negative affinity, which means the converter does not apply.</summary>
     private const int NegativeAffinity = -5;
