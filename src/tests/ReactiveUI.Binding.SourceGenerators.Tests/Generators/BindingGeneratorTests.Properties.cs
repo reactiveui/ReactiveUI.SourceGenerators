@@ -2,16 +2,17 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
-using System.Text;
 using CsCheck;
 using Microsoft.CodeAnalysis.CSharp;
 using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
+using MethodImpl = System.Runtime.CompilerServices.MethodImplAttribute;
+using MethodImplOptions = System.Runtime.CompilerServices.MethodImplOptions;
+using StringBuilder = System.Text.StringBuilder;
 
-namespace ReactiveUI.Binding.SourceGenerators.Tests;
+namespace ReactiveUI.Binding.SourceGenerators.Tests.Generators;
 
 /// <summary>Generates random view-model graphs and call sites, and checks what the binding generator writes for them compiles.</summary>
-public class BindingGeneratorCompileFuzzTests
+public partial class BindingGeneratorTests
 {
     /// <summary>How many sources one property runs; each one builds a whole compilation.</summary>
     private const int FuzzIterations = 100;
@@ -47,7 +48,8 @@ public class BindingGeneratorCompileFuzzTests
         Gen.Select(Gen.OneOf(PropertyNames).Array[1, MaxDepth], Gen.OneOf(LeafTypes));
 
     /// <summary>Any combination of call kinds.</summary>
-    private static readonly Gen<bool[]> Calls = Gen.Bool.Array[CallKinds];
+    private static readonly Gen<bool[]> Calls = Gen.Select(Gen.Int[0, CallKinds - 1], Gen.Bool.Array[CallKinds])
+        .Select(static sample => sample.Item2.Select((selected, index) => selected || index == sample.Item1).ToArray());
 
     /// <summary>Whatever the chain and the calls over it, the generator does not throw, its files are named uniquely, and the output compiles.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
@@ -63,6 +65,7 @@ public class BindingGeneratorCompileFuzzTests
                 var hints = results.GeneratedSources.Select(static s => s.HintName).ToArray();
 
                 await Assert.That(results.Exception).IsNull();
+                await Assert.That(hints).IsNotEmpty();
                 await Assert.That(hints.Distinct(StringComparer.Ordinal).Count()).IsEqualTo(hints.Length);
                 await Assert.That(run.CompilationErrors.Select(static d => d.ToString()).ToArray()).IsEmpty();
             },
