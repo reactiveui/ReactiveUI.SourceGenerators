@@ -8,7 +8,7 @@ using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 namespace ReactiveUI.Binding.SourceGenerators.Tests;
 
 /// <summary>Snapshot tests for the bodies and helper fields written for <c>[ObservableAsProperty]</c> partial properties.</summary>
-public class ObservableAsPropertyGeneratorTests
+public partial class ObservableAsPropertyGeneratorTests
 {
     /// <summary>Splitting text on something that appears once gives this many parts.</summary>
     private const int PartsForOneOccurrence = 2;

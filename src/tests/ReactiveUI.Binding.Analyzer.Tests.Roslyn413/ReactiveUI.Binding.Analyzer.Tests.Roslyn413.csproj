@@ -10,6 +10,7 @@
 
   <ItemGroup>
     <PackageReference Include="TUnit"/>
+    <PackageReference Include="CsCheck"/>
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces"/>
     <PackageReference Include="Basic.Reference.Assemblies.Net100"/>
     <PackageReference Include="Basic.Reference.Assemblies.Net90"/>

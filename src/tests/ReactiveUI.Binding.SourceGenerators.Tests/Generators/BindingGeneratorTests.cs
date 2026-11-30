@@ -8,7 +8,7 @@ using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 namespace ReactiveUI.Binding.SourceGenerators.Tests.Generators;
 
 /// <summary>Tests that generated infrastructure follows the operations a consumer uses.</summary>
-public class BindingGeneratorTests
+public partial class BindingGeneratorTests
 {
     /// <summary>The output containing selected native observation helpers.</summary>
     private const string ObservationHelpersFile = "ObservationHelpers.g.cs";

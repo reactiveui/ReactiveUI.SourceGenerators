@@ -120,7 +120,7 @@ public static class CommandBinderExamples
     /// <returns>A task that completes when the added item is stored.</returns>
     public static async Task BindButtonWithRegisteredBinder(TodoListViewModel viewModel, TodoView view)
     {
-        IAwaitSignal<TodoItem> added = viewModel.WhenChanged(static x => x.SelectedItem).Where(static item => item is not null).Take(1).GetAwaiter();
+        IAwaitSignal<TodoItem?> added = viewModel.WhenChanged(static x => x.SelectedItem).Where(static item => item is not null).Take(1).GetAwaiter();
 
         using (view.BindCommand(viewModel, static x => x.AddCommand, static v => v.AddButton))
         {

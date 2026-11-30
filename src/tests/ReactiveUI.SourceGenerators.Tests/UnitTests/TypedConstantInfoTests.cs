@@ -8,7 +8,7 @@ using ReactiveUI.SourceGenerators.Helpers;
 namespace ReactiveUI.SourceGenerator.Tests;
 
 /// <summary>Tests serializable typed-constant models and their Roslyn factories.</summary>
-public sealed class TypedConstantInfoTests
+public sealed partial class TypedConstantInfoTests
 {
     /// <summary>The fully qualified Int32 type name.</summary>
     private const string Int32TypeName = "global::System.Int32";

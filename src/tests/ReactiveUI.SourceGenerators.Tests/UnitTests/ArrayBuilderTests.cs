@@ -7,7 +7,7 @@ using ReactiveUI.SourceGenerators.Helpers;
 namespace ReactiveUI.SourceGenerator.Tests;
 
 /// <summary>Unit tests for <see cref="ArrayBuilder{T}"/>.</summary>
-public sealed class ArrayBuilderTests
+public sealed partial class ArrayBuilderTests
 {
     /// <summary>The expected answer value.</summary>
     private const int Answer = 42;

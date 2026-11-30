@@ -10,7 +10,7 @@ using ReactiveUI.Binding.Tests.TestModels;
 namespace ReactiveUI.Binding.Tests.Observables;
 
 /// <summary>Unit tests for <see cref="PropertyChangingObservable{T}"/>.</summary>
-public class PropertyChangingObservableTests
+public partial class PropertyChangingObservableTests
 {
     /// <summary>The initial name value assigned to the view model under test.</summary>
     private const string InitialName = "Alice";

@@ -12,7 +12,7 @@ namespace ReactiveUI.Binding.Tests.Fallback;
 /// A refused conversion is the case that matters: the generated binding skips the assignment for that
 /// emission rather than writing a default, so the failure has to be reported rather than absorbed.
 /// </remarks>
-public class RuntimeBindingConverterTests
+public partial class RuntimeBindingConverterTests
 {
     /// <summary>The value handed to the conversion.</summary>
     private const string SourceValue = "41";

@@ -22,7 +22,7 @@ namespace ReactiveUI.SourceGenerators.CodeFixers;
 /// <remarks>
 /// Where the project's language version allows it, the property becomes a <c>[Reactive]</c> partial property, and its
 /// containing types become partial: the property stays the one the code declares, so other generators can bind to it.
-/// Otherwise it becomes a <c>[Reactive]</c> field, from which the generator writes the property.
+/// Otherwise it becomes a <c>[Reactive]</c> field, from which the generator writes the property in a partial type.
 /// </remarks>
 [ExportCodeFixProvider(LanguageNames.CSharp, Name = nameof(PropertyToReactiveFieldCodeFixProvider))]
 public sealed class PropertyToReactiveFieldCodeFixProvider : CodeFixProvider
@@ -59,15 +59,20 @@ public sealed class PropertyToReactiveFieldCodeFixProvider : CodeFixProvider
         if (CanUsePartialProperty(propertyDeclaration))
         {
             const string title = "Convert to Reactive partial property";
-            var partialRoot = ConvertToPartialProperty(root, propertyDeclaration);
+            var partialRoot = ReplaceWithReactiveMember(root, propertyDeclaration, ConvertToPartialProperty(propertyDeclaration));
             context.RegisterCodeFix(
                 CodeAction.Create(title, _ => Task.FromResult(context.Document.WithSyntaxRoot(partialRoot)), title),
                 diagnostic);
             return;
         }
 
+        if (FieldNameFor(propertyDeclaration.Identifier.ValueText) is not { } fieldName)
+        {
+            return;
+        }
+
         const string fieldTitle = "Convert to Reactive field";
-        var fieldRoot = root.ReplaceNode(propertyDeclaration, ConvertToField(propertyDeclaration));
+        var fieldRoot = ReplaceWithReactiveMember(root, propertyDeclaration, ConvertToField(propertyDeclaration, fieldName));
         context.RegisterCodeFix(
             CodeAction.Create(fieldTitle, _ => Task.FromResult(context.Document.WithSyntaxRoot(fieldRoot)), fieldTitle),
             diagnostic);
@@ -87,11 +92,12 @@ public sealed class PropertyToReactiveFieldCodeFixProvider : CodeFixProvider
             && typeof(CSharpSyntaxTree).Assembly.GetName().Version >= PartialPropertyRoslynVersion;
     }
 
-    /// <summary>Makes a property a <c>[Reactive]</c> partial property, and its containing types partial.</summary>
+    /// <summary>Replaces a property and makes every type the generator reopens partial.</summary>
     /// <param name="root">The syntax root.</param>
     /// <param name="propertyDeclaration">The property.</param>
+    /// <param name="replacement">The reactive member that replaces the property.</param>
     /// <returns>The updated syntax root.</returns>
-    private static SyntaxNode ConvertToPartialProperty(SyntaxNode root, PropertyDeclarationSyntax propertyDeclaration)
+    private static SyntaxNode ReplaceWithReactiveMember(SyntaxNode root, PropertyDeclarationSyntax propertyDeclaration, MemberDeclarationSyntax replacement)
     {
         var nodes = new List<SyntaxNode> { propertyDeclaration };
         foreach (var type in propertyDeclaration.Ancestors())
@@ -102,24 +108,46 @@ public sealed class PropertyToReactiveFieldCodeFixProvider : CodeFixProvider
             }
         }
 
-        // The nodes are the property and its containing types, so anything but the property is a type.
-        return root.ReplaceNodes(nodes, static (_, rewritten) => rewritten is PropertyDeclarationSyntax property
-            ? property
-                .WithoutLeadingTrivia()
-                .AddModifiers(Token(SyntaxKind.PartialKeyword))
-                .AddAttributeLists(ReactiveAttributeList())
-                .WithLeadingTrivia(property.GetLeadingTrivia())
-                .WithAdditionalAnnotations(Formatter.Annotation)
-            : ((TypeDeclarationSyntax)rewritten).AddModifiers(Token(SyntaxKind.PartialKeyword)));
+        // Both generator paths reopen the type and every containing type in a separate file.
+        return root.ReplaceNodes(nodes, (_, rewritten) => rewritten is TypeDeclarationSyntax type
+            ? type.AddModifiers(Token(SyntaxKind.PartialKeyword))
+            : replacement);
+    }
+
+    /// <summary>Makes a <c>[Reactive]</c> partial property.</summary>
+    /// <param name="propertyDeclaration">The property.</param>
+    /// <returns>The partial property declaration.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static PropertyDeclarationSyntax ConvertToPartialProperty(PropertyDeclarationSyntax propertyDeclaration) =>
+        propertyDeclaration
+            .WithoutLeadingTrivia()
+            .AddModifiers(Token(SyntaxKind.PartialKeyword))
+            .AddAttributeLists(ReactiveAttributeList())
+            .WithLeadingTrivia(propertyDeclaration.GetLeadingTrivia())
+            .WithAdditionalAnnotations(Formatter.Annotation);
+
+    /// <summary>Gets the field name when the generator can reproduce the property's name from it.</summary>
+    /// <param name="propertyName">The property's name without any identifier escape.</param>
+    /// <returns>The field name, or null when the conversion would rename the property.</returns>
+    private static string? FieldNameFor(string propertyName)
+    {
+        if (propertyName.Length == 0 || propertyName[0] == '_')
+        {
+            return null;
+        }
+
+        var initial = char.ToLowerInvariant(propertyName[0]);
+
+        // The generator strips the prefix and uppercases the initial. Do not offer a fix that renames the API.
+        return char.ToUpperInvariant(initial) == propertyName[0] ? $"_{initial}{propertyName.Remove(0, 1)}" : null;
     }
 
     /// <summary>Makes a <c>[Reactive]</c> field for a property.</summary>
     /// <param name="propertyDeclaration">The property.</param>
+    /// <param name="fieldName">The field that recreates the property's name.</param>
     /// <returns>The field declaration.</returns>
-    private static FieldDeclarationSyntax ConvertToField(PropertyDeclarationSyntax propertyDeclaration)
+    private static FieldDeclarationSyntax ConvertToField(PropertyDeclarationSyntax propertyDeclaration, string fieldName)
     {
-        var propertyName = propertyDeclaration.Identifier.Text;
-        var fieldName = $"_{char.ToLowerInvariant(propertyName[0])}{propertyName.Remove(0, 1)}";
         var attributeSyntaxes = new List<AttributeListSyntax>();
         foreach (var attributeList in propertyDeclaration.AttributeLists)
         {

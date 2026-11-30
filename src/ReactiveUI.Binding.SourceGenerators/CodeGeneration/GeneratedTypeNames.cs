@@ -281,7 +281,7 @@ internal static class GeneratedTypeNames
         string castTypeName,
         string objectExpression)
     {
-        var read = $"(({castTypeName}){objectExpression}).{segment.PropertyName}";
+        var read = $"(({castTypeName}){objectExpression}).{segment.Identifier}";
 
         // A view exposing its view model as a base or an interface narrows the read to the view model the call site named.
         return segment.ReadCastTypeFullName is null

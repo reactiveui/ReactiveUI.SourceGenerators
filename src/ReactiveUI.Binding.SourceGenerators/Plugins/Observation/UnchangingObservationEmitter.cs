@@ -38,5 +38,5 @@ internal static class UnchangingObservationEmitter
         string castTypeName) =>
         sb.Append(GeneratedTypeNames.OpenUnchangingProperty).Append(segment.PropertyTypeFullName)
             .Append(">(((").Append(castTypeName).Append(')').Append(rootVar).Append(").")
-            .Append(segment.PropertyName).Append(')');
+            .Append(segment.Identifier).Append(')');
 }

@@ -8,7 +8,7 @@ using ReactiveUI.Binding.SourceGenerators.Models;
 namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
 
 /// <summary>Tests for <see cref="InterceptorEmitter"/>.</summary>
-public class InterceptorEmitterTests
+public partial class InterceptorEmitterTests
 {
     /// <summary>
     /// One generated method claims every call site that reaches its body, so it carries one attribute per call site,

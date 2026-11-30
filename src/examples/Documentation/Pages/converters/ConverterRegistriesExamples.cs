@@ -3,6 +3,8 @@
 // See the LICENSE file in the project root for full license information.
 
 using ReactiveUI.Binding.Builder;
+using ReactiveUI.Binding.Documentation.Todo;
+using ReactiveUI.Binding.Fallback;
 
 namespace ReactiveUI.Binding.Documentation.Converters;
 
@@ -42,6 +44,20 @@ public static class ConverterRegistriesExamples
         // BooleanToStringTypeConverter
         // StringToGuidTypeConverter
         // NullableDateOnlyToStringTypeConverter
+        // True
+    }
+
+    /// <summary>Compares an object-typed selection with a hint using the registered equality converter.</summary>
+    public static void CompareSelectedPriority()
+    {
+        object selectedPriority = TodoPriority.High;
+        bool converted = RuntimeBindingConverter.TryConvert<object, bool>(selectedPriority, TodoPriority.High, null, out var matches);
+
+        Console.WriteLine(converted);
+        Console.WriteLine(matches);
+
+        // Output:
+        // True
         // True
     }
 }

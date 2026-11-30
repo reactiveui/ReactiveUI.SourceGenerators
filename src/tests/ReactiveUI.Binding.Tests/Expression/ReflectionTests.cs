@@ -9,7 +9,7 @@ using ReactiveUI.Binding.Tests.TestModels;
 namespace ReactiveUI.Binding.Tests.Expression;
 
 /// <summary>Tests for the <see cref="Reflection"/> class.</summary>
-public class ReflectionTests
+public partial class ReflectionTests
 {
     /// <summary>The name of the public field the reflection tests resolve.</summary>
     private const string PublicFieldName = "PublicField";

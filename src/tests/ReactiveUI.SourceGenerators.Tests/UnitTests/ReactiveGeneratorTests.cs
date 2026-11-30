@@ -7,7 +7,7 @@ using System.Runtime.CompilerServices;
 namespace ReactiveUI.SourceGenerator.Tests;
 
 /// <summary>Unit tests for the Reactive generator.</summary>
-public class ReactiveGeneratorTests : TestBase<ReactiveGenerator>
+public partial class ReactiveGeneratorTests : TestBase<ReactiveGenerator>
 {
     /// <summary>Source containing nested reactive classes used by the nested-class generation test.</summary>
     private const string NestedClassSource = """

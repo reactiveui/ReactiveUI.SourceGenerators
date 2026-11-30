@@ -41,9 +41,6 @@ internal static class CodeGeneratorHelpers
     /// <summary>The name a guarded assignment gives the local holding one walked intermediate.</summary>
     private const string ParentLocalPrefix = "__parent";
 
-    /// <summary>Extra buffer capacity for the escaping a string literal adds.</summary>
-    private const int EscapeOverheadCapacity = 4;
-
     /// <summary>The initial seed value for the polynomial hash used by <see cref="ComputeStableMethodSuffix(string, string, int, string)"/>.</summary>
     private const long HashSeed = 17L;
 
@@ -136,7 +133,7 @@ internal static class CodeGeneratorHelpers
     internal static string AppendSegmentRead(string parent, PropertyPathSegment segment)
     {
         var sb = new PooledStringBuilder(parent.Length + PerPathSegmentCapacity);
-        _ = sb.Append(parent).Append('.').Append(segment.PropertyName);
+        _ = sb.Append(parent).Append('.').Append(segment.Identifier);
 
         if (segment.ReadCastTypeFullName is null)
         {
@@ -209,12 +206,12 @@ internal static class CodeGeneratorHelpers
 
         _ = writer.BeginIf().Append($"{GeneratedTypeNames.EqualityComparer}<")
             .Append(leaf.PropertyTypeFullName).Append(">.Default.Equals(")
-            .Append(parent).Append('.').Append(leaf.PropertyName).Append(", ")
+            .Append(parent).Append('.').Append(leaf.Identifier).Append(", ")
             .Append(valueExpression).Append(')').CloseCondition()
             .Line("return;")
             .CloseBlock()
             .BlankLine()
-            .Append(parent).Append('.').Append(leaf.PropertyName)
+            .Append(parent).Append('.').Append(leaf.Identifier)
             .Append(" = ").Append(valueExpression).EndStatement();
     }
 
@@ -282,8 +279,9 @@ internal static class CodeGeneratorHelpers
 
         // Take the last 2 segments (e.g., "src/MyFile.cs" or "ViewModels/MyViewModel.cs")
         var lastSlash = filePath.LastIndexOf('/');
-        if (lastSlash < 0)
+        if (lastSlash <= 0)
         {
+            // A leading separator has no preceding character to search.
             return filePath;
         }
 
@@ -301,7 +299,7 @@ internal static class CodeGeneratorHelpers
         for (var i = 0; i < value.Length; i++)
         {
             var character = value[i];
-            if (character is not ('\\' or '"'))
+            if (!SourceWriter.NeedsEscape(character))
             {
                 continue;
             }
@@ -310,30 +308,8 @@ internal static class CodeGeneratorHelpers
             break;
         }
 
-        if (!needsEscape)
-        {
-            return value;
-        }
-
-        var sb = new PooledStringBuilder(value.Length + EscapeOverheadCapacity);
-        for (var i = 0; i < value.Length; i++)
-        {
-            var character = value[i];
-            if (character == '\\')
-            {
-                _ = sb.Append("\\\\");
-            }
-            else if (character == '"')
-            {
-                _ = sb.Append("\\\"");
-            }
-            else
-            {
-                _ = sb.Append(character);
-            }
-        }
-
-        return sb.ToStringAndReturn();
+        // The writer owns the escape table so a literal written through it and one built here never differ.
+        return needsEscape ? SourceWriter.Rent().AppendEscaped(value).ToStringAndReturn() : value;
     }
 
     /// <summary>Hands finished source to the compilation, retargeted onto the consumer's runtime flavour.</summary>

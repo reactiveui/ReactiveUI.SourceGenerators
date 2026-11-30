@@ -18,7 +18,7 @@ namespace ReactiveUI.Binding.SourceGenerators.Tests;
 /// type built from one. A build that intercepts claims them with generic interceptors. Every other build fails at the
 /// call with RXUIBIND015 as an error, and no generated file names the type.
 /// </summary>
-public class UnnameableTypeCallSiteTests
+public partial class UnnameableTypeCallSiteTests
 {
     /// <summary>The interception attribute a claimed call site carries.</summary>
     private const string InterceptsAttribute = "InterceptsLocation(";

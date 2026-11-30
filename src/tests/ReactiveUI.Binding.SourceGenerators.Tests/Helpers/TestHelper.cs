@@ -74,14 +74,32 @@ public static class TestHelper
     /// <param name="assemblyName">The name to give the compilation's own assembly.</param>
     /// <param name="additionalReferences">References to add on top of the framework and runtime ones.</param>
     /// <returns>A compilation ready for testing.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static Compilation CreateCompilation(
         string source,
         CSharpParseOptions parseOptions,
         bool useReactiveRuntime,
         string assemblyName,
-        ImmutableArray<MetadataReference> additionalReferences)
+        ImmutableArray<MetadataReference> additionalReferences) =>
+        CreateCompilation(source, parseOptions, useReactiveRuntime, assemblyName, additionalReferences, CancellationToken.None);
+
+    /// <summary>Creates a compilation from source parsed with the given options.</summary>
+    /// <param name="source">The source code to compile.</param>
+    /// <param name="parseOptions">The options the consumer's source is parsed with.</param>
+    /// <param name="useReactiveRuntime">Whether to reference the System.Reactive flavour rather than the lean one.</param>
+    /// <param name="assemblyName">The name to give the compilation's own assembly.</param>
+    /// <param name="additionalReferences">References to add on top of the framework and runtime ones.</param>
+    /// <param name="cancellationToken">Cancels parsing the source.</param>
+    /// <returns>A compilation ready for testing.</returns>
+    public static Compilation CreateCompilation(
+        string source,
+        CSharpParseOptions parseOptions,
+        bool useReactiveRuntime,
+        string assemblyName,
+        ImmutableArray<MetadataReference> additionalReferences,
+        CancellationToken cancellationToken)
     {
-        var syntaxTree = CSharpSyntaxTree.ParseText(source, parseOptions);
+        var syntaxTree = CSharpSyntaxTree.ParseText(source, parseOptions, cancellationToken: cancellationToken);
 
 #if NET11_0_OR_GREATER
         IEnumerable<MetadataReference> references = Basic.Reference.Assemblies.Net110.References.All;
@@ -325,11 +343,27 @@ public static class TestHelper
     /// <param name="rootNamespace">The root namespace the build exposes, or <see langword="null"/> for none.</param>
     /// <param name="emitGeneratedCodeMarkers">Whether the build asks for the generated-file markers.</param>
     /// <returns>A <see cref="GeneratorTestResult"/> containing driver, compilation, and diagnostics.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static GeneratorTestResult RunGenerator(
         Compilation compilation,
         CSharpParseOptions parseOptions,
         string? rootNamespace,
-        bool emitGeneratedCodeMarkers)
+        bool emitGeneratedCodeMarkers) =>
+        RunGenerator(compilation, parseOptions, rootNamespace, emitGeneratedCodeMarkers, CancellationToken.None);
+
+    /// <summary>Runs the source generator with the parse options supplied for both input and output.</summary>
+    /// <param name="compilation">The compilation to generate against.</param>
+    /// <param name="parseOptions">The options generated code is parsed with, and that the generator reads.</param>
+    /// <param name="rootNamespace">The root namespace the build exposes, or <see langword="null"/> for none.</param>
+    /// <param name="emitGeneratedCodeMarkers">Whether the build asks for the generated-file markers.</param>
+    /// <param name="cancellationToken">Cancels generation.</param>
+    /// <returns>A <see cref="GeneratorTestResult"/> containing driver, compilation, and diagnostics.</returns>
+    public static GeneratorTestResult RunGenerator(
+        Compilation compilation,
+        CSharpParseOptions parseOptions,
+        string? rootNamespace,
+        bool emitGeneratedCodeMarkers,
+        CancellationToken cancellationToken)
     {
         var generator = new BindingGenerator();
 
@@ -342,7 +376,7 @@ public static class TestHelper
                 default,
                 true));
 
-        driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var diagnostics);
+        driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out var diagnostics, cancellationToken);
 
         return new(driver, outputCompilation, diagnostics);
     }

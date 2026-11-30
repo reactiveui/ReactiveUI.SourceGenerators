@@ -2,6 +2,8 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using Microsoft.CodeAnalysis.CSharp;
+
 namespace ReactiveUI.Binding.SourceGenerators.Models;
 
 /// <summary>
@@ -50,4 +52,9 @@ internal sealed record PropertyPathSegment(
     ClassBindingInfo? DeclaringTypeInfo,
     string? ReadCastTypeFullName = null,
     bool IsField = false,
-    bool IsNullableReference = false);
+    bool IsNullableReference = false)
+{
+    /// <summary>Gets the property's name as it is written in source, with <c>@</c> in front of a keyword.</summary>
+    /// <remarks>The symbol's name has no <c>@</c>, so a property named <c>event</c> or <c>class</c> would not parse as a member access.</remarks>
+    internal string Identifier => SyntaxFacts.GetKeywordKind(PropertyName) == SyntaxKind.None ? PropertyName : $"@{PropertyName}";
+}

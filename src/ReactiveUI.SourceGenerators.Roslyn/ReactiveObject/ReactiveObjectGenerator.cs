@@ -17,12 +17,6 @@ namespace ReactiveUI.SourceGenerators;
 [Generator(LanguageNames.CSharp)]
 public sealed class ReactiveObjectGenerator : IIncrementalGenerator
 {
-    /// <summary>Gets the generator type name used in generated-code metadata.</summary>
-    internal static readonly string GeneratorName = typeof(ReactiveObjectGenerator).FullName!;
-
-    /// <summary>Gets the generator assembly version used in generated-code metadata.</summary>
-    internal static readonly string GeneratorVersion = typeof(ReactiveObjectGenerator).Assembly.GetName().Version.ToString();
-
     /// <inheritdoc/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -33,8 +27,6 @@ public sealed class ReactiveObjectGenerator : IIncrementalGenerator
                 AttributeDefinitions.ReactiveObjectAttributeType,
                 static (node, _) => node is ClassDeclarationSyntax { AttributeLists.Count: > 0 } declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword),
                 static (context, token) => GetClassInfo(context, token))
-            .Where(static x => x is not null)
-            .Select(static (x, _) => x!)
             .GroupByTarget(static info => info.TargetInfo)
             .WithTrackingName(TrackingNames.ReactiveObjectTypes);
 
@@ -48,29 +40,13 @@ public sealed class ReactiveObjectGenerator : IIncrementalGenerator
     /// <summary>Creates metadata for a ReactiveObject-annotated class.</summary>
     /// <param name="context">The attribute syntax context for the class.</param>
     /// <param name="token">The cancellation token for the generator operation.</param>
-    /// <returns>The class metadata, or <see langword="null"/> when not applicable.</returns>
-    private static ReactiveObjectInfo? GetClassInfo(in GeneratorAttributeSyntaxContext context, CancellationToken token)
+    /// <returns>The class metadata.</returns>
+    private static ReactiveObjectInfo GetClassInfo(in GeneratorAttributeSyntaxContext context, CancellationToken token)
     {
-        if (!(context.TargetNode is ClassDeclarationSyntax declaredClass && declaredClass.Modifiers.Any(SyntaxKind.PartialKeyword)))
-        {
-            return default;
-        }
-
-        var symbol = context.TargetSymbol;
         token.ThrowIfCancellationRequested();
 
-        if (symbol is not INamedTypeSymbol classSymbol)
-        {
-            return default;
-        }
-
-        token.ThrowIfCancellationRequested();
-
-        // Get the containing type info
-        var targetInfo = TargetInfo.From(classSymbol);
-
-        token.ThrowIfCancellationRequested();
-        return new(targetInfo);
+        // The syntax predicate admits only class declarations, whose symbols are always named types.
+        return new(TargetInfo.From((INamedTypeSymbol)context.TargetSymbol));
     }
 
     /// <summary>Generates the complete source document for a ReactiveObject declaration.</summary>
@@ -88,8 +64,8 @@ public sealed class ReactiveObjectGenerator : IIncrementalGenerator
             .Lines(integration.UsingDirectives)
             .BlankLine();
 
-        // Only the namespace encloses the type: containing types have never been declared around it.
-        var depth = writer.OpenNamespace(target.TargetNamespace);
+        // The implementation must extend the nested type, not declare a different top-level type.
+        var depth = writer.OpenNamespace(target.TargetNamespace) + writer.OpenContainingTypes(target.ParentInfo);
         _ = writer.Line("/// <summary>")
             .Append("/// Partial class for the ").Append(target.TargetName).Line(" which contains ReactiveUI IReactiveObject initialization.")
             .Line("/// </summary>")

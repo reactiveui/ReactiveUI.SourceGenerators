@@ -8,6 +8,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Threading;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using ReactiveUI.SourceGenerators.CodeGeneration;
 using ReactiveUI.SourceGenerators.Extensions;
@@ -670,6 +671,13 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
             && string.CompareOrdinal(methodName, methodName.Length - AsyncSuffix.Length, AsyncSuffix, 0, AsyncSuffix.Length) == 0)
         {
             length -= AsyncSuffix.Length;
+        }
+
+        // Stripping left no identifier to name the command after, as for "_", "Async" or "_1x"; the whole name is one.
+        if (length <= 0 || !SyntaxFacts.IsIdentifierStartCharacter(methodName[start]))
+        {
+            length = methodName.Length;
+            return 0;
         }
 
         return start;

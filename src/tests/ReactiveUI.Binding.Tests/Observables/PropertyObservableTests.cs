@@ -10,7 +10,7 @@ using ReactiveUI.Binding.Tests.TestModels;
 namespace ReactiveUI.Binding.Tests.Observables;
 
 /// <summary>Unit tests for <see cref="PropertyObservable{T}"/>.</summary>
-public class PropertyObservableTests
+public partial class PropertyObservableTests
 {
     /// <summary>How long to wait for a property notification to arrive.</summary>
     private const int NotificationDelayMilliseconds = 10;

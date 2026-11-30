@@ -8,7 +8,7 @@ using ReactiveUI.Binding.Observables;
 namespace ReactiveUI.Binding.Tests.Observables;
 
 /// <summary>Unit tests for <see cref="EventObservable{T}"/>.</summary>
-public class EventObservableTests
+public partial class EventObservableTests
 {
     /// <summary>The initial value produced by the event observable's getter.</summary>
     private const string InitialValue = "initial";

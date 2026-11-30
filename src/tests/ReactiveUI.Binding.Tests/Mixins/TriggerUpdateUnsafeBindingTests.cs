@@ -11,7 +11,7 @@ namespace ReactiveUI.Binding.Tests.Mixins;
 
 /// <summary>Tests the signal-driven Unsafe binding surface.</summary>
 [TestExecutor<BindingBuilderTestExecutor>]
-public class TriggerUpdateUnsafeBindingTests
+public partial class TriggerUpdateUnsafeBindingTests
 {
     /// <summary>The view model's initial value.</summary>
     private const string ModelValue = "model";

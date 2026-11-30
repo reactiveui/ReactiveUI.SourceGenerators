@@ -124,8 +124,8 @@ internal static class ChainRegistrationEmitter
             .Append('(').Append(declaringType).Append(')').Append(sourceExpression).Append(", ")
             .AppendQuoted(segment.PropertyName).Append(", ")
             .Append(options.GeneratedAffinity).Append(", ").AppendLiteral(options.IsBeforeChange).Line(",")
-            .Append("__o => __o.").Append(segment.PropertyName).Line(",")
-            .Append("() => __e => __e.").Append(segment.PropertyName).Line(",");
+            .Append("__o => __o.").Append(segment.Identifier).Line(",")
+            .Append("() => __e => __e.").Append(segment.Identifier).Line(",");
     }
 
     /// <summary>What a choice tells the runtime about the generated observation it may replace.</summary>

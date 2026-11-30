@@ -174,7 +174,13 @@ public static class NotifyPropertyChangedExamples
     {
         browser.SelectedObject = first;
 
-        using (browser.WhenChanged(static x => x.SelectedObject!).Subscribe(static selected => Console.WriteLine(selected.Size)))
+        using (browser.WhenChanged(static x => x.SelectedObject).Subscribe(static selected =>
+        {
+            if (selected is not null)
+            {
+                Console.WriteLine(selected.Size);
+            }
+        }))
         {
             first.Size = ResizedBytes;
             browser.SelectedObject = second;

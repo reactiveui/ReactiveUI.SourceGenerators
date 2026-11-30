@@ -7,7 +7,7 @@ using ReactiveUI.Binding.SourceGenerators.CodeGeneration;
 namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
 
 /// <summary>Tests for <see cref="SignatureGrouping"/>.</summary>
-public class SignatureGroupingTests
+public partial class SignatureGroupingTests
 {
     /// <summary>
     /// Call sites whose keys match share a group, and the groups come out in the order their keys were first seen,

@@ -11,7 +11,7 @@ using ReactiveUI.Binding.SourceGenerators.Helpers;
 namespace ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 
 /// <summary>Tests for <see cref="InterceptableLocationReader"/>, which is where both builds answer about interception.</summary>
-public class InterceptableLocationReaderTests
+public partial class InterceptableLocationReaderTests
 {
     /// <summary>The namespace the generator emits interceptors into.</summary>
     private const string GeneratedNamespace = Constants.InterceptorNamespace;

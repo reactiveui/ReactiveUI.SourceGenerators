@@ -12,7 +12,7 @@ namespace ReactiveUI.Binding.SourceGenerators.Tests;
 /// Covers the analyzer and code fix that move the <c>[ObservableAsProperty]</c> forms of ReactiveUI's older source
 /// generator (a field, a method, an observable property) onto partial properties.
 /// </summary>
-public class ObservableAsPropertyMigrationTests
+public partial class ObservableAsPropertyMigrationTests
 {
     /// <summary>The diagnostic reported for a member the generator writes nothing for.</summary>
     private const string NeedsPartialProperty = "RXUIBIND018";

@@ -53,7 +53,11 @@ internal static class InvokeCommandCodeGenerator
         SignatureGrouping.Group(
             invocations,
             static (key, inv) => _ = key.Append(inv.SourceValueTypeFullName).Append('|').Append(inv.TargetTypeFullName),
-            static (first, members) => new InvokeCommandTypeGroup(first.SourceValueTypeFullName, first.TargetTypeFullName, members));
+            static (first, members) => new InvokeCommandTypeGroup(
+                first.SourceValueTypeFullName,
+                first.TargetTypeFullName,
+                members,
+                Array.Exists(members, static member => member.HasNullableSourceValue)));
 
     /// <summary>Emits one group: the way its call sites are reached, and one worker per distinct command path.</summary>
     /// <param name="sb">The string builder to append to.</param>
@@ -66,15 +70,16 @@ internal static class InvokeCommandCodeGenerator
         ClassBindingInfo[] allClasses,
         in LanguageFeatures features)
     {
-        var collapsible = features.CollapsesIndistinguishableCallSites;
-        var emitted = collapsible
-            ? group with
-            {
-                Invocations = CodeGeneratorHelpers.CollapseIndistinguishableCallSites(
+        // Nullability cannot split an overload. Allow null if any of the call sites sharing it can send null.
+        var emitted = group with
+        {
+            SourceValueTypeFullName = CodeGeneratorHelpers.NullableSelectorType(group.SourceValueTypeFullName, group.HasNullableSourceValue, features.SupportsNullable),
+            Invocations = features.CollapsesIndistinguishableCallSites
+                ? CodeGeneratorHelpers.CollapseIndistinguishableCallSites(
                     group.Invocations,
-                    static x => x.CommandExpressionText),
-            }
-            : group;
+                    static x => x.CommandExpressionText)
+                : group.Invocations,
+        };
 
         if (features.SupportsInterceptors)
         {
@@ -98,7 +103,7 @@ internal static class InvokeCommandCodeGenerator
                 continue;
             }
 
-            GenerateWorker(sb, inv, allClasses, suffix);
+            GenerateWorker(sb, inv, allClasses, suffix, emitted.SourceValueTypeFullName);
         }
     }
 
@@ -220,11 +225,13 @@ internal static class InvokeCommandCodeGenerator
     /// <param name="inv">The call site being emitted.</param>
     /// <param name="allClasses">All detected class binding info.</param>
     /// <param name="suffix">The stable method-name suffix for this worker.</param>
+    /// <param name="sourceValueType">The source value type as written in the overload.</param>
     private static void GenerateWorker(
         SourceWriter sb,
         InvokeCommandInvocationInfo inv,
         ClassBindingInfo[] allClasses,
-        string suffix)
+        string suffix,
+        string sourceValueType)
     {
         var classInfo = CodeGeneratorHelpers.ResolveObservedTypeInfo(
             allClasses,
@@ -232,7 +239,7 @@ internal static class InvokeCommandCodeGenerator
             inv.CommandPropertyPath);
 
         _ = sb.Append("private static ").Append(GeneratedTypeNames.IDisposable).Append(' ').Append(WorkerMethodPrefix).Append(suffix).OpenParameterList()
-            .Append(ObservableOf(inv.SourceValueTypeFullName)).Line(SourceParameter)
+            .Append(ObservableOf(sourceValueType)).Line(SourceParameter)
             .Append(inv.TargetTypeFullName).Line(" target)")
             .Outdent()
             .OpenBlock()
@@ -272,8 +279,10 @@ internal static class InvokeCommandCodeGenerator
     /// <param name="SourceValueTypeFullName">The fully qualified observable value type.</param>
     /// <param name="TargetTypeFullName">The fully qualified type declaring the command property.</param>
     /// <param name="Invocations">All invocations sharing this overload signature.</param>
+    /// <param name="HasNullableSourceValue">Whether any invocation allows a null source value.</param>
     internal sealed record InvokeCommandTypeGroup(
         string SourceValueTypeFullName,
         string TargetTypeFullName,
-        InvokeCommandInvocationInfo[] Invocations);
+        InvokeCommandInvocationInfo[] Invocations,
+        bool HasNullableSourceValue);
 }

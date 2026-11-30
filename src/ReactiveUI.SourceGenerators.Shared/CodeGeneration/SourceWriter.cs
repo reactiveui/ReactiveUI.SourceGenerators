@@ -68,6 +68,15 @@ internal sealed class SourceWriter
     /// <returns>The accumulated text.</returns>
     public override string ToString() => _builder.ToString();
 
+    /// <summary>Gets a value indicating whether a character cannot appear raw inside a regular C# string literal.</summary>
+    /// <param name="character">The character.</param>
+    /// <returns><see langword="true"/> for quotes, backslashes, control characters and line separators.</returns>
+    /// <remarks>
+    /// Expression text copied from a multi-line lambda holds raw line breaks, and the compiler ends a regular literal at any of them.
+    /// </remarks>
+    internal static bool NeedsEscape(char character) =>
+        character is '\\' or '"' or < ' ' or '\u007F' or '\u0085' or '\u2028' or '\u2029';
+
     /// <summary>Rents an empty writer at level zero, over a builder from the thread's free list.</summary>
     /// <param name="capacity">The capacity the caller expects to need.</param>
     /// <returns>An empty writer.</returns>
@@ -188,12 +197,13 @@ internal sealed class SourceWriter
         for (var i = 0; i < text.Length; i++)
         {
             var character = text[i];
-            if (character is not ('\\' or '"'))
+            if (!NeedsEscape(character))
             {
                 continue;
             }
 
-            _ = _builder.Append(text, runStart, i - runStart).Append('\\').Append(character);
+            _ = _builder.Append(text, runStart, i - runStart);
+            AppendEscapeSequence(_builder, character);
             runStart = i + 1;
         }
 
@@ -287,6 +297,34 @@ internal sealed class SourceWriter
         }
 
         return indents;
+    }
+
+    /// <summary>Writes the escape sequence for a character that <see cref="NeedsEscape"/> reported.</summary>
+    /// <param name="builder">The builder to write to.</param>
+    /// <param name="character">The character.</param>
+    private static void AppendEscapeSequence(StringBuilder builder, char character)
+    {
+        if (character is '\\' or '"')
+        {
+            _ = builder.Append('\\').Append(character);
+        }
+        else if (character == '\n')
+        {
+            _ = builder.Append("\\n");
+        }
+        else if (character == '\r')
+        {
+            _ = builder.Append("\\r");
+        }
+        else if (character == '\t')
+        {
+            _ = builder.Append("\\t");
+        }
+        else
+        {
+            // Four upper-case hex digits, the one form every other escaped character can take.
+            _ = builder.Append("\\u").Append(((int)character).ToString("X4", System.Globalization.CultureInfo.InvariantCulture));
+        }
     }
 
     /// <summary>Writes the indentation when nothing has been written on the current line yet.</summary>

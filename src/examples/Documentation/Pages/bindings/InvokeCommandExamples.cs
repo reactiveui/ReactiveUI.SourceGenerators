@@ -97,7 +97,7 @@ public static class InvokeCommandExamples
     {
         IssueBoardViewModel viewModel = await SignInAsync();
 
-        using IDisposable subscription = viewModel.WhenChanged(static x => x.SelectedRepository!).InvokeCommand(viewModel, static x => x.LoadIssuesCommand);
+        using IDisposable subscription = viewModel.WhenChanged(static x => x.SelectedRepository).InvokeCommand(viewModel, static x => x.LoadIssuesCommand);
 
         Console.WriteLine(viewModel.Issues.Count);
 

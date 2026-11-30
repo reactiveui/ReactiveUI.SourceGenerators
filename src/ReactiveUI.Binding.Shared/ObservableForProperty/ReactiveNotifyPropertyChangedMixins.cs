@@ -235,7 +235,7 @@ public static class ReactiveNotifyPropertyChangedMixins
             bool beforeChange,
             bool skipInitial,
             bool isDistinct) =>
-            CreateExpressionChain<TSender, TValue>(item, expression, beforeChange, skipInitial, isDistinct, false);
+            CreateExpressionChain<TSender, TValue>(item, expression, beforeChange, skipInitial, isDistinct, false, false);
 
         /// <summary>
         /// Observes each property in an expression's member chain, re-subscribing deeper links when an
@@ -257,7 +257,16 @@ public static class ReactiveNotifyPropertyChangedMixins
             bool skipInitial,
             bool isDistinct,
             bool suppressWarnings) =>
-            CreateExpressionChain<TSender, TValue>(item, expression, beforeChange, skipInitial, isDistinct, suppressWarnings);
+            CreateExpressionChain<TSender, TValue>(item, expression, beforeChange, skipInitial, isDistinct, suppressWarnings, false);
+
+        /// <summary>Observes distinct leaf values, including when a parent is replaced or a missing link returns.</summary>
+        /// <typeparam name="TValue">The type of the leaf value.</typeparam>
+        /// <param name="expression">The member chain that identifies the leaf.</param>
+        /// <returns>The initial value and each different value the chain produces.</returns>
+        [RequiresUnreferencedCode("Evaluates expression-based member chains via reflection; members may be trimmed.")]
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal IObservable<IObservedChange<TSender, TValue>> SubscribeToDistinctExpressionValues<TValue>(Expression expression) =>
+            CreateExpressionChain<TSender, TValue>(item, expression, false, false, true, false, true);
 
         /// <summary>Builds the chain observation both overloads hand back.</summary>
         /// <typeparam name="TValue">The end value we want to subscribe to.</typeparam>
@@ -267,6 +276,7 @@ public static class ReactiveNotifyPropertyChangedMixins
         /// <param name="skipInitial">If we don't want to get a notification about the default value of the property.</param>
         /// <param name="isDistinct">If set to true, values are filtered with DistinctUntilChanged.</param>
         /// <param name="suppressWarnings">If set to true, a property that cannot notify is observed quietly.</param>
+        /// <param name="distinctOnReattachment">Whether to suppress equal leaf values when new parents are attached.</param>
         /// <returns>An observable which notifies about observed changes.</returns>
         [RequiresUnreferencedCode("Evaluates expression-based member chains via reflection; members may be trimmed.")]
         private static ExpressionChainSink<TSender, TValue> CreateExpressionChain<TValue>(
@@ -275,7 +285,8 @@ public static class ReactiveNotifyPropertyChangedMixins
             bool beforeChange,
             bool skipInitial,
             bool isDistinct,
-            bool suppressWarnings)
+            bool suppressWarnings,
+            bool distinctOnReattachment)
         {
             // Single fused switching engine: one watcher per link, re-subscribing deeper links when an
             // intermediate value changes, with skip-initial, the non-null-parent filter, the cast to TValue,
@@ -288,7 +299,7 @@ public static class ReactiveNotifyPropertyChangedMixins
                 beforeChange,
                 skipInitial,
                 isDistinct,
-                suppressWarnings);
+                suppressWarnings) { DistinctOnReattachment = distinctOnReattachment };
         }
 
     }

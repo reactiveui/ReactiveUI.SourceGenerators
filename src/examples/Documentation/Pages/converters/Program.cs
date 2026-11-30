@@ -174,6 +174,8 @@ ConverterRegistriesExamples.AccessConverterService();
 
 ConverterRegistriesExamples.ResolveBuiltInConverters();
 
+ConverterRegistriesExamples.CompareSelectedPriority();
+
 NumberExamples.ParseEveryNumberType();
 
 NumberExamples.FormatEveryNumberType();

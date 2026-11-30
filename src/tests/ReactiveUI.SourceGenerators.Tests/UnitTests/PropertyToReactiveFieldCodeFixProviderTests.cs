@@ -7,7 +7,7 @@ using Microsoft.CodeAnalysis.CodeFixes;
 namespace ReactiveUI.SourceGenerator.Tests;
 
 /// <summary>Unit tests for <see cref="PropertyToReactiveFieldCodeFixProvider" />.</summary>
-public sealed class PropertyToReactiveFieldCodeFixProviderTests
+public sealed partial class PropertyToReactiveFieldCodeFixProviderTests
 {
     /// <summary>A documented property in a view model nested in another type, neither of them partial.</summary>
     private const string PropertySource = """
@@ -145,7 +145,7 @@ public sealed class PropertyToReactiveFieldCodeFixProviderTests
         return string.Join(Environment.NewLine, errors);
     }
 
-    /// <summary>Applies the code fix to the supplied source.</summary>
+    /// <summary>Applies the code fix to the supplied source if a fix is offered.</summary>
     /// <param name="source">The source to fix.</param>
     /// <param name="languageVersion">The C# version the project uses.</param>
     /// <returns>A task that resolves to the fixed source.</returns>
@@ -186,6 +186,11 @@ public sealed class PropertyToReactiveFieldCodeFixProviderTests
             CancellationToken.None);
 
         await provider.RegisterCodeFixesAsync(context);
+
+        if (actions.Count == 0)
+        {
+            return source;
+        }
 
         var operation = (await actions[0].GetOperationsAsync(CancellationToken.None))[0];
         operation.Apply(document.Project.Solution.Workspace, CancellationToken.None);

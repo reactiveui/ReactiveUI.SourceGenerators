@@ -16,9 +16,10 @@ namespace ReactiveUI.Binding.Fallback;
 /// <see cref="ICreatesObservableForProperty"/> implementations.
 /// </summary>
 /// <remarks>
-/// Every observable emits the current value on subscribe and then again after each change, skipping a value equal to
-/// the one before it. When the observed object is null, or a property partway along a path is null, nothing is
-/// emitted until the path resolves. The multi-property overloads emit once every property has a value.
+/// Each observable emits the current value on subscribe and skips consecutive equal values from the same leaf.
+/// WhenAnyValue also skips equal values when a path reattaches. When the observed object or an intermediate
+/// property is null, nothing is emitted until the path resolves. The multi-property overloads wait for every
+/// property to have a value.
 /// </remarks>
 [EditorBrowsable(EditorBrowsableState.Never)]
 [RequiresUnreferencedCode("Runtime observation fallback uses reflection-based expression analysis.")]
@@ -161,7 +162,7 @@ public static class RuntimeObservationFallback
         ArgumentExceptionHelper.ThrowIfNull(property);
 
         return new MapSignal<IObservedChange<TSender, TValue>, TValue>(
-            sender.SubscribeToExpressionChain<TSender, TValue>(property.Body, skipInitial: false),
+            sender.SubscribeToDistinctExpressionValues<TSender, TValue>(property.Body),
             static x => x.Value);
     }
 

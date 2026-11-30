@@ -272,19 +272,22 @@ internal static class ObservableAsPropertyGenerator
     private static void AppendProperty(SourceWriter sb, ObservableAsPropertyInfo property)
     {
         var name = property.PropertyName;
+
+        // Escape the C# identifier without changing the notification name or the helper field name.
+        var identifierPrefix = SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None ? string.Empty : "@";
         if (property.StoresInitialValue)
         {
-            _ = sb.Append("/// <summary>The value <see cref=\"").Append(name).Line("\"/> returns until its helper is assigned.</summary>")
+            _ = sb.Append("/// <summary>The value <see cref=\"").Append(identifierPrefix).Append(name).Line("\"/> returns until its helper is assigned.</summary>")
                 .Append("private readonly ").Append(property.TypeFullName).Append(' ');
             _ = AppendFieldName(sb, name).Append(" = ").Append(property.InitialValue!).EndStatement()
                 .BlankLine();
         }
 
-        _ = sb.Append("/// <summary>Backs <see cref=\"").Append(name).Line("\"/>; assign it with <c>ToProperty</c>.</summary>")
+        _ = sb.Append("/// <summary>Backs <see cref=\"").Append(identifierPrefix).Append(name).Line("\"/>; assign it with <c>ToProperty</c>.</summary>")
             .Append(property.HelperModifiers).Append(' ').Append(HelperType).Append('<').Append(property.TypeFullName).Append(">? ");
         _ = AppendFieldName(sb, name).Append("Helper").EndStatement()
             .BlankLine()
-            .Append(property.Modifiers).Append(' ').Append(property.TypeFullName).Append(' ').Append(name).Append(" => ");
+            .Append(property.Modifiers).Append(' ').Append(property.TypeFullName).Append(' ').Append(identifierPrefix).Append(name).Append(" => ");
 
         // Notifications can run before a replacement helper is assigned, so the starting helper takes precedence
         // over the field even when that field holds a helper from an earlier activation.

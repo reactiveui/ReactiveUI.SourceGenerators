@@ -18,7 +18,7 @@ namespace ReactiveUI.Binding.Tests.Mixins;
 /// behaviour follows <c>WhenAnyValue</c> and <c>WhenAnyObservable</c>.
 /// </summary>
 [NotInParallel]
-public class ObservedPropertyTests
+public partial class ObservedPropertyTests
 {
     /// <summary>The name the person starts with.</summary>
     private const string Ada = "Ada";

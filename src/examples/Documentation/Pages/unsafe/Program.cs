@@ -360,6 +360,8 @@ FallbackObservationExamples.ObserveTwoAnyValues();
 
 FallbackObservationExamples.ObserveThreeAnyValues();
 
+FallbackObservationExamples.ObserveTitleAcrossSelectionChanges();
+
 await FallbackRuntimeExamples.BindOneWayBetweenProperties();
 
 await FallbackRuntimeExamples.BindOneWayOnSequencer();

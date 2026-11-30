@@ -157,15 +157,17 @@ public class ConverterServiceIntegrationTests
         var converter = new TestTypedConverter<int, string>(DefaultAffinity);
         service.TypedConverters.Register(converter);
 
-        // Act
+        var previous = BindingConverters.Current;
         BindingConverters.SetService(service);
-        var result = BindingConverters.Current.ResolveConverter(typeof(int), typeof(string));
-
-        // Assert
-        await Assert.That(result).IsEqualTo(converter);
-
-        // Cleanup - reset to default
-        BindingConverters.SetService(new());
+        try
+        {
+            var result = BindingConverters.Current.ResolveConverter(typeof(int), typeof(string));
+            await Assert.That(result).IsEqualTo(converter);
+        }
+        finally
+        {
+            BindingConverters.SetService(previous);
+        }
     }
 
     /// <summary>Verifies that set-method converters can be registered and retrieved.</summary>

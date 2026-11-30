@@ -11,7 +11,7 @@ namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
 /// generated code, and the buffer reuse means a fault can show up as one fragment leaking into the next rather
 /// than as an obvious failure.
 /// </summary>
-public class PooledStringBuilderTests
+public partial class PooledStringBuilderTests
 {
     /// <summary>Enough segments to force the buffer to grow several times over.</summary>
     private const int GrowthSegmentCount = 2_000;
