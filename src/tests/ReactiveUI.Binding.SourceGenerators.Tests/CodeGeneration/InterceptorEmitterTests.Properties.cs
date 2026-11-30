@@ -2,10 +2,13 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Runtime.CompilerServices;
 using CsCheck;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using ReactiveUI.Binding.SourceGenerators.CodeGeneration;
 using ReactiveUI.Binding.SourceGenerators.Models;
+using MethodImpl = System.Runtime.CompilerServices.MethodImplAttribute;
+using MethodImplOptions = System.Runtime.CompilerServices.MethodImplOptions;
 
 namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
 
@@ -119,4 +122,37 @@ public partial class InterceptorEmitterTests
             await Assert.That(text.Split(ClaimingAttribute).Length - 1).IsEqualTo(sites.Length);
             await Assert.That(text).Contains("void M_S(");
         });
+
+    /// <summary>Checks that only interchangeable overloads remain when interceptors are unavailable.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task ClaimableBy_GeneratedCallSites_FiltersGenericSitesOnlyWithoutInterceptors() =>
+        Gen.Select(Gen.Bool, Gen.Bool.Array[0, MaxCallSites]).SampleAsync(static async (interceptors, sites) =>
+        {
+            var expected = sites.Where(generic => interceptors || !generic).ToArray();
+            var features = new LanguageFeatures(false, false, false, SupportsInterceptors: interceptors);
+            var actual = InterceptorEmitter.ClaimableBy(sites, static generic => new GenericResult(generic ? 1 : 0, 0), features);
+
+            await Assert.That(actual.SequenceEqual(expected)).IsTrue();
+            await Assert.That(ReferenceEquals(actual, sites)).IsEqualTo(sites.Length == expected.Length);
+        });
+
+    /// <summary>Checks the count and position of the emitted generic type parameters.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task AppendTypeParameterList_RandomArity_UsesResultAtItsOrdinal() =>
+        Gen.Int[1, MaxCallSites].SelectMany(static arity => Gen.Select(Gen.Const(arity), Gen.Int[0, arity - 1]))
+            .SampleAsync(static async (arity, ordinal) =>
+            {
+                var writer = new SourceWriter();
+                InterceptorEmitter.AppendTypeParameterList(writer, new(arity, ordinal));
+                var method = (MethodDeclarationSyntax?)SyntaxFactory.ParseMemberDeclaration($"static void Method{writer}() {{ }}");
+                var parameters = method?.TypeParameterList;
+                var expected = Enumerable.Range(0, arity).Select(index => index == ordinal ? GenericResult.TypeParameterName : $"__T{index}");
+
+                await Assert.That(method?.ContainsDiagnostics).IsFalse();
+                await Assert.That(parameters?.Parameters.Select(static parameter => parameter.Identifier.ValueText).SequenceEqual(expected)).IsTrue();
+            });
 }
