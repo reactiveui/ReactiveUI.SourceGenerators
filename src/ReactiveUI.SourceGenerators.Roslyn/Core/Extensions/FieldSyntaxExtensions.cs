@@ -11,7 +11,7 @@ using ReactiveUI.SourceGenerators.Helpers;
 
 namespace ReactiveUI.SourceGenerators.Extensions;
 
-/// <summary>Extension methods for ReactiveUI field, property, and method symbols.</summary>
+/// <summary>Extension methods for ReactiveUI field and property symbols.</summary>
 internal static class FieldSyntaxExtensions
 {
     /// <summary>The number of characters in a member-style backing-field prefix.</summary>
@@ -73,16 +73,6 @@ internal static class FieldSyntaxExtensions
         /// <returns>Whether the containing type is valid.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal bool IsTargetTypeValid() => IsTargetTypeValid(fieldSymbol.ContainingType);
-    }
-
-    /// <summary>Provides operations for annotated method symbols.</summary>
-    /// <param name="methodSymbol">The method symbol receiving the extension operation.</param>
-    extension(IMethodSymbol methodSymbol)
-    {
-        /// <summary>Validates the containing type for a given method being annotated.</summary>
-        /// <returns>Whether the containing type is valid.</returns>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal bool IsTargetTypeValid() => IsTargetTypeValid(methodSymbol.ContainingType);
     }
 
     /// <summary>Provides operations for annotated property symbols.</summary>
