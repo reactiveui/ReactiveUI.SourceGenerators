@@ -1,10 +1,5 @@
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ReactiveUI.Binding.Avalonia.Reactive")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ReactiveUI.Binding.GeneratedCode.Tests")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ReactiveUI.Binding.Maui.Reactive")]
 [assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ReactiveUI.Binding.Tests")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ReactiveUI.Binding.Uno.Reactive")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ReactiveUI.Binding.WinForms.Reactive")]
-[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("ReactiveUI.Binding.Wpf.Reactive")]
 namespace ReactiveUI.Binding.Reactive
 {
     public static class BindingAffinity

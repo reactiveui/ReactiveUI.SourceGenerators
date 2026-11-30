@@ -113,11 +113,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="ReactiveUI.Binding.Tests"/>
     <InternalsVisibleTo Include="ReactiveUI.Binding.GeneratedCode.Tests"/>
-    <InternalsVisibleTo Include="ReactiveUI.Binding.Wpf.Reactive"/>
-    <InternalsVisibleTo Include="ReactiveUI.Binding.WinForms.Reactive"/>
-    <InternalsVisibleTo Include="ReactiveUI.Binding.Maui.Reactive"/>
-    <InternalsVisibleTo Include="ReactiveUI.Binding.Avalonia.Reactive"/>
-    <InternalsVisibleTo Include="ReactiveUI.Binding.Uno.Reactive"/>
   </ItemGroup>
 
   <!-- Every line here is a line of ReactiveUI.Binding.Shared that ReactiveUI.Binding already covers;
