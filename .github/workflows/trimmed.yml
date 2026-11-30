@@ -1,13 +1,9 @@
 name: Trimmed
 
-# The shared smoke workflow keys its concurrency group on github.workflow, so the trimmed harness runs from
-# its own file. Both in one file share a group, and whichever starts second cancels the other.
-
+# ci-build.yml calls this, so its jobs count towards the ci-result check. The shared smoke workflow's
+# concurrency group includes the project file, so this call and the Native AOT one do not cancel each other.
 on:
-    push:
-        branches: [ main ]
-    pull_request:
-        branches: [ main ]
+    workflow_call:
 
 permissions:
     contents: read
