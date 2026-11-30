@@ -189,8 +189,8 @@ internal static class BindingEmitterHelpers
 
             _ = sb.Append(GeneratedTypeNames.BindingHookProperty).Append(".Create<")
                 .Append(segment.DeclaringTypeFullName).Append(", ").Append(segment.PropertyTypeFullName)
-                .Append(">(__o => __o.").Append(segment.PropertyName)
-                .Append(", () => __p => __p.").Append(segment.PropertyName).Line("),");
+                .Append(">(__o => __o.").Append(segment.Identifier)
+                .Append(", () => __p => __p.").Append(segment.Identifier).Line("),");
         }
 
         _ = sb.CloseBlock(",");

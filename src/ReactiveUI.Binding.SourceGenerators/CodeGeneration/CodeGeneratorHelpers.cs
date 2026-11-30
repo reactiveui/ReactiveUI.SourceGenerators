@@ -133,7 +133,7 @@ internal static class CodeGeneratorHelpers
     internal static string AppendSegmentRead(string parent, PropertyPathSegment segment)
     {
         var sb = new PooledStringBuilder(parent.Length + PerPathSegmentCapacity);
-        _ = sb.Append(parent).Append('.').Append(segment.PropertyName);
+        _ = sb.Append(parent).Append('.').Append(segment.Identifier);
 
         if (segment.ReadCastTypeFullName is null)
         {
@@ -206,12 +206,12 @@ internal static class CodeGeneratorHelpers
 
         _ = writer.BeginIf().Append($"{GeneratedTypeNames.EqualityComparer}<")
             .Append(leaf.PropertyTypeFullName).Append(">.Default.Equals(")
-            .Append(parent).Append('.').Append(leaf.PropertyName).Append(", ")
+            .Append(parent).Append('.').Append(leaf.Identifier).Append(", ")
             .Append(valueExpression).Append(')').CloseCondition()
             .Line("return;")
             .CloseBlock()
             .BlankLine()
-            .Append(parent).Append('.').Append(leaf.PropertyName)
+            .Append(parent).Append('.').Append(leaf.Identifier)
             .Append(" = ").Append(valueExpression).EndStatement();
     }
 

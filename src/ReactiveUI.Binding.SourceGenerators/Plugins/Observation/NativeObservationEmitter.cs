@@ -35,7 +35,7 @@ internal static class NativeObservationEmitter
             .Indent()
             .OpenBlock();
         emitSubscription(sb, segment, info);
-        _ = sb.CloseBlockInline().Append(", __source => __source.").Append(segment.PropertyName)
+        _ = sb.CloseBlockInline().Append(", __source => __source.").Append(segment.Identifier)
             .Append(", ").AppendLiteral(observation.Distinct).Append(')')
             .Outdent();
     }

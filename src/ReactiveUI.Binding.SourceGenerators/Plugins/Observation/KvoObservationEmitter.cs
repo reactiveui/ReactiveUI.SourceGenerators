@@ -29,7 +29,7 @@ internal static class KvoObservationEmitter
         var keyPath = ResolveKeyPath(segment);
         _ = sb.Append(GeneratedTypeNames.OpenKvoProperty).Append(segment.PropertyTypeFullName).Append(">(").Append($"({GeneratedTypeNames.NSObject})")
             .Append(rootVar).Append(", ").Append('"').Append(keyPath).Append("\", ").Append($"({GeneratedTypeNames.NSObject} __o) => ((")
-            .Append(castTypeName).Append(GeneratedSyntax.ObserverCastClose).Append(segment.PropertyName).Append(", ").Append(BoolLiteral(includeStartWith)).Append(", ")
+            .Append(castTypeName).Append(GeneratedSyntax.ObserverCastClose).Append(segment.Identifier).Append(", ").Append(BoolLiteral(includeStartWith)).Append(", ")
             .Append(BoolLiteral(isBeforeChange)).Append(')');
     }
 

@@ -286,12 +286,12 @@ internal static class ObservationCodeGenerator
             _ = sb.Append(ChangingObservableOpen).Append(segment.PropertyTypeFullName).Append(">((")
                 .Append($"{INotifyPropertyChanging})obj, ").AppendQuoted(segment.PropertyName)
                 .Append($", ({INotifyPropertyChanging} __o) => (").Append('(').Append(GetTypeCastName(classInfo))
-                .Append(GeneratedSyntax.ObserverCastClose).Append(segment.PropertyName).Append(')');
+                .Append(GeneratedSyntax.ObserverCastClose).Append(segment.Identifier).Append(')');
         }
         else
         {
             _ = sb.Append(OpenUnchangingProperty).Append(segment.PropertyTypeFullName)
-                .Append(">(obj.").Append(segment.PropertyName).Append(')');
+                .Append(">(obj.").Append(segment.Identifier).Append(')');
         }
 
         _ = ChainRegistrationEmitter.AppendChoiceClose(sb);
@@ -361,13 +361,13 @@ internal static class ObservationCodeGenerator
                 .Line(ChangingSourceArgument)
                 .AppendQuoted(segment.PropertyName).Line(",")
                 .Append(ChangingReaderLambdaOpen).Append(GetTypeCastName(classInfo))
-                .Append(GeneratedSyntax.ObserverCastClose).Append(segment.PropertyName).Line(");")
+                .Append(GeneratedSyntax.ObserverCastClose).Append(segment.Identifier).Line(");")
                 .Outdent();
         }
         else
         {
             _ = sb.BeginVar(mechanismVariable).Append(OpenUnchangingProperty)
-                .Append(segment.PropertyTypeFullName).Append(">(obj.").Append(segment.PropertyName).Line(");");
+                .Append(segment.PropertyTypeFullName).Append(">(obj.").Append(segment.Identifier).Line(");");
         }
 
         EmitInlinePluginChoice(
@@ -610,7 +610,7 @@ internal static class ObservationCodeGenerator
             else
             {
                 _ = sb.BeginVar(mechanismVariable).Append(OpenUnchangingProperty).Append(propertyTypeFullName).Append(">(")
-                    .Append(rootVar).Append('.').Append(segment.PropertyName).Line(");");
+                    .Append(rootVar).Append('.').Append(segment.Identifier).Line(");");
             }
 
             EmitInlinePluginChoice(
@@ -730,7 +730,7 @@ internal static class ObservationCodeGenerator
         {
             _ = sb.BeginVar(mechanismVariable).Append(ObservableCastOpen).Append(seg0.PropertyTypeFullName).Append(">)")
                 .Append(OpenUnchangingProperty).Append(seg0.PropertyTypeFullName).Append(">(").Append(rootVar).Append('.')
-                .Append(seg0.PropertyName).Line(");");
+                .Append(seg0.Identifier).Line(");");
         }
 
         EmitInlinePluginChoice(
@@ -856,7 +856,7 @@ internal static class ObservationCodeGenerator
         _ = sb.Append("? ").Append(ObservableCastOpen).Append(segType).Line(">)")
             .Indent()
             .Append($"new {ImmediateReturnSignal}<").Append(segType).Append(">(((")
-            .Append(seg.DeclaringTypeFullName).Append(')').Append(variables.ParentParameter).Append(").").Append(seg.PropertyName).Line(")")
+            .Append(seg.DeclaringTypeFullName).Append(')').Append(variables.ParentParameter).Append(").").Append(seg.Identifier).Line(")")
             .Outdent();
         ChainRegistrationEmitter.AppendStageClose(sb, segType, nullParentBehavior);
     }
