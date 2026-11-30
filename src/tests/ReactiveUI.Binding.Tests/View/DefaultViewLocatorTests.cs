@@ -10,7 +10,7 @@ namespace ReactiveUI.Binding.Tests.View;
 /// <summary>Tests for the <see cref="DefaultViewLocator"/> class.</summary>
 [NotInParallel]
 [TestExecutor<BindingBuilderTestExecutor>]
-public class DefaultViewLocatorTests
+public partial class DefaultViewLocatorTests
 {
     /// <summary>Verifies that ResolveView returns null when the view model is null.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
