@@ -10,7 +10,7 @@ namespace ReactiveUI.Binding.Tests.Observables;
 
 /// <summary>Covers the stage that writes on the thread owning a binding's target.</summary>
 [NotInParallel]
-public class ViewThreadObservableTests
+public partial class ViewThreadObservableTests
 {
     /// <summary>The first value driven through the stage.</summary>
     private const string First = "first";

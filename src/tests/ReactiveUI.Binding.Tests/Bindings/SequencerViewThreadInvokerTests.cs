@@ -9,7 +9,7 @@ using ReactiveUI.Primitives.Concurrency;
 namespace ReactiveUI.Binding.Tests.Bindings;
 
 /// <summary>Covers the invoker that routes writes through the sequencer owning a view object's thread.</summary>
-public class SequencerViewThreadInvokerTests
+public partial class SequencerViewThreadInvokerTests
 {
     /// <summary>An object of the claimed type is claimed, and anything else is not.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>

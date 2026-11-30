@@ -9,7 +9,7 @@ namespace ReactiveUI.Binding.Tests.Bindings;
 
 /// <summary>Covers which thread a binding delivers its write on.</summary>
 [NotInParallel]
-public class BindingSchedulerTests
+public partial class BindingSchedulerTests
 {
     /// <summary>The value driven through a routed binding.</summary>
     private const string Written = "written";
