@@ -10,6 +10,6 @@ permissions:
 
 jobs:
     trimmed-smoke:
-        uses: reactiveui/actions-common/.github/workflows/workflow-common-aot-smoke.yml@main
+        uses: reactiveui/actions-common/.github/workflows/workflow-common-aot-smoke.yml@f30ba77a1c78d024e3b4aea4e9df79b297996a9c # main
         with:
             projectFile: src/tests/ReactiveUI.Binding.TrimValidation/ReactiveUI.Binding.TrimValidation.csproj
