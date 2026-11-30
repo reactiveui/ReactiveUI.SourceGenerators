@@ -8,7 +8,7 @@ using ReactiveUI.Binding.GeneratedCode.TestModels.TestModels;
 namespace ReactiveUI.Binding.GeneratedCode.Tests.WhenAny;
 
 /// <summary>Tests that the source-generator-generated WhenAny code (IObservedChange wrapper) works correctly at runtime.</summary>
-public class WhenAnyTests
+public partial class WhenAnyTests
 {
     /// <summary>The initial name value used across the WhenAny tests.</summary>
     private const string InitialName = "Initial";
