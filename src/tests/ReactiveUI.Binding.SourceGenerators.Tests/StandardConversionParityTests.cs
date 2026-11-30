@@ -10,7 +10,7 @@ using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 namespace ReactiveUI.Binding.SourceGenerators.Tests;
 
 /// <summary>Compares generated conversions with the runtime converters that ReactiveUI registers.</summary>
-public class StandardConversionParityTests
+public partial class StandardConversionParityTests
 {
     /// <summary>Formatting, parsing, nullable values and conversion hints agree with the runtime providers.</summary>
     /// <param name="type">The converted CLR type.</param>
