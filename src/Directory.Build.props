@@ -81,8 +81,8 @@
     <IsTestProject Condition="'$(IsWindowsDesktopTestProject)' == 'true' and !$([MSBuild]::IsOsPlatform('Windows'))">false</IsTestProject>
     <IsTestingPlatformApplication Condition="'$(IsWindowsDesktopTestProject)' == 'true' and !$([MSBuild]::IsOsPlatform('Windows'))">false</IsTestingPlatformApplication>
     <DebugType>embedded</DebugType>
-    <Authors>Glenn Watson</Authors>
-    <Copyright>Copyright (c) $([System.DateTime]::Now.ToString(yyyy)) ReactiveUI and Contributors</Copyright>
+    <Authors>ReactiveUI and Contributors</Authors>
+    <Copyright>Copyright (c) ReactiveUI and Contributors</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageDescription>Source generator for ReactiveUI property observation and binding. Generates compile-time WhenChanged, WhenChanging, BindOneWay, and BindTwoWay implementations.</PackageDescription>
     <Owners>glennawatson</Owners>
@@ -150,7 +150,8 @@
 
   <ItemGroup>
     <None Include="$(MSBuildThisFileDirectory)..\images\logo.png" Pack="true" PackagePath="\"/>
-    <None Include="$(MSBuildThisFileDirectory)..\LICENSE" Pack="true" PackagePath="LICENSE"/>
+    <None Include="$(MSBuildThisFileDirectory)..\LICENSE" Pack="true" PackagePath="\"/>
+    <None Include="$(MSBuildThisFileDirectory)..\LICENSE_THIRDPARTY" Pack="true" PackagePath="\"/>
     <None Include="$(MSBuildThisFileDirectory)..\README.md" Pack="true" PackagePath="\"/>
   </ItemGroup>
 
