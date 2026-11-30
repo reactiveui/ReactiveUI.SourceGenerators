@@ -5,7 +5,7 @@
 namespace ReactiveUI.Binding.Tests.Interactions;
 
 /// <summary>Tests for <see cref="InteractionContext{TInput, TOutput}"/>.</summary>
-public class InteractionContextTests
+public partial class InteractionContextTests
 {
     /// <summary>A sample input value used across the interaction-context tests.</summary>
     private const string SampleInput = "input";

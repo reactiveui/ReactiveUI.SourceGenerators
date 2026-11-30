@@ -9,7 +9,7 @@ using ReactiveUI.Primitives.Concurrency;
 namespace ReactiveUI.Binding.Tests.Interactions;
 
 /// <summary>Tests for <see cref="Interaction{TInput, TOutput}"/>.</summary>
-public class InteractionTests
+public partial class InteractionTests
 {
     /// <summary>The result the first registered handler produces.</summary>
     private const string FirstHandlerResult = "first";
