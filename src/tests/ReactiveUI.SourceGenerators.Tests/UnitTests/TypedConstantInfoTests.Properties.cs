@@ -60,7 +60,7 @@ public sealed partial class TypedConstantInfoTests
     /// <summary>Generates any UTF-16 string, lone surrogates and line separators included.</summary>
     private static readonly Gen<string> AnyText = Gen.Char.Array[0, MaxTextLength].Select(static characters => new string(characters));
 
-    /// <summary>Generates a double from any bit pattern, so subnormals, NaN, infinities and negative zero all occur.</summary>
+    /// <summary>Generates a double from any bit pattern.</summary>
     private static readonly Gen<double> AnyDouble = Gen.Long.Select(BitConverter.Int64BitsToDouble);
 
     /// <summary>Generates a float from any bit pattern.</summary>
@@ -83,6 +83,21 @@ public sealed partial class TypedConstantInfoTests
         await EvaluatesToTheSameValue(AnySingle);
         await EvaluatesToTheSameValue(AnyDouble);
     }
+
+    /// <summary>Checks all non-finite constants explicitly rather than relying on a random bit pattern.</summary>
+    /// <param name="value">The non-finite value.</param>
+    /// <param name="singlePrecision">Whether to check a float rather than a double.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    [Arguments(double.NaN, false)]
+    [Arguments(double.PositiveInfinity, false)]
+    [Arguments(double.NegativeInfinity, false)]
+    [Arguments(double.NaN, true)]
+    [Arguments(double.PositiveInfinity, true)]
+    [Arguments(double.NegativeInfinity, true)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task OfNumber_NonFiniteValue_RoundTrips(double value, bool singlePrecision) =>
+        singlePrecision ? CheckNumber((float)value) : CheckNumber(value);
 
     /// <summary>A string constant parses as one literal whose value is the original text.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
@@ -206,30 +221,36 @@ public sealed partial class TypedConstantInfoTests
     /// <returns>A task representing the asynchronous operation.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Task EvaluatesToTheSameValue<T>(Gen<T> generator)
-        where T : unmanaged, IEquatable<T> =>
-        generator.SampleAsync(static async value =>
-        {
-            var keyword = ((object)value) switch
-            {
-                byte => "byte",
-                sbyte => "sbyte",
-                short => "short",
-                ushort => "ushort",
-                int => "int",
-                uint => "uint",
-                long => "long",
-                ulong => "ulong",
-                char => "char",
-                float => "float",
-                _ => "double",
-            };
-            var expression = TypedConstantInfo.OfNumber(value).Expression;
-            var compilation = Compile($"class C {{ public const {keyword} V = {expression}; }}");
-            var field = (IFieldSymbol)compilation.GetTypeByMetadataName("C")!.GetMembers("V")[0];
+        where T : unmanaged, IEquatable<T> => generator.SampleAsync(CheckNumber);
 
-            await Assert.That(compilation.GetDiagnostics().Any(static d => d.Severity == DiagnosticSeverity.Error)).IsFalse();
-            await Assert.That(Same(value, field.ConstantValue)).IsTrue();
-        });
+    /// <summary>Compiles a generated numeric constant and checks its type and value.</summary>
+    /// <typeparam name="T">The primitive type.</typeparam>
+    /// <param name="value">The value to round-trip.</param>
+    /// <returns>A task representing the asynchronous test.</returns>
+    private static async Task CheckNumber<T>(T value)
+        where T : unmanaged, IEquatable<T>
+    {
+        var keyword = ((object)value) switch
+        {
+            byte => "byte",
+            sbyte => "sbyte",
+            short => "short",
+            ushort => "ushort",
+            int => "int",
+            uint => "uint",
+            long => "long",
+            ulong => "ulong",
+            char => "char",
+            float => "float",
+            _ => "double",
+        };
+        var expression = TypedConstantInfo.OfNumber(value).Expression;
+        var compilation = Compile($"class C {{ public const {keyword} V = {expression}; }}");
+        var field = (IFieldSymbol)compilation.GetTypeByMetadataName("C")!.GetMembers("V")[0];
+
+        await Assert.That(compilation.GetDiagnostics().Any(static d => d.Severity == DiagnosticSeverity.Error)).IsFalse();
+        await Assert.That(Same(value, field.ConstantValue)).IsTrue();
+    }
 
     /// <summary>Checks that an enum constant of one underlying type evaluates to the value.</summary>
     /// <param name="underlying">The underlying type keyword.</param>
