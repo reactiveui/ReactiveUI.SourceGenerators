@@ -26,10 +26,6 @@ namespace ReactiveUI.Binding;
 /// <param name="Property7">The value of the seventh observed property.</param>
 /// <param name="Property8">The value of the eighth observed property.</param>
 [DebuggerDisplay("PropertyValues: {Property1}, {Property2}, +6 more")]
-[SuppressMessage(
-    "Design",
-    "CA1005:Avoid excessive parameters on generic types",
-    Justification = "One arity-expanded emission per observed-property count; the type parameters are the observed properties.")]
 public readonly record struct PropertyValues<T1, T2, T3, T4, T5, T6, T7, T8>(
     T1 Property1,
     T2 Property2,
