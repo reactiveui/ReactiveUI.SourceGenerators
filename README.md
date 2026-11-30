@@ -103,7 +103,7 @@ Every example runs and prints what it does.
 | Attribute generators | [src/ReactiveUI.SourceGenerators](src/ReactiveUI.SourceGenerators/README.md) |
 | Binding reference: APIs, diagnostics, threading, differences from ReactiveUI | [docs/ReactiveUI.Binding.md](docs/ReactiveUI.Binding.md) |
 | Benchmarks and current figures | [src/benchmarks](src/benchmarks/README.md) |
-| Contributing and repository layout | [CLAUDE.md](CLAUDE.md) |
+| Contributing and repository layout | [AGENTS.md](AGENTS.md) |
 | ReactiveUI handbook | [reactiveui.net](https://www.reactiveui.net/documentation/handbook/) |
 
 ## Core team
