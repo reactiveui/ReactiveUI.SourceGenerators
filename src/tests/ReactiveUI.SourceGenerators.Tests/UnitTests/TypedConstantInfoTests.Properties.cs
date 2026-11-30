@@ -2,11 +2,11 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Globalization;
-using System.Text;
 using CsCheck;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using ReactiveUI.SourceGenerators.Helpers;
+using CultureInfo = System.Globalization.CultureInfo;
+using StringBuilder = System.Text.StringBuilder;
 
 namespace ReactiveUI.SourceGenerator.Tests;
 

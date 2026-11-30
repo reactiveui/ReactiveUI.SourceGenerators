@@ -2,14 +2,16 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Buffers;
-using System.Runtime.CompilerServices;
 using CsCheck;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using ReactiveUI.Binding.SourceGenerators.CodeGeneration;
 using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
+using CharSearchValues = System.Buffers.SearchValues<char>;
+using MethodImpl = System.Runtime.CompilerServices.MethodImplAttribute;
+using MethodImplOptions = System.Runtime.CompilerServices.MethodImplOptions;
+using SearchValues = System.Buffers.SearchValues;
 
 namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
 
@@ -41,7 +43,7 @@ public partial class CodeGeneratorHelpersTests
     private const int UpperSpelling = 3;
 
     /// <summary>The characters a regular string literal cannot hold raw.</summary>
-    private static readonly SearchValues<char> LiteralBreakers = SearchValues.Create("\\\"\n\r\t\0\u0085\u2028\u2029\u007F\u001B\v\f\a\b");
+    private static readonly CharSearchValues LiteralBreakers = SearchValues.Create("\\\"\n\r\t\0\u0085\u2028\u2029\u007F\u001B\v\f\a\b");
 
     /// <summary>Generates the last two segments of a path: letters, with separators, quotes and backslashes mixed in.</summary>
     private static readonly Gen<string> PathSuffixes =

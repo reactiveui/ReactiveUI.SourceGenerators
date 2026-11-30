@@ -2,9 +2,9 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Globalization;
 using CsCheck;
 using ReactiveUI.SourceGenerators.Extensions;
+using CultureInfo = System.Globalization.CultureInfo;
 
 namespace ReactiveUI.SourceGenerator.Tests;
 

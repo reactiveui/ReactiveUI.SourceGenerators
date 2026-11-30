@@ -2,11 +2,12 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections;
-using System.Collections.Immutable;
-using System.Runtime.CompilerServices;
 using CsCheck;
 using ReactiveUI.SourceGenerators.Helpers;
+using IntImmutableArray = System.Collections.Immutable.ImmutableArray<int>;
+using MethodImpl = System.Runtime.CompilerServices.MethodImplAttribute;
+using MethodImplOptions = System.Runtime.CompilerServices.MethodImplOptions;
+using NonGenericEnumerable = System.Collections.IEnumerable;
 
 namespace ReactiveUI.Binding.SourceGenerators.Tests.Models;
 
@@ -149,7 +150,7 @@ public partial class EquatableArrayTests
             }
 
             List<int> legacy = [];
-            foreach (var item in (IEnumerable)wrapped)
+            foreach (var item in (NonGenericEnumerable)wrapped)
             {
                 legacy.Add((int)item);
             }
@@ -173,7 +174,7 @@ public partial class EquatableArrayTests
 
         await generator.SampleAsync(static async content =>
         {
-            ImmutableArray<int> roslyn = [.. content];
+            IntImmutableArray roslyn = [.. content];
             var wrapped = EquatableArray<int>.FromRoslyn(roslyn);
             EquatableArray<int> expected = new(content);
 

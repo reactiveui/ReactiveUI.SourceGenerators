@@ -2,15 +2,17 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Buffers;
-using System.Globalization;
-using System.Runtime.CompilerServices;
-using System.Text;
 using CsCheck;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
+using CharSearchValues = System.Buffers.SearchValues<char>;
+using CultureInfo = System.Globalization.CultureInfo;
+using MethodImpl = System.Runtime.CompilerServices.MethodImplAttribute;
+using MethodImplOptions = System.Runtime.CompilerServices.MethodImplOptions;
+using SearchValues = System.Buffers.SearchValues;
+using StringBuilder = System.Text.StringBuilder;
 
 namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
 
@@ -44,7 +46,7 @@ public partial class SourceWriterTests
         Gen.OneOf('a', 'b', '"', '\\', ' ').Array[0, MaxLiteralLength].Select(static characters => new string(characters));
 
     /// <summary>The characters a C# compiler ends a line at.</summary>
-    private static readonly SearchValues<char> RawLineBreaks = SearchValues.Create("\n\r\u0085\u2028\u2029");
+    private static readonly CharSearchValues RawLineBreaks = SearchValues.Create("\n\r\u0085\u2028\u2029");
 
     /// <summary>Generates the line ending used inside a block.</summary>
     private static readonly Gen<string> LineEndings = Gen.OneOf("\n", "\r\n");
