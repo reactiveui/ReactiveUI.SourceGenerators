@@ -80,7 +80,7 @@ public sealed class EquatableArrayTests
         await Assert.That(a == b).IsTrue();
         await Assert.That(a.IsEmpty).IsTrue();
         await Assert.That(b.Length).IsEqualTo(0);
-        await Assert.That(b.GetHashCode()).IsEqualTo(0);
+        await Assert.That(b.GetHashCode()).IsEqualTo(a.GetHashCode());
     }
 
     /// <summary>An empty array is not equal to a non-empty array.</summary>

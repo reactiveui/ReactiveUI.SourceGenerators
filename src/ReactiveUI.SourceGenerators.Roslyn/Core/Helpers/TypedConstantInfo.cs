@@ -111,17 +111,48 @@ internal sealed partial record TypedConstantInfo(TypedConstantInfo.ConstantKind 
     private static string GetNumericLiteral<T>(T value)
         where T : unmanaged, IEquatable<T> => value switch
         {
-            byte byteValue => SyntaxFactory.Literal(byteValue).Text,
+            byte byteValue => Narrowed("byte", SyntaxFactory.Literal(byteValue).Text),
             char characterValue => SyntaxFactory.Literal(characterValue).Text,
-            double doubleValue => $"{doubleValue.ToString("R", CultureInfo.InvariantCulture)}D",
-            float singleValue => SyntaxFactory.Literal(singleValue).Text,
+            double doubleValue => IsNonFinite(doubleValue)
+                ? NonFiniteLiteral("double", doubleValue)
+                : $"{doubleValue.ToString("R", CultureInfo.InvariantCulture)}D",
+            float singleValue => IsNonFinite(singleValue)
+                ? NonFiniteLiteral("float", singleValue)
+                : SyntaxFactory.Literal(singleValue).Text,
             int integerValue => SyntaxFactory.Literal(integerValue).Text,
             long longValue => SyntaxFactory.Literal(longValue).Text,
-            sbyte signedByteValue => SyntaxFactory.Literal(signedByteValue).Text,
-            short shortValue => SyntaxFactory.Literal(shortValue).Text,
+            sbyte signedByteValue => Narrowed("sbyte", SyntaxFactory.Literal(signedByteValue).Text),
+            short shortValue => Narrowed("short", SyntaxFactory.Literal(shortValue).Text),
             uint unsignedIntegerValue => SyntaxFactory.Literal(unsignedIntegerValue).Text,
             ulong unsignedLongValue => SyntaxFactory.Literal(unsignedLongValue).Text,
-            ushort unsignedShortValue => SyntaxFactory.Literal(unsignedShortValue).Text,
+            ushort unsignedShortValue => Narrowed("ushort", SyntaxFactory.Literal(unsignedShortValue).Text),
             _ => throw new ArgumentException("Invalid primitive type"),
         };
+
+    /// <summary>Casts a literal to a type narrower than <c>int</c>, which has no literal suffix of its own.</summary>
+    /// <param name="keyword">The type keyword.</param>
+    /// <param name="literal">The literal, which reads as an <c>int</c> on its own.</param>
+    /// <returns>The cast expression.</returns>
+    /// <remarks>Without the cast, an argument of type <c>object</c> would receive an <c>int</c> rather than the original type.</remarks>
+    private static string Narrowed(string keyword, string literal) =>
+        literal.StartsWith("-", StringComparison.Ordinal) ? $"({keyword})({literal})" : $"({keyword}){literal}";
+
+    /// <summary>Determines whether a floating-point value has no digits to write.</summary>
+    /// <param name="value">The value.</param>
+    /// <returns><see langword="true"/> for NaN and the infinities.</returns>
+    private static bool IsNonFinite(double value) => double.IsNaN(value) || double.IsInfinity(value);
+
+    /// <summary>Writes NaN or an infinity as the constant the framework type declares, since the number format spells it as no literal.</summary>
+    /// <param name="keyword">The type keyword, <c>double</c> or <c>float</c>.</param>
+    /// <param name="value">The non-finite value.</param>
+    /// <returns>The constant expression.</returns>
+    private static string NonFiniteLiteral(string keyword, double value)
+    {
+        if (double.IsNaN(value))
+        {
+            return $"{keyword}.NaN";
+        }
+
+        return value > 0 ? $"{keyword}.PositiveInfinity" : $"{keyword}.NegativeInfinity";
+    }
 }
