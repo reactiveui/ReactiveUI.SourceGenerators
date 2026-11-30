@@ -19,7 +19,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="ReactiveUI.SourceGenerators.Analyzers.CodeFixes"/>
     <InternalsVisibleTo Include="ReactiveUI.SourceGenerators.Tests"/>
   </ItemGroup>
 

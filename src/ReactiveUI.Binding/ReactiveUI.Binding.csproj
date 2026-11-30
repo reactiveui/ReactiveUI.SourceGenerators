@@ -27,11 +27,6 @@
   <ItemGroup>
     <InternalsVisibleTo Include="ReactiveUI.Binding.Tests"/>
     <InternalsVisibleTo Include="ReactiveUI.Binding.GeneratedCode.Tests"/>
-    <InternalsVisibleTo Include="ReactiveUI.Binding.Wpf"/>
-    <InternalsVisibleTo Include="ReactiveUI.Binding.WinForms"/>
-    <InternalsVisibleTo Include="ReactiveUI.Binding.Maui"/>
-    <InternalsVisibleTo Include="ReactiveUI.Binding.Avalonia"/>
-    <InternalsVisibleTo Include="ReactiveUI.Binding.Uno"/>
   </ItemGroup>
 
   <ItemGroup>

@@ -66,4 +66,9 @@
   <ItemGroup>
     <InternalsVisibleTo Include="ReactiveUI.Binding.Maui.Tests"/>
   </ItemGroup>
+  <ItemGroup Label="Linked provider sources">
+    <Compile Include="$(MSBuildThisFileDirectory)..\ReactiveUI.Binding.Shared\Helpers\ArgumentExceptionHelper.cs" Link="Shared\Binding\Helpers\ArgumentExceptionHelper.cs"/>
+    <Compile Include="$(MSBuildThisFileDirectory)..\ReactiveUI.Binding.Shared\Polyfills\ValidatedNotNullAttribute.cs" Link="Shared\Binding\Polyfills\ValidatedNotNullAttribute.cs"/>
+  </ItemGroup>
+
 </Project>
