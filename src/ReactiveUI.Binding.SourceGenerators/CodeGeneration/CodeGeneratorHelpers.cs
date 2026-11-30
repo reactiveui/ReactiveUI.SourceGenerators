@@ -41,9 +41,6 @@ internal static class CodeGeneratorHelpers
     /// <summary>The name a guarded assignment gives the local holding one walked intermediate.</summary>
     private const string ParentLocalPrefix = "__parent";
 
-    /// <summary>Extra buffer capacity for the escaping a string literal adds.</summary>
-    private const int EscapeOverheadCapacity = 4;
-
     /// <summary>The initial seed value for the polynomial hash used by <see cref="ComputeStableMethodSuffix(string, string, int, string)"/>.</summary>
     private const long HashSeed = 17L;
 
@@ -301,7 +298,7 @@ internal static class CodeGeneratorHelpers
         for (var i = 0; i < value.Length; i++)
         {
             var character = value[i];
-            if (character is not ('\\' or '"'))
+            if (!SourceWriter.NeedsEscape(character))
             {
                 continue;
             }
@@ -310,30 +307,8 @@ internal static class CodeGeneratorHelpers
             break;
         }
 
-        if (!needsEscape)
-        {
-            return value;
-        }
-
-        var sb = new PooledStringBuilder(value.Length + EscapeOverheadCapacity);
-        for (var i = 0; i < value.Length; i++)
-        {
-            var character = value[i];
-            if (character == '\\')
-            {
-                _ = sb.Append("\\\\");
-            }
-            else if (character == '"')
-            {
-                _ = sb.Append("\\\"");
-            }
-            else
-            {
-                _ = sb.Append(character);
-            }
-        }
-
-        return sb.ToStringAndReturn();
+        // The writer owns the escape table so a literal written through it and one built here never differ.
+        return needsEscape ? SourceWriter.Rent().AppendEscaped(value).ToStringAndReturn() : value;
     }
 
     /// <summary>Hands finished source to the compilation, retargeted onto the consumer's runtime flavour.</summary>

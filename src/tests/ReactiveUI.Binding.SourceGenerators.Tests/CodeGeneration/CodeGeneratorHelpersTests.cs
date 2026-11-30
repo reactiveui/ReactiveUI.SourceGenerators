@@ -9,7 +9,7 @@ using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
 
 /// <summary>Tests for <see cref="CodeGeneratorHelpers"/> methods.</summary>
-public class CodeGeneratorHelpersTests
+public partial class CodeGeneratorHelpersTests
 {
     /// <summary>The <c>Address</c> name these tests generate against.</summary>
     private const string AddressName = "Address";

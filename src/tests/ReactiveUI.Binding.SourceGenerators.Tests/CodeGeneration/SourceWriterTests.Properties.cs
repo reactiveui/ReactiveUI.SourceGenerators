@@ -2,9 +2,15 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Buffers;
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text;
 using CsCheck;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 
 namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
 
@@ -36,6 +42,9 @@ public partial class SourceWriterTests
     /// <summary>Generates text that includes quotes and backslashes.</summary>
     private static readonly Gen<string> Literals =
         Gen.OneOf('a', 'b', '"', '\\', ' ').Array[0, MaxLiteralLength].Select(static characters => new string(characters));
+
+    /// <summary>The characters a C# compiler ends a line at.</summary>
+    private static readonly SearchValues<char> RawLineBreaks = SearchValues.Create("\n\r\u0085\u2028\u2029");
 
     /// <summary>Generates the line ending used inside a block.</summary>
     private static readonly Gen<string> LineEndings = Gen.OneOf("\n", "\r\n");
@@ -210,6 +219,34 @@ public partial class SourceWriterTests
             next.Return();
         });
     }
+
+    /// <summary>Whatever text is quoted, the literal parses as one string literal with no diagnostics that reads back as the same text.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task Property_AppendQuoted_ParsesBackToTheSameText() =>
+        Utf16TextGenerators.AnyText.SampleAsync(static async text =>
+        {
+            var literal = new SourceWriter().AppendQuoted(text).ToString();
+            var expression = SyntaxFactory.ParseExpression(literal);
+
+            await Assert.That(expression.GetDiagnostics().Any()).IsFalse();
+            await Assert.That(expression.IsKind(SyntaxKind.StringLiteralExpression)).IsTrue();
+            await Assert.That(expression.FullSpan.Length).IsEqualTo(literal.Length);
+            await Assert.That(((LiteralExpressionSyntax)expression).Token.ValueText).IsEqualTo(text);
+        });
+
+    /// <summary>The escaped text holds no raw line break, so a literal built from it stays on one line.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task Property_AppendEscaped_LeavesNoRawLineBreak() =>
+        Utf16TextGenerators.AnyText.SampleAsync(static async text =>
+        {
+            var escaped = new SourceWriter().AppendEscaped(text).ToString();
+
+            await Assert.That(escaped.AsSpan().IndexOfAny(RawLineBreaks)).IsEqualTo(-1);
+        });
 
     /// <summary>Applies one operation to the writer and to the model of what it must write.</summary>
     /// <param name="writer">The writer under test.</param>

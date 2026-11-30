@@ -7,7 +7,7 @@ using ReactiveUI.Binding.SourceGenerators.CodeGeneration;
 namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
 
 /// <summary>Tests for <see cref="HostedSourceReader"/>, which reads an API's file back so its members can move.</summary>
-public class HostedSourceReaderTests
+public partial class HostedSourceReaderTests
 {
     /// <summary>The name of the class the files in these tests write their members in.</summary>
     private const string ClassName = "Generated";
