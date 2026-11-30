@@ -102,7 +102,7 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
 
     /// <summary>Returns the cached hash code for this array.</summary>
     /// <returns>A hash code for the current array.</returns>
-    public override int GetHashCode() => _cachedHashCode;
+    public override int GetHashCode() => _array is null ? HashSeed : _cachedHashCode;
 
     /// <summary>Wraps the array a Roslyn API returned without copying it.</summary>
     /// <param name="array">The Roslyn-owned array. Roslyn never mutates it.</param>
@@ -135,7 +135,7 @@ internal readonly struct EquatableArray<T> : IEquatable<EquatableArray<T>>, IEnu
     {
         if (array is null)
         {
-            return 0;
+            return HashSeed;
         }
 
         unchecked

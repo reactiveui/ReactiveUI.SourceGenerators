@@ -9,7 +9,7 @@ using ReactiveUI.SourceGenerators.Helpers;
 namespace ReactiveUI.Binding.SourceGenerators.Tests.Models;
 
 /// <summary>Tests for <see cref="EquatableArray{T}"/> methods.</summary>
-public class EquatableArrayTests
+public partial class EquatableArrayTests
 {
     /// <summary>The fully qualified name of the <c>Int32</c> type used by these tests.</summary>
     private const string Int32TypeName = "global::System.Int32";
@@ -77,11 +77,12 @@ public class EquatableArrayTests
         await Assert.That(equatable.GetHashCode()).IsEqualTo(equatable.GetHashCode());
     }
 
-    /// <summary>Verifies default-constructed EquatableArray has hash code 0.</summary>
+    /// <summary>Verifies a default-constructed EquatableArray hashes like the empty array it equals.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]
-    public async Task DefaultConstructed_HashCode_ReturnsZero() =>
-        await Assert.That(default(EquatableArray<PropertyPathSegment>).GetHashCode()).IsEqualTo(0);
+    public async Task DefaultConstructed_HashCode_MatchesTheEmptyArray() =>
+        await Assert.That(default(EquatableArray<PropertyPathSegment>).GetHashCode())
+            .IsEqualTo(new EquatableArray<PropertyPathSegment>([]).GetHashCode());
 
     /// <summary>Verifies equal arrays are equal via Equals method.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>

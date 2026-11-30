@@ -12,7 +12,7 @@ namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
 /// defect here shows up in every file at once: a line indented at the wrong depth, whitespace left on a blank
 /// line, or one file's text leaking into the next through the reused buffer.
 /// </summary>
-public class SourceWriterTests
+public partial class SourceWriterTests
 {
     /// <summary>Enough lines to force the buffer to grow several times over.</summary>
     private const int GrowthLineCount = 2_000;
