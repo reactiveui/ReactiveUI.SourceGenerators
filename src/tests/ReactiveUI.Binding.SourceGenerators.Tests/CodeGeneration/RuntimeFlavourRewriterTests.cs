@@ -10,7 +10,7 @@ using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
 
 /// <summary>Tests retargeting generated references to the consumer's runtime flavour.</summary>
-public class RuntimeFlavourRewriterTests
+public partial class RuntimeFlavourRewriterTests
 {
     /// <summary>Trivia after a member-access dot preserves a valid static call when its declaring type shifts.</summary>
     /// <param name="trivia">Whitespace or a comment separating the access dot from its member name.</param>

@@ -7,7 +7,7 @@ using ReactiveUI.Binding.SourceGenerators.CodeGeneration;
 namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
 
 /// <summary>Checks generic arity matching for shared and flavour-specific runtime types.</summary>
-public class TypeReferenceArityTests
+public partial class TypeReferenceArityTests
 {
     /// <summary>Nested syntax does not count as another outer type argument.</summary>
     /// <param name="suffix">The syntax after a type name.</param>
