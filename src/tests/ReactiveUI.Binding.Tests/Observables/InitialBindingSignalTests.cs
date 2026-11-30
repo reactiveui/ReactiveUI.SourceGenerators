@@ -10,7 +10,7 @@ using ReactiveUI.Binding.Tests.TestModels;
 namespace ReactiveUI.Binding.Tests.Observables;
 
 /// <summary>Tests initialization and lifetime of the shared binding-direction stream.</summary>
-public class InitialBindingSignalTests
+public partial class InitialBindingSignalTests
 {
     /// <summary>A null observer is rejected before attaching the source.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
