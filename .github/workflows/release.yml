@@ -12,6 +12,18 @@ on:
           - minor
           - major
 
+      sourceGeneratorsVersion:
+        description: 'Optional exact ReactiveUI.SourceGenerators version, for example 3.2.0. When set it is used instead of the release level for that family.'
+        required: false
+        type: string
+        default: ''
+
+      bindingVersion:
+        description: 'Optional exact ReactiveUI.Binding version, for example 9.3.0. When set it is used instead of the release level for that family.'
+        required: false
+        type: string
+        default: ''
+
       sourceRef:
         description: 'Optional git ref (tag/branch/SHA) to release from. Leave blank to release from this branch (normally main).'
         required: false
@@ -41,8 +53,8 @@ jobs:
               "installWorkloads": false,
               "minimumMajorMinor": "",
               "tagPrefix": "v",
-              "version": "${{ steps.sourcegenerators.outputs.version }}",
-              "tag": "${{ steps.sourcegenerators.outputs.tag }}"
+              "version": "${{ inputs.sourceGeneratorsVersion != '' && inputs.sourceGeneratorsVersion || steps.sourcegenerators.outputs.version }}",
+              "tag": "${{ inputs.sourceGeneratorsVersion != '' && format('v{0}', inputs.sourceGeneratorsVersion) || steps.sourcegenerators.outputs.tag }}"
             },
             {
               "family": "binding",
@@ -52,8 +64,8 @@ jobs:
               "installWorkloads": true,
               "minimumMajorMinor": "9.2",
               "tagPrefix": "binding-v",
-              "version": "${{ steps.binding.outputs.version }}",
-              "tag": "${{ steps.binding.outputs.tag }}"
+              "version": "${{ inputs.bindingVersion != '' && inputs.bindingVersion || steps.binding.outputs.version }}",
+              "tag": "${{ inputs.bindingVersion != '' && format('binding-v{0}', inputs.bindingVersion) || steps.binding.outputs.tag }}"
             }
           ]
         }
@@ -78,7 +90,7 @@ jobs:
         id: sourcegenerators
         uses: reactiveui/actions-common/.github/actions/compute-version-and-tag@main
         with:
-          bump: ${{ inputs.bump }}
+          bump: ${{ inputs.sourceGeneratorsVersion == '' && inputs.bump || '' }}
           tag-prefix: v
           push-tag: 'false'
 
@@ -86,7 +98,7 @@ jobs:
         id: binding
         uses: reactiveui/actions-common/.github/actions/compute-version-and-tag@main
         with:
-          bump: ${{ inputs.bump }}
+          bump: ${{ inputs.bindingVersion == '' && inputs.bump || '' }}
           tag-prefix: binding-v
           push-tag: 'false'
 
