@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using ReactiveUI.Primitives;
+using ProfileCard = ReactiveUI.Binding.Documentation.SourceGenerators.ProfileCards.ProfileCard;
 
 namespace ReactiveUI.Binding.Documentation.SourceGenerators;
 

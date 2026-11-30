@@ -9,59 +9,62 @@ using ReactiveUI;
 
 namespace TestNs
 {
-    /// <summary>
-    /// Partial class for the Level2 which contains ReactiveUI IReactiveObject initialization.
-    /// </summary>
-    public partial class Level2 : IReactiveObject
+    public partial class Level1
     {
-        private bool _propertyChangingEventsSubscribed;
-        private bool _propertyChangedEventsSubscribed;
-
-        /// <inheritdoc/>
-        public event PropertyChangingEventHandler? PropertyChanging
+        /// <summary>
+        /// Partial class for the Level2 which contains ReactiveUI IReactiveObject initialization.
+        /// </summary>
+        public partial class Level2 : IReactiveObject
         {
-            add
+            private bool _propertyChangingEventsSubscribed;
+            private bool _propertyChangedEventsSubscribed;
+
+            /// <inheritdoc/>
+            public event PropertyChangingEventHandler? PropertyChanging
             {
-                if (!_propertyChangingEventsSubscribed)
+                add
                 {
-                    this.SubscribePropertyChangingEvents();
-                    _propertyChangingEventsSubscribed = true;
+                    if (!_propertyChangingEventsSubscribed)
+                    {
+                        this.SubscribePropertyChangingEvents();
+                        _propertyChangingEventsSubscribed = true;
+                    }
+
+                    PropertyChangingHandler += value;
                 }
-
-                PropertyChangingHandler += value;
+                remove => PropertyChangingHandler -= value;
             }
-            remove => PropertyChangingHandler -= value;
-        }
 
-        /// <inheritdoc/>
-        public event PropertyChangedEventHandler? PropertyChanged
-        {
-            add
+            /// <inheritdoc/>
+            public event PropertyChangedEventHandler? PropertyChanged
             {
-                if (!_propertyChangedEventsSubscribed)
+                add
                 {
-                    this.SubscribePropertyChangedEvents();
-                    _propertyChangedEventsSubscribed = true;
+                    if (!_propertyChangedEventsSubscribed)
+                    {
+                        this.SubscribePropertyChangedEvents();
+                        _propertyChangedEventsSubscribed = true;
+                    }
+
+                    PropertyChangedHandler += value;
                 }
-
-                PropertyChangedHandler += value;
+                remove => PropertyChangedHandler -= value;
             }
-            remove => PropertyChangedHandler -= value;
+
+            [SuppressMessage("Roslynator", "RCS1159:Use EventHandler<T>", Justification = "Long term design.")]
+            private event PropertyChangingEventHandler? PropertyChangingHandler;
+
+            [SuppressMessage("Roslynator", "RCS1159:Use EventHandler<T>", Justification = "Long term design.")]
+            private event PropertyChangedEventHandler? PropertyChangedHandler;
+
+            /// <inheritdoc/>
+            void IReactiveObject.RaisePropertyChanging(PropertyChangingEventArgs args) =>
+                PropertyChangingHandler?.Invoke(this, args);
+
+            /// <inheritdoc/>
+            void IReactiveObject.RaisePropertyChanged(PropertyChangedEventArgs args) =>
+                PropertyChangedHandler?.Invoke(this, args);
         }
-
-        [SuppressMessage("Roslynator", "RCS1159:Use EventHandler<T>", Justification = "Long term design.")]
-        private event PropertyChangingEventHandler? PropertyChangingHandler;
-
-        [SuppressMessage("Roslynator", "RCS1159:Use EventHandler<T>", Justification = "Long term design.")]
-        private event PropertyChangedEventHandler? PropertyChangedHandler;
-
-        /// <inheritdoc/>
-        void IReactiveObject.RaisePropertyChanging(PropertyChangingEventArgs args) =>
-            PropertyChangingHandler?.Invoke(this, args);
-
-        /// <inheritdoc/>
-        void IReactiveObject.RaisePropertyChanged(PropertyChangedEventArgs args) =>
-            PropertyChangedHandler?.Invoke(this, args);
     }
 }
 #nullable restore
