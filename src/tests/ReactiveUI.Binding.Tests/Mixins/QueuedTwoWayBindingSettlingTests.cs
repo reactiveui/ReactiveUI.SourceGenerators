@@ -11,7 +11,7 @@ namespace ReactiveUI.Binding.Tests.Mixins;
 
 /// <summary>Covers a two-way binding whose writes wait on a sequencer that queues them, where the two sides start unequal.</summary>
 [NotInParallel]
-public class QueuedTwoWayBindingSettlingTests
+public partial class QueuedTwoWayBindingSettlingTests
 {
     /// <summary>What the model starts with.</summary>
     private const string ModelValue = "Rent March";
