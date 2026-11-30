@@ -67,13 +67,17 @@ public partial class CodeGeneratorHelpersTests
     [Test]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task ComputePathSuffix_RandomSeparators_MatchesSplitPath() =>
-        Gen.Select(Gen.Select(Utf16TextGenerators.PlainText, Gen.OneOf('/', '\\')).Array[0, MaxKeyParts], Utf16TextGenerators.PlainText)
-            .Select(static sample => string.Concat(sample.Item1.Select(static segment => segment.Item1 + segment.Item2)) + sample.Item2)
-            .SampleAsync(static async path =>
+        Gen.Select(
+            Gen.Select(Utf16TextGenerators.PlainText, Gen.OneOf('/', '\\')).Array[0, MaxKeyParts],
+            Utf16TextGenerators.PlainText,
+            Gen.OneOf('/', '\\'))
+            .SampleAsync(static async (segments, tail, rootSeparator) =>
             {
+                var path = string.Concat(segments.Select(static segment => segment.Item1 + segment.Item2)) + tail;
                 var expected = string.Join('/', path.Replace('\\', '/').Split('/').TakeLast(SuffixPathSegments));
 
                 await Assert.That(CodeGeneratorHelpers.ComputePathSuffix(path)).IsEqualTo(expected);
+                await Assert.That(CodeGeneratorHelpers.ComputePathSuffix(rootSeparator + tail)).IsEqualTo($"/{tail}");
             });
 
     /// <summary>Checks that each dispatch key keeps its first site and that unique sites are not copied.</summary>

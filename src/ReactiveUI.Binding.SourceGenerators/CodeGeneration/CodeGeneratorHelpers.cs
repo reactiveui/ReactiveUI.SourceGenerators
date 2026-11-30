@@ -279,8 +279,9 @@ internal static class CodeGeneratorHelpers
 
         // Take the last 2 segments (e.g., "src/MyFile.cs" or "ViewModels/MyViewModel.cs")
         var lastSlash = filePath.LastIndexOf('/');
-        if (lastSlash < 0)
+        if (lastSlash <= 0)
         {
+            // A leading separator has no preceding character to search.
             return filePath;
         }
 
