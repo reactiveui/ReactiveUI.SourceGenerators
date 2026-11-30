@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using ReactiveUI.Binding.SourceGenerators.Models;
 using ReactiveUI.Binding.SourceGenerators.Plugins.PropertyRaise;
 
@@ -58,9 +59,7 @@ internal static class XamlMemberResolver
 
             foreach (var element in page.Elements)
             {
-                // A field the class declares already, as the XAML compilers that run before the compiler write them,
-                // is seen as it is; declaring it again would make it ambiguous.
-                if (!owner.GetMembers(element.Name).IsEmpty
+                if (!IsFree(owner, element.Name)
                     || FindType(element.XmlNamespace, element.TypeName, compilation, ref namespaces) is not { } type)
                 {
                     continue;
@@ -81,6 +80,18 @@ internal static class XamlMemberResolver
     /// <returns><see langword="true"/> for any class named <c>XmlnsDefinitionAttribute</c>.</returns>
     internal static bool IsXmlnsDefinition(INamedTypeSymbol? attributeClass) =>
         attributeClass is { Name: XmlnsDefinitionName };
+
+    /// <summary>Determines whether a field can be declared in a class under a name.</summary>
+    /// <param name="owner">The code-behind class.</param>
+    /// <param name="name">The element's name.</param>
+    /// <returns><see langword="true"/> when the name is an identifier, not a keyword, and the class does not declare a member by it.</returns>
+    /// <remarks>
+    /// A name that is not an identifier would make the declaration itself fail to parse, on top of the error the XAML
+    /// compiler reports. A field the class declares already, as the XAML compilers that run before the compiler write
+    /// them, is seen as it is; declaring it again would make it ambiguous.
+    /// </remarks>
+    private static bool IsFree(INamedTypeSymbol owner, string name) =>
+        SyntaxFacts.IsValidIdentifier(name) && SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None && owner.GetMembers(name).IsEmpty;
 
     /// <summary>Finds the type a page's root element names, closed over its <c>x:TypeArguments</c>.</summary>
     /// <param name="root">The root element's type, or null when it could not be read.</param>
