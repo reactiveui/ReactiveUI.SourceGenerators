@@ -62,8 +62,8 @@ public static class RuntimeCommandBindingFallback
         }
 
         var binding = new SwapDisposable();
-        var commands = RuntimeObservationFallback.WhenAnyValue(viewModel, commandProperty);
-        var controls = RuntimeObservationFallback.WhenAnyValue(view, controlProperty);
+        var commands = RuntimeObservationFallback.WhenChanged(viewModel, commandProperty);
+        var controls = RuntimeObservationFallback.WhenChanged(view, controlProperty);
 
         // Each rebind touches the control, so it is delivered on the view's thread.
         var observation = BindingErrors.Subscribe(

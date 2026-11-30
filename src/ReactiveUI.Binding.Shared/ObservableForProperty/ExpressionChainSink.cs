@@ -78,6 +78,9 @@ public sealed class ExpressionChainSink<TSender, TValue> : IObservable<IObserved
         _suppressWarnings = suppressWarnings;
     }
 
+    /// <summary>Gets a value indicating whether this stream suppresses equal values when a leaf is reattached.</summary>
+    internal bool DistinctOnReattachment { get; init; }
+
     /// <inheritdoc/>
     /// <exception cref="ArgumentNullException"><paramref name="observer"/> is <see langword="null"/>.</exception>
     public IDisposable Subscribe(IObserver<IObservedChange<TSender, TValue>> observer)
@@ -93,7 +96,8 @@ public sealed class ExpressionChainSink<TSender, TValue> : IObservable<IObserved
                 _beforeChange,
                 _skipInitial,
                 _isDistinct,
-                _suppressWarnings));
+                _suppressWarnings),
+            DistinctOnReattachment);
         sink.Run();
         return sink;
     }
@@ -122,6 +126,9 @@ public sealed class ExpressionChainSink<TSender, TValue> : IObservable<IObserved
 
         /// <summary>Whether consecutive equal leaf values are suppressed.</summary>
         private readonly bool _isDistinct;
+
+        /// <summary>Whether a replacement leaf must differ in value to emit.</summary>
+        private readonly bool _distinctOnReattachment;
 
         /// <summary>Whether the warning a property with no notification mechanism raises is suppressed.</summary>
         private readonly bool _suppressWarnings;
@@ -152,9 +159,11 @@ public sealed class ExpressionChainSink<TSender, TValue> : IObservable<IObserved
         /// <summary>Initializes a new instance of the <see cref="Sink"/> class.</summary>
         /// <param name="downstream">The observer receiving the leaf observed changes.</param>
         /// <param name="parameters">How the chain is to be observed.</param>
+        /// <param name="distinctOnReattachment">Whether an equal replacement leaf value is suppressed.</param>
         public Sink(
             IObserver<IObservedChange<TSender, TValue>> downstream,
-            in ExpressionChainParameters<TSender> parameters)
+            in ExpressionChainParameters<TSender> parameters,
+            bool distinctOnReattachment)
         {
             _downstream = downstream;
             _source = parameters.Source;
@@ -162,6 +171,7 @@ public sealed class ExpressionChainSink<TSender, TValue> : IObservable<IObserved
             _links = parameters.Links;
             _beforeChange = parameters.BeforeChange;
             _isDistinct = parameters.IsDistinct;
+            _distinctOnReattachment = distinctOnReattachment;
             _suppressWarnings = parameters.SuppressWarnings;
             _skipNext = parameters.SkipInitial;
             _levels = new Level[parameters.Links.Length];
@@ -262,16 +272,16 @@ public sealed class ExpressionChainSink<TSender, TValue> : IObservable<IObserved
         /// <param name="typed">The leaf value about to be emitted.</param>
         /// <param name="fromKicker">Whether this is the read that follows attaching a link subscription.</param>
         /// <returns><see langword="true"/> when the value is not emitted.</returns>
-        /// <remarks>The kicker itself is never dropped: it is the value the caller subscribed to receive.</remarks>
         private bool ShouldSuppress(TValue typed, bool fromKicker)
         {
-            if (fromKicker)
+            if (fromKicker && !_distinctOnReattachment)
             {
                 return false;
             }
 
+            // Reattaching a chain does not reset the last emitted value for distinct subscriptions.
             var repeatsLast = _hasLast && EqualityComparer<TValue>.Default.Equals(typed, _last);
-            if (_suppressNextIfSameAsLast)
+            if (!fromKicker && _suppressNextIfSameAsLast)
             {
                 _suppressNextIfSameAsLast = false;
                 if (repeatsLast)

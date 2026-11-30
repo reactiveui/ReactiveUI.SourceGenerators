@@ -10,7 +10,7 @@ using ReactiveUI.Binding.Tests.TestModels;
 namespace ReactiveUI.Binding.Tests.Fallback;
 
 /// <summary>Tests for the <see cref="RuntimeObservationFallback"/> class.</summary>
-public class RuntimeObservationFallbackTests
+public partial class RuntimeObservationFallbackTests
 {
     /// <summary>The value the view model starts with.</summary>
     private const string InitialValue = "Initial";

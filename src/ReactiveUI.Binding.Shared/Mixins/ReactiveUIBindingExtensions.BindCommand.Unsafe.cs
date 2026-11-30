@@ -134,7 +134,7 @@ public static partial class ReactiveUIBindingExtensions
         var parameters = viewModel is null
             ? Signal.Never<object?>()
             : new MapSignal<TParam?, object?>(
-                RuntimeObservationFallback.WhenAnyValue(viewModel, withParameter),
+                RuntimeObservationFallback.WhenChanged(viewModel, withParameter),
                 static value => (object?)value);
 
         return RuntimeCommandBindingFallback.BindCommand(

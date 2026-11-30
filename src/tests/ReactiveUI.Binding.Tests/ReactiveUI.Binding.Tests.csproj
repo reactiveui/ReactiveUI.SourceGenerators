@@ -18,6 +18,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="CsCheck"/>
     <PackageReference Include="TUnit"/>
     <PackageReference Include="CsCheck"/>
   </ItemGroup>

@@ -48,6 +48,6 @@ public static class RuntimeCommandFallback
             ? EmptyDisposable.Instance
             : CommandBinding.CommandInvoker.Invoke(
                 source,
-                RuntimeObservationFallback.WhenAnyValue(target, commandProperty));
+                RuntimeObservationFallback.WhenChanged(target, commandProperty));
     }
 }

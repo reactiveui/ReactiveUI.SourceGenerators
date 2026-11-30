@@ -170,4 +170,24 @@ public static class FallbackObservationExamples
         // Renew car registration Bring the insurance certificate. Normal
         // Renew car registration Bring the insurance certificate. High
     }
+
+    /// <summary>Observes a selected item's title without repeating it when the selection is cleared and restored.</summary>
+    public static void ObserveTitleAcrossSelectionChanges()
+    {
+        TodoItem item = new() { Title = OriginalTitle };
+        TodoListViewModel viewModel = new(InMemoryTodoStore.CreateSeeded()) { SelectedItem = item };
+        List<string> titles = [];
+
+        using (viewModel.WhenAnyValueUnsafe(static model => model.SelectedItem!.Title).Subscribe(titles.Add))
+        {
+            viewModel.SelectedItem = null;
+            viewModel.SelectedItem = item;
+            item.Title = RenamedTitle;
+        }
+
+        Console.WriteLine(string.Join(", ", titles));
+
+        // Output:
+        // Renew car registration, Renew car registration online
+    }
 }

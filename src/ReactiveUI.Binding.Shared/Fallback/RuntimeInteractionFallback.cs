@@ -52,7 +52,7 @@ public static class RuntimeInteractionFallback
 
         var registration = new SwapDisposable();
         var observation = BindingErrors.Subscribe(
-            RuntimeObservationFallback.WhenAnyValue(viewModel, interactionProperty),
+            RuntimeObservationFallback.WhenChanged(viewModel, interactionProperty),
             interaction => registration.Disposable = interaction is null
                 ? EmptyDisposable.Instance
                 : register(interaction),
