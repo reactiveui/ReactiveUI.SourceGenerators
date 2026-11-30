@@ -12,7 +12,7 @@ namespace ReactiveUI.SourceGenerator.Tests;
 /// These are verified by running the generator over source strings and inspecting
 /// the field/property symbols extracted from the resulting compilation.
 /// </summary>
-public sealed class FieldSyntaxExtensionTests
+public sealed partial class FieldSyntaxExtensionTests
 {
     /// <summary>A field named with leading underscore prefix has the underscore stripped and the first letter upper-cased.</summary>
     /// <returns>A task to monitor the async.</returns>

@@ -5,6 +5,7 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using ReactiveUI.SourceGenerators.CodeGeneration;
 using ReactiveUI.SourceGenerators.Helpers;
 
@@ -42,6 +43,13 @@ internal static class FieldSyntaxExtensions
                 {
                     start++;
                 }
+            }
+
+            // Nothing usable is left to name a property after, as in "_", "m_" or "_1x". The unchanged name makes the
+            // generator report a name collision rather than write a property that does not compile.
+            if (start >= fieldName.Length || !SyntaxFacts.IsIdentifierStartCharacter(fieldName[start]))
+            {
+                return fieldName;
             }
 
             // Built in one pooled buffer: the name is cased and trimmed without intermediate strings.
