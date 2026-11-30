@@ -8,7 +8,7 @@ using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 namespace ReactiveUI.Binding.SourceGenerators.Tests;
 
 /// <summary>Snapshot tests for InvokeCommand (stream-driven command execution) invocation generation.</summary>
-public class InvokeCommandGeneratorTests
+public partial class InvokeCommandGeneratorTests
 {
     /// <summary>The <c>InvokeCommandDispatch.g.cs</c> name these tests generate against.</summary>
     private const string InvokeCommandDispatchgcsName = "InvokeCommandDispatch.g.cs";

@@ -16,6 +16,7 @@ namespace ReactiveUI.Binding.SourceGenerators.Models;
 /// The class the call's generated code is declared in, when only that class can name the call's types. Null when
 /// generated code can name them from its own class.
 /// </param>
+/// <param name="HasNullableSourceValue">Whether the source observable can emit a null reference.</param>
 internal sealed record InvokeCommandInvocationInfo(
     string CallerFilePath,
     int CallerLineNumber,
@@ -24,4 +25,5 @@ internal sealed record InvokeCommandInvocationInfo(
     EquatableArray<PropertyPathSegment> CommandPropertyPath,
     string CommandExpressionText,
     InterceptorLocation Interceptor = default,
-    HostedCall? Host = null) : IClaimableCallSite;
+    HostedCall? Host = null,
+    bool HasNullableSourceValue = false) : IClaimableCallSite;
