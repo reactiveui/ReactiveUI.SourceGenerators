@@ -75,11 +75,15 @@ internal static class ObservableAsPropertyRewriter
 
     /// <summary>Names the property a field becomes: without its <c>_</c> or <c>m_</c> prefix, and starting upper case.</summary>
     /// <param name="fieldName">The field name.</param>
-    /// <returns>The property name, or an empty string when nothing is left of the name.</returns>
+    /// <returns>The property name, or the field's name when the stem cannot start an identifier.</returns>
     internal static string PropertyNameFromField(string fieldName)
     {
         var name = fieldName.StartsWith(MemberPrefix, StringComparison.Ordinal) ? fieldName[MemberPrefix.Length..] : fieldName.TrimStart('_');
-        return name.Length == 0 ? name : $"{char.ToUpperInvariant(name[0])}{name[1..]}";
+
+        // Removing the prefix from a field such as _1 would leave an invalid property name.
+        return name.Length == 0 || !SyntaxFacts.IsIdentifierStartCharacter(name[0])
+            ? fieldName
+            : $"{char.ToUpperInvariant(name[0])}{name[1..]}";
     }
 
     /// <summary>Names the helper field the generator writes for a property.</summary>
@@ -104,7 +108,7 @@ internal static class ObservableAsPropertyRewriter
 
         var name = variable.Identifier.ValueText;
         var propertyName = PropertyNameFromField(name);
-        if (propertyName.Length == 0 || propertyName == name
+        if (propertyName == name
             || InitialValueArgument(variable.Initializer?.Value, symbol.Type) is not { } initialValue)
         {
             return null;
@@ -155,6 +159,13 @@ internal static class ObservableAsPropertyRewriter
         }
 
         var propertyName = NamedString(attribute, "PropertyName") ?? $"{symbol.Name}Property";
+
+        // Leave invalid explicit names on the source so the diagnostic remains available.
+        if (!SyntaxFacts.IsValidIdentifier(propertyName) || SyntaxFacts.GetKeywordKind(propertyName) != SyntaxKind.None)
+        {
+            return null;
+        }
+
         var lines = new List<string> { AttributeText(attribute, KeptArguments(attribute, SourceArguments)) };
         AddMovedAttributes(lines, member.AttributeLists, attribute, includeUntargeted: false);
         var typeText = valueType.ToMinimalDisplayString(context.Model, member.SpanStart, TypeFormat);

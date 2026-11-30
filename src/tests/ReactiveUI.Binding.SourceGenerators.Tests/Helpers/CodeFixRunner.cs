@@ -42,11 +42,17 @@ internal static class CodeFixRunner
     /// <param name="source">The consumer source.</param>
     /// <param name="languageVersion">The consumer's language version.</param>
     /// <param name="runtime">The runtime package the project references.</param>
+    /// <param name="cancellationToken">Cancels analysis.</param>
     /// <returns>The diagnostics, in source order.</returns>
-    internal static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(string source, LanguageVersion languageVersion, Runtime runtime = Runtime.Lean)
+    internal static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(
+        string source,
+        LanguageVersion languageVersion,
+        Runtime runtime = Runtime.Lean,
+        CancellationToken cancellationToken = default)
     {
-        var document = CreateDocument(source, languageVersion, runtime);
-        return await DiagnosticsAsync(document).ConfigureAwait(false);
+        var document = CreateDocument(source, languageVersion, runtime, cancellationToken);
+        using var workspace = document.Project.Solution.Workspace;
+        return await DiagnosticsAsync(document, null, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Returns the diagnostics another analyzer reports for a source.</summary>
@@ -57,8 +63,9 @@ internal static class CodeFixRunner
     /// <returns>The diagnostics, in source order.</returns>
     internal static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(string source, LanguageVersion languageVersion, DiagnosticAnalyzer analyzer, Runtime runtime = Runtime.Lean)
     {
-        var document = CreateDocument(source, languageVersion, runtime);
-        return await DiagnosticsAsync(document, analyzer).ConfigureAwait(false);
+        var document = CreateDocument(source, languageVersion, runtime, CancellationToken.None);
+        using var workspace = document.Project.Solution.Workspace;
+        return await DiagnosticsAsync(document, analyzer, CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>Applies the code fix offered for the first fixable diagnostic.</summary>
@@ -67,8 +74,9 @@ internal static class CodeFixRunner
     /// <returns>The fixed source, or null when no fix was offered.</returns>
     internal static async Task<string?> FixFirstAsync(string source, LanguageVersion languageVersion)
     {
-        var document = CreateDocument(source, languageVersion);
-        var diagnostics = await DiagnosticsAsync(document).ConfigureAwait(false);
+        var document = CreateDocument(source, languageVersion, Runtime.Lean, CancellationToken.None);
+        using var workspace = document.Project.Solution.Workspace;
+        var diagnostics = await DiagnosticsAsync(document, null, CancellationToken.None).ConfigureAwait(false);
         var provider = new analyzer::ReactiveUI.Binding.Analyzer.CodeFixes.ObservableAsPropertyCodeFixProvider();
         var actions = new List<CodeAction>();
         for (var i = 0; i < diagnostics.Length && actions.Count == 0; i++)
@@ -82,17 +90,19 @@ internal static class CodeFixRunner
             await provider.RegisterCodeFixesAsync(context).ConfigureAwait(false);
         }
 
-        return actions.Count == 0 ? null : await ApplyAsync(document, actions[0]).ConfigureAwait(false);
+        return actions.Count == 0 ? null : await ApplyAsync(document, actions[0], CancellationToken.None).ConfigureAwait(false);
     }
 
     /// <summary>Applies the code fix to every diagnostic in the document at once.</summary>
     /// <param name="source">The consumer source.</param>
     /// <param name="languageVersion">The consumer's language version.</param>
+    /// <param name="cancellationToken">Cancels analysis or the rewrite.</param>
     /// <returns>The fixed source, or null when nothing was fixed.</returns>
-    internal static async Task<string?> FixAllAsync(string source, LanguageVersion languageVersion)
+    internal static async Task<string?> FixAllAsync(string source, LanguageVersion languageVersion, CancellationToken cancellationToken = default)
     {
-        var document = CreateDocument(source, languageVersion);
-        var diagnostics = await DiagnosticsAsync(document).ConfigureAwait(false);
+        var document = CreateDocument(source, languageVersion, Runtime.Lean, cancellationToken);
+        using var workspace = document.Project.Solution.Workspace;
+        var diagnostics = await DiagnosticsAsync(document, null, cancellationToken).ConfigureAwait(false);
         var provider = new analyzer::ReactiveUI.Binding.Analyzer.CodeFixes.ObservableAsPropertyCodeFixProvider();
         var context = new FixAllContext(
             document,
@@ -101,20 +111,25 @@ internal static class CodeFixRunner
             FixTitle,
             provider.FixableDiagnosticIds,
             new FixedDiagnostics(diagnostics),
-            CancellationToken.None);
+            cancellationToken);
         var action = await provider.GetFixAllProvider().GetFixAsync(context).ConfigureAwait(false);
-        return action is null ? null : await ApplyAsync(document, action).ConfigureAwait(false);
+        return action is null ? null : await ApplyAsync(document, action, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Creates a document in a project referencing a runtime package.</summary>
     /// <param name="source">The document text.</param>
     /// <param name="languageVersion">The language version.</param>
     /// <param name="runtime">The runtime package the project references.</param>
+    /// <param name="cancellationToken">Cancels parsing the source.</param>
     /// <returns>The document.</returns>
-    private static Document CreateDocument(string source, LanguageVersion languageVersion, Runtime runtime = Runtime.Lean)
+    private static Document CreateDocument(
+        string source,
+        LanguageVersion languageVersion,
+        Runtime runtime,
+        CancellationToken cancellationToken)
     {
         var parseOptions = TestHelper.ParseOptionsFor(languageVersion);
-        var compilation = TestHelper.CreateCompilation(source, parseOptions, runtime == Runtime.Reactive, ProjectName, []);
+        var compilation = TestHelper.CreateCompilation(source, parseOptions, runtime == Runtime.Reactive, ProjectName, [], cancellationToken);
         if (runtime == Runtime.None)
         {
             compilation = compilation.RemoveReferences(compilation.References.Where(static r => r.Display?.Contains("ReactiveUI.Binding", StringComparison.Ordinal) == true));
@@ -139,24 +154,29 @@ internal static class CodeFixRunner
     /// <summary>Runs an analyzer over a document's project.</summary>
     /// <param name="document">The document.</param>
     /// <param name="analyzer">The analyzer, or null for the <c>[ObservableAsProperty]</c> one.</param>
+    /// <param name="cancellationToken">Cancels analysis.</param>
     /// <returns>The analyzer's diagnostics, in source order.</returns>
-    private static async Task<ImmutableArray<Diagnostic>> DiagnosticsAsync(Document document, DiagnosticAnalyzer? analyzer = null)
+    private static async Task<ImmutableArray<Diagnostic>> DiagnosticsAsync(
+        Document document,
+        DiagnosticAnalyzer? analyzer,
+        CancellationToken cancellationToken)
     {
-        var compilation = (await document.Project.GetCompilationAsync().ConfigureAwait(false))!;
+        var compilation = (await document.Project.GetCompilationAsync(cancellationToken).ConfigureAwait(false))!;
         analyzer ??= new analyzer::ReactiveUI.Binding.Analyzer.Analyzers.ObservableAsPropertyAnalyzer();
-        var diagnostics = await compilation.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync().ConfigureAwait(false);
+        var diagnostics = await compilation.WithAnalyzers([analyzer]).GetAnalyzerDiagnosticsAsync(cancellationToken).ConfigureAwait(false);
         return [.. diagnostics.OrderBy(static d => d.Location.SourceSpan.Start)];
     }
 
     /// <summary>Applies a code action and returns the changed document's text.</summary>
     /// <param name="document">The document the action changes.</param>
     /// <param name="action">The code action.</param>
+    /// <param name="cancellationToken">Cancels the rewrite or reading its output.</param>
     /// <returns>The document's new text.</returns>
-    private static async Task<string> ApplyAsync(Document document, CodeAction action)
+    private static async Task<string> ApplyAsync(Document document, CodeAction action, CancellationToken cancellationToken)
     {
-        var operations = await action.GetOperationsAsync(CancellationToken.None).ConfigureAwait(false);
+        var operations = await action.GetOperationsAsync(cancellationToken).ConfigureAwait(false);
         var solution = operations.OfType<ApplyChangesOperation>().Single().ChangedSolution;
-        var text = await solution.GetDocument(document.Id)!.GetTextAsync().ConfigureAwait(false);
+        var text = await solution.GetDocument(document.Id)!.GetTextAsync(cancellationToken).ConfigureAwait(false);
         return text.ToString();
     }
 
