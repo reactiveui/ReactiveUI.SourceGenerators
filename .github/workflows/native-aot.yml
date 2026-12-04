@@ -9,6 +9,6 @@ permissions:
 
 jobs:
     native-aot-smoke:
-        uses: reactiveui/actions-common/.github/workflows/workflow-common-aot-smoke.yml@442019eaf33aff981aa62c2b6808d454f14bf490 # main
+        uses: reactiveui/actions-common/.github/workflows/workflow-common-aot-smoke.yml@6f34017cd156a1130d05dc6c23767632d2444bf9 # main
         with:
             projectFile: src/tests/ReactiveUI.Binding.AotValidation/ReactiveUI.Binding.AotValidation.csproj
