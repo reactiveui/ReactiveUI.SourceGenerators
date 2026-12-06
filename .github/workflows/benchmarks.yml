@@ -13,7 +13,7 @@ permissions:
 
 jobs:
     benchmark:
-        uses: reactiveui/actions-common/.github/workflows/workflow-common-benchmarks.yml@6f34017cd156a1130d05dc6c23767632d2444bf9 # main
+        uses: reactiveui/actions-common/.github/workflows/workflow-common-benchmarks.yml@539ccaef870c12d41af0e96e7ac8518ebd456408 # main
         with:
             revision: ${{ inputs.sha }}
             projects: |
