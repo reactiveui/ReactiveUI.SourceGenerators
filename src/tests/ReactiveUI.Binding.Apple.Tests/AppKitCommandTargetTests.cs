@@ -2,9 +2,9 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using AppKit;
-using Foundation;
 
 namespace ReactiveUI.Binding.Apple.Tests;
 
@@ -69,9 +69,11 @@ public partial class AppKitCommandTargetTests
         public object? Executed { get; private set; }
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool CanExecute(object? parameter) => canExecute;
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Execute(object? parameter) => Executed = parameter;
     }
 }

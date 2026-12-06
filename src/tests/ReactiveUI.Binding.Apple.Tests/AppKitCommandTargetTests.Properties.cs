@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 using CsCheck;
 
@@ -16,6 +17,7 @@ public partial class AppKitCommandTargetTests
     /// <summary>Each action runs the command with the parameter read at that moment, only when the command accepts it.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task Property_Actions_RunTheAcceptedParametersInOrder() =>
         Gen.Select(Gen.Bool, Gen.Int[0, 100]).Array[0, MaxSteps].SampleAsync(
             static async steps =>
@@ -37,7 +39,7 @@ public partial class AppKitCommandTargetTests
                     target.Execute(target);
                 }
 
-                await Assert.That(command.Executed).IsEquivalentTo(expected, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+                await Assert.That(string.Join(',', command.Executed)).IsEqualTo(string.Join(',', expected));
             });
 
     /// <summary>A command whose answer to <see cref="ICommand.CanExecute"/> can change and which records every run.</summary>
@@ -57,9 +59,11 @@ public partial class AppKitCommandTargetTests
         public List<object?> Executed { get; } = [];
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool CanExecute(object? parameter) => Allowed;
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Execute(object? parameter) => Executed.Add(parameter);
     }
 }

@@ -3,16 +3,17 @@
     <!-- The key-value observing and AppKit types exist only inside an Apple runtime, so these tests target the macOS
          heads and run on the macOS leg. Elsewhere the project builds as an empty library (see Directory.Build.targets). -->
     <TargetFrameworks>$(BindingTestTargets)</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('OSX'))">net10.0-macos;net11.0-macos</TargetFrameworks>
+    <!-- Windows compiles the macOS heads as a library when asked with -p:CompileAppleTests=true, to check them there. -->
+    <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('OSX')) or '$(CompileAppleTests)' == 'true'">net10.0-macos;net11.0-macos</TargetFrameworks>
     <IsPackable>false</IsPackable>
-    <SupportedOSPlatformVersion Condition="$(TargetFramework.Contains('-macos'))">12.0</SupportedOSPlatformVersion>
     <ApplicationId>org.reactiveui.binding.apple.tests</ApplicationId>
-    <!-- Each macOS SDK asks for the exact Xcode it was built with, and a CI runner carries whichever Xcode it ships.
-         These tests use no API newer than the runner's Xcode, so the app builds with the Xcode that is there. -->
+    <!-- Each macOS SDK asks for the exact Xcode it was built with, and one build selects one Xcode, so the head whose
+         SDK differs from the selected Xcode builds with it. These tests use no API newer than either SDK. -->
     <ValidateXcodeVersion>false</ValidateXcodeVersion>
   </PropertyGroup>
 
-  <ItemGroup Condition="!$([MSBuild]::IsOsPlatform('OSX'))">
+  <!-- The sources compile only for a macOS head, so any OS that builds one (macOS, or Windows as a library) checks them. -->
+  <ItemGroup Condition="!$(TargetFramework.Contains('-macos'))">
     <Compile Remove="**\*.cs"/>
   </ItemGroup>
 

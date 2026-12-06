@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using CsCheck;
 
 namespace ReactiveUI.Binding.Apple.Tests;
@@ -12,14 +13,18 @@ public partial class KvoPropertyObservableTests
     /// <summary>The longest generated script.</summary>
     private const int MaxSteps = 24;
 
+    /// <summary>The values a script sets, few enough that repeats are common.</summary>
+    private static readonly string[] Texts = [string.Empty, "a", "b", "ab"];
+
     /// <summary>
     /// A subscription delivers the current value, then each value set while it is subscribed; distinct delivery drops a
     /// value equal to the one before it, and nothing set after disposal arrives.
     /// </summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task Property_Delivery_MatchesTheModel() =>
-        Gen.Select(Gen.Bool, Gen.Bool, Gen.Int[0, MaxSteps], Gen.String["abc", 0, 2].Array[1, MaxSteps]).SampleAsync(
+        Gen.Select(Gen.Bool, Gen.Bool, Gen.Int[0, MaxSteps], Gen.Int[0, Texts.Length - 1].Select(static index => Texts[index]).Array[1, MaxSteps]).SampleAsync(
             static async (distinct, beforeChange, disposeAt, sets) =>
             {
                 using var model = new KvoModel { Text = sets[0] };
@@ -43,6 +48,7 @@ public partial class KvoPropertyObservableTests
 
                 subscription.Dispose();
 
-                await Assert.That(values).IsEquivalentTo(expected, TUnit.Assertions.Enums.CollectionOrdering.Matching);
+                await Assert.That(values.Count).IsEqualTo(expected.Count);
+                await Assert.That(Joined(values)).IsEqualTo(Joined(expected));
             });
 }

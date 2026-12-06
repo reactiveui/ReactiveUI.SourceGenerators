@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using Foundation;
 
 namespace ReactiveUI.Binding.Apple.Tests;
@@ -31,7 +32,7 @@ public partial class KvoPropertyObservableTests
             model.Text = Changed;
         }
 
-        await Assert.That(values).IsEquivalentTo([Initial, Changed], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(Joined(values)).IsEqualTo(Joined([Initial, Changed]));
     }
 
     /// <summary>Distinct delivery skips a change to the value already delivered, and plain delivery does not.</summary>
@@ -67,7 +68,7 @@ public partial class KvoPropertyObservableTests
         subscription.Dispose();
         model.Text = Changed;
 
-        await Assert.That(values).IsEquivalentTo([Initial]);
+        await Assert.That(Joined(values)).IsEqualTo(Initial);
     }
 
     /// <summary>A missing source, key path, getter or observer is rejected.</summary>
@@ -77,11 +78,17 @@ public partial class KvoPropertyObservableTests
     {
         using var model = new KvoModel();
 
-        await Assert.That(() => new KvoPropertyObservable<string>(null!, KvoModel.TextKey, ReadText, false, false)).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(static () => new KvoPropertyObservable<string>(null!, KvoModel.TextKey, ReadText, false, false)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(() => new KvoPropertyObservable<string>(model, null!, ReadText, false, false)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(() => new KvoPropertyObservable<string>(model, KvoModel.TextKey, null!, false, false)).ThrowsExactly<ArgumentNullException>();
         await Assert.That(() => Observe(model, false, false).Subscribe(null!)).ThrowsExactly<ArgumentNullException>();
     }
+
+    /// <summary>Joins values into one string, so a sequence compares without reflection.</summary>
+    /// <param name="values">The values.</param>
+    /// <returns>The values separated by a character none of them holds.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string Joined(List<string> values) => string.Join('|', values);
 
     /// <summary>Observes the model's text.</summary>
     /// <param name="model">The model.</param>
@@ -94,6 +101,7 @@ public partial class KvoPropertyObservableTests
     /// <summary>Reads the model's text.</summary>
     /// <param name="source">The model.</param>
     /// <returns>The text.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string ReadText(NSObject source) => ((KvoModel)source).Text;
 
     /// <summary>Collects the values it receives.</summary>
@@ -109,6 +117,7 @@ public partial class KvoPropertyObservableTests
         public void OnError(Exception error) => throw error;
 
         /// <inheritdoc/>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void OnNext(string value) => values.Add(value);
     }
 }

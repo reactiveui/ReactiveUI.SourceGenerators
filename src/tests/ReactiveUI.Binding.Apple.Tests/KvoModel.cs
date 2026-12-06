@@ -11,7 +11,7 @@ namespace ReactiveUI.Binding.Apple.Tests;
 public sealed class KvoModel : NSObject
 {
     /// <summary>The key path of <see cref="Text"/>.</summary>
-    public const string TextKey = "text";
+    internal const string TextKey = "text";
 
     /// <summary>The backing value of <see cref="Text"/>.</summary>
     private string _text = string.Empty;
