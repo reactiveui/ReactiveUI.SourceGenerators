@@ -20,8 +20,11 @@ public sealed class DiagnosticSuppressorTests
     /// <summary>The number of synthetic diagnostics expected to be suppressed.</summary>
     private const int SyntheticSuppressedDiagnosticCount = 2;
 
-    /// <summary>The number of synthetic diagnostics intentionally left unsuppressed.</summary>
-    private const int SyntheticUnsuppressedDiagnosticCount = 6;
+    /// <summary>
+    /// The number of synthetic diagnostics intentionally left unsuppressed: six on members, and the three reported with
+    /// no location, which no suppressor can read a declaration from.
+    /// </summary>
+    private const int SyntheticUnsuppressedDiagnosticCount = 9;
 
     /// <summary>Source containing each invalid generated-member attribute target.</summary>
     private const string AttributeTargetSource = """
@@ -129,8 +132,11 @@ public sealed class DiagnosticSuppressorTests
             private static readonly DiagnosticDescriptor FieldCanBeReadOnly =
                 new("RCS1169", "Field can be read-only", "Field can be read-only", "Tests", DiagnosticSeverity.Warning, true);
 
+            private static readonly DiagnosticDescriptor InvalidAttributeTarget =
+                new("CS0657", "Invalid attribute target", "Invalid attribute target", "Tests", DiagnosticSeverity.Warning, true);
+
             public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
-                [DoesNotAccessInstanceData, FieldNeverRead, FieldCanBeReadOnly];
+                [DoesNotAccessInstanceData, FieldNeverRead, FieldCanBeReadOnly, InvalidAttributeTarget];
 
             public override void Initialize(AnalysisContext context)
             {
@@ -138,6 +144,14 @@ public sealed class DiagnosticSuppressorTests
                 context.EnableConcurrentExecution();
                 context.RegisterSyntaxNodeAction(AnalyzeMember, SyntaxKind.MethodDeclaration, SyntaxKind.PropertyDeclaration, SyntaxKind.FieldDeclaration);
                 context.RegisterSyntaxNodeAction(AnalyzeAttributeTarget, SyntaxKind.AttributeTargetSpecifier);
+                context.RegisterCompilationAction(ReportWithoutLocation);
+            }
+
+            private static void ReportWithoutLocation(CompilationAnalysisContext context)
+            {
+                context.ReportDiagnostic(Diagnostic.Create(DoesNotAccessInstanceData, Location.None));
+                context.ReportDiagnostic(Diagnostic.Create(FieldCanBeReadOnly, Location.None));
+                context.ReportDiagnostic(Diagnostic.Create(InvalidAttributeTarget, Location.None));
             }
 
             private static void AnalyzeMember(SyntaxNodeAnalysisContext context)
@@ -152,6 +166,12 @@ public sealed class DiagnosticSuppressorTests
                 context.ReportDiagnostic(Diagnostic.Create(FieldNeverRead, context.Node.GetLocation()));
         }
         """;
+
+    /// <summary>
+    /// The synthetic analyzer, compiled and loaded once: both tests use it, and the file it is emitted to can be loaded
+    /// only once.
+    /// </summary>
+    private static readonly Lazy<DiagnosticAnalyzer> SyntheticAnalyzer = new(CreateMemberCoverageDiagnosticAnalyzer);
 
     /// <summary>Each suppressor exposes the intended diagnostic-to-suppression mapping.</summary>
     /// <returns>A task to monitor the async.</returns>
@@ -197,6 +217,7 @@ public sealed class DiagnosticSuppressorTests
             new(OutputKind.DynamicallyLinkedLibrary));
         ImmutableArray<DiagnosticAnalyzer> suppressors =
         [
+            SyntheticAnalyzer.Value,
             new ReactiveAttributeWithFieldTargetDiagnosticSuppressor(),
             new ReactiveAttributeWithPropertyTargetDiagnosticSuppressor(),
             new ReactiveCommandAttributeWithFieldOrPropertyTargetDiagnosticSuppressor(),
@@ -239,7 +260,7 @@ public sealed class DiagnosticSuppressorTests
             new(OutputKind.DynamicallyLinkedLibrary));
         ImmutableArray<DiagnosticAnalyzer> analyzers =
         [
-            CreateMemberCoverageDiagnosticAnalyzer(),
+            SyntheticAnalyzer.Value,
 
             new ReactiveCommandMethodDoesNotNeedToBeStaticDiagnosticSuppressor(),
             new ReactiveFieldDoesNotNeedToBeReadOnlyDiagnosticSuppressor(),

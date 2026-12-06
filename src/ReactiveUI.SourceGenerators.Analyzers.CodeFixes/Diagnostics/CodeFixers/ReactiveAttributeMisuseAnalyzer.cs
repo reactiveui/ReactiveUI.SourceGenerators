@@ -34,10 +34,8 @@ public sealed class ReactiveAttributeMisuseAnalyzer : DiagnosticAnalyzer
     /// <param name="context">The syntax-node analysis context.</param>
     private static void AnalyzeProperty(in SyntaxNodeAnalysisContext context)
     {
-        if (context.Node is not PropertyDeclarationSyntax property)
-        {
-            return;
-        }
+        // The action is registered for property declarations only.
+        var property = (PropertyDeclarationSyntax)context.Node;
 
         // Only care about scenarios where the user explicitly used `[Reactive]`.
         if (!HasReactiveAttribute(property.AttributeLists))

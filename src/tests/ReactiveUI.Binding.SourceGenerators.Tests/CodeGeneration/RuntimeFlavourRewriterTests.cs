@@ -33,8 +33,17 @@ public partial class RuntimeFlavourRewriterTests
             SupportsCallerArgExpr: false,
             SupportsNullable: false,
             EmitGeneratedCodeMarkers: true,
+            GeneratedNamespace: "ReactiveUI.Binding",
+            EmitGeneratedNamespaceImport: false,
+            StubHasExpressionParameters: false,
             UsesReactiveRuntime: true,
-            PrimitivesNamespaceMembers: new EquatableArray<string>(["LinqExtensions"]));
+            RuntimeNamespaceMembers: default,
+            PrimitivesNamespaceMembers: new EquatableArray<string>(["LinqExtensions"]),
+            SupportsInterceptors: false,
+            SupportsModuleInitializer: false,
+            DeclaresModuleInitializerAttribute: false,
+            SupportsOverloadResolutionPriority: false,
+            GeneratedClassName: "__ReactiveUIGeneratedBindings");
 
         var retargeted = RuntimeFlavourRewriter.Retarget(source, features);
         var result = TestHelper.RunGenerator(retargeted, LanguageVersion.CSharp7_3, null, true);

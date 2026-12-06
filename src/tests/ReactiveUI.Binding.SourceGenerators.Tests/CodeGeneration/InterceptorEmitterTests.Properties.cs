@@ -7,6 +7,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using ReactiveUI.Binding.SourceGenerators.CodeGeneration;
 using ReactiveUI.Binding.SourceGenerators.Models;
+using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 using MethodImpl = System.Runtime.CompilerServices.MethodImplAttribute;
 using MethodImplOptions = System.Runtime.CompilerServices.MethodImplOptions;
 
@@ -131,7 +132,7 @@ public partial class InterceptorEmitterTests
         Gen.Select(Gen.Bool, Gen.Bool.Array[0, MaxCallSites]).SampleAsync(static async (interceptors, sites) =>
         {
             var expected = sites.Where(generic => interceptors || !generic).ToArray();
-            var features = new LanguageFeatures(false, false, false, SupportsInterceptors: interceptors);
+            var features = ModelFactory.CreateLanguageFeatures(new LanguageFeaturesOptions { SupportsInterceptors = interceptors });
             var actual = InterceptorEmitter.ClaimableBy(sites, static generic => new GenericResult(generic ? 1 : 0, 0), features);
 
             await Assert.That(actual.SequenceEqual(expected)).IsTrue();

@@ -181,10 +181,10 @@ public partial class PropertyObservableTests
 
         _ = observable.Subscribe(new AnonymousObserver<string>(results.Add, static _ => { }, static () => { }));
 
-        vm.RaisePropertyChanged(string.Empty);
+        vm.RaisePropertyChanged(string.Empty, beforeRaise: null);
         await Assert.That(results).Count().IsEqualTo(ExpectedTwoEmissions);
 
-        vm.RaisePropertyChanged(null);
+        vm.RaisePropertyChanged(null, beforeRaise: null);
         await Assert.That(results).Count().IsEqualTo(ExpectedThreeEmissions);
     }
 
@@ -199,7 +199,7 @@ public partial class PropertyObservableTests
 
         _ = observable.Subscribe(new AnonymousObserver<string>(results.Add, static _ => { }, static () => { }));
         vm.Name = InitialName; // Same value
-        vm.RaisePropertyChanged("Name");
+        vm.RaisePropertyChanged("Name", beforeRaise: null);
 
         await Assert.That(results).Count().IsEqualTo(1);
     }
@@ -215,7 +215,7 @@ public partial class PropertyObservableTests
 
         _ = observable.Subscribe(new AnonymousObserver<string>(results.Add, static _ => { }, static () => { }));
         vm.Name = InitialName; // Same value
-        vm.RaisePropertyChanged("Name");
+        vm.RaisePropertyChanged("Name", beforeRaise: null);
 
         await Assert.That(results).Count().IsEqualTo(ExpectedTwoEmissions);
     }
@@ -265,7 +265,7 @@ public partial class PropertyObservableTests
         subscription.Dispose();
 
         // Fire event after dispose - should be safely ignored
-        vm.RaisePropertyChanged("Name");
+        vm.RaisePropertyChanged("Name", beforeRaise: null);
 
         // Only the initial value should have been emitted
         await Assert.That(results).Count().IsEqualTo(1);
@@ -357,7 +357,7 @@ public partial class PropertyObservableTests
         /// <param name="propertyName">The name of the property that changed.</param>
         /// <param name="beforeRaise">An action to run after capturing the event handlers.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void RaisePropertyChanged(string? propertyName, Action? beforeRaise = null)
+        public void RaisePropertyChanged(string? propertyName, Action? beforeRaise)
         {
             var handlers = PropertyChanged;
             beforeRaise?.Invoke();

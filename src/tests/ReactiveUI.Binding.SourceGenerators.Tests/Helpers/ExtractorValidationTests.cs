@@ -430,10 +430,17 @@ public partial class ExtractorValidationTests
     /// compiler synthesizes exist only in the emitted assembly, not in the declaring compilation's symbols.
     /// </summary>
     /// <param name="source">The source declaring a single top-level type.</param>
+    /// <returns>The named type symbol as a consumer sees it.</returns>
+    /// <exception cref="InvalidOperationException">The source did not compile, or the type was not emitted.</exception>
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+    private static INamedTypeSymbol CompiledType(string source) => CompiledType(source, null);
+
+    /// <summary>Compiles source to an image and reads the named type, or the type the source declares, back out of it.</summary>
+    /// <param name="source">The source declaring a single top-level type.</param>
     /// <param name="metadataName">The type to read back, or null for the type the source declares.</param>
     /// <returns>The named type symbol as a consumer sees it.</returns>
     /// <exception cref="InvalidOperationException">The source did not compile, or the type was not emitted.</exception>
-    private static INamedTypeSymbol CompiledType(string source, string? metadataName = null)
+    private static INamedTypeSymbol CompiledType(string source, string? metadataName)
     {
         var compilation = TestHelper.CreateCompilation(source, LanguageVersion.CSharp10);
 

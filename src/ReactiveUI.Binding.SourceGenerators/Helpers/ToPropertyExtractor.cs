@@ -96,9 +96,7 @@ internal static class ToPropertyExtractor
                 propertyArgument.ToString(),
                 shape,
                 resolved.Raise,
-                InterceptableLocationReader.Read(semanticModel, invocation, ct),
-                hosted,
-                openConstraint);
+                InterceptableLocationReader.Read(semanticModel, invocation, ct)) { Host = hosted, OpenOwnerConstraint = openConstraint };
     }
 
     /// <summary>Names the stub's type arguments and chooses how the source type's notifications are raised.</summary>
@@ -107,7 +105,7 @@ internal static class ToPropertyExtractor
     /// <param name="openOwner">Whether the owner is built from the caller's type parameters, so the generated code is generic over it.</param>
     /// <returns>The target, or null when an overload could not name the types or raise the notifications.</returns>
     /// <remarks>A type whose notifications generated code cannot raise leaves nothing to generate, so the stub throws.</remarks>
-    internal static Target? ReadTarget(IMethodSymbol method, Compilation compilation, bool openOwner = false)
+    internal static Target? ReadTarget(IMethodSymbol method, Compilation compilation, bool openOwner)
     {
         if (method.TypeArguments[0] is not INamedTypeSymbol { IsStatic: false } sourceType
             || method.TypeArguments[1] is { TypeKind: TypeKind.TypeParameter or TypeKind.Error })

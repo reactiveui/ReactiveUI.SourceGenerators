@@ -59,7 +59,8 @@ public sealed class ReactiveCommandAnalyzer : DiagnosticAnalyzer
             context.ReportDiagnostic(Diagnostic.Create(AsyncVoidReactiveCommandMethodRule, declaration.Identifier.GetLocation(), method.Name));
         }
 
-        if (attribute.ApplicationSyntaxReference?.GetSyntax(context.CancellationToken) is not AttributeSyntax { ArgumentList: { } arguments })
+        // The method is declared in source, so its attribute was written there as attribute syntax.
+        if (((AttributeSyntax)attribute.ApplicationSyntaxReference!.GetSyntax(context.CancellationToken)).ArgumentList is not { } arguments)
         {
             return;
         }
@@ -95,7 +96,8 @@ public sealed class ReactiveCommandAnalyzer : DiagnosticAnalyzer
     {
         foreach (var attribute in method.GetAttributes())
         {
-            if (attribute.AttributeClass?.ToDisplayString() == ReactiveCommandAttributeName)
+            // C# gives an attribute that does not resolve an error type, never a null class.
+            if (attribute.AttributeClass!.ToDisplayString() == ReactiveCommandAttributeName)
             {
                 return attribute;
             }

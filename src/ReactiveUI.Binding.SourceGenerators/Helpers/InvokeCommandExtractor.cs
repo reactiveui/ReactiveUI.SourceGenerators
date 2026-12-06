@@ -76,7 +76,6 @@ internal static class InvokeCommandExtractor
                 new(commandPropertyPath),
                 commandArg.ToString(),
                 InterceptableLocationReader.Read(semanticModel, invocation, ct),
-                scope.Call,
-                sourceValueType.IsReferenceType && sourceValueType.NullableAnnotation == NullableAnnotation.Annotated);
+                HasNullableSourceValue: sourceValueType.IsReferenceType && sourceValueType.NullableAnnotation == NullableAnnotation.Annotated) { Host = scope.Call };
     }
 }

@@ -16,16 +16,13 @@ internal static class CompilationExtensions
         /// <summary>Checks whether a type with a specified metadata name is accessible from this compilation.</summary>
         /// <param name="fullyQualifiedMetadataName">The fully-qualified metadata type name to find.</param>
         /// <returns>Whether a type with the specified metadata name can be accessed from this compilation.</returns>
+        /// <remarks>
+        /// The compilation-wide lookup finds a type the compilation declares, or the one type its references declare. It
+        /// finds nothing when several references declare the name, so each reference is then asked in turn.
+        /// </remarks>
         internal bool HasAccessibleTypeWithMetadataName(string fullyQualifiedMetadataName)
         {
             var type = compilation.GetTypeByMetadataName(fullyQualifiedMetadataName);
-
-            if (type is not null)
-            {
-                return type.CanBeAccessedFrom(compilation.Assembly);
-            }
-
-            type = compilation.Assembly.GetTypeByMetadataName(fullyQualifiedMetadataName);
 
             if (type is not null)
             {

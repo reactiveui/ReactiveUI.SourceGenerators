@@ -25,7 +25,7 @@ public partial class BindingSchedulerTests
         var target = new object();
         var invoker = new StubViewThreadInvoker(target) { HasAccess = true };
         var host = new RecordingSynchronizationContext();
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         using (RegisterInvoker(invoker))
         using (UseMainThread(host))
@@ -48,7 +48,7 @@ public partial class BindingSchedulerTests
     {
         var target = new object();
         var invoker = new StubViewThreadInvoker(target);
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         using (RegisterInvoker(invoker))
         {
@@ -74,7 +74,7 @@ public partial class BindingSchedulerTests
         var target = new object();
         var invoker = new StubViewThreadInvoker(target);
         var host = new RecordingSynchronizationContext();
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         using (RegisterInvoker(invoker))
         using (UseMainThread(host))
@@ -130,8 +130,8 @@ public partial class BindingSchedulerTests
             var first = new ManualObservable<string>();
             var second = new ManualObservable<string>();
 
-            using var firstSub = BindingSchedulers.ObserveOnViewThread(first, firstTarget).Subscribe(new RecordingObserver<string>());
-            using var secondSub = BindingSchedulers.ObserveOnViewThread(second, secondTarget).Subscribe(new RecordingObserver<string>());
+            using var firstSub = BindingSchedulers.ObserveOnViewThread(first, firstTarget).Subscribe(new RecordingObserver<string>(onNext: null));
+            using var secondSub = BindingSchedulers.ObserveOnViewThread(second, secondTarget).Subscribe(new RecordingObserver<string>(onNext: null));
 
             first.Observer?.OnNext(Written);
 
@@ -146,7 +146,7 @@ public partial class BindingSchedulerTests
     public async Task ObserveOnViewThread_WithAFallback_UsesItWhenNothingRegisteredClaimsTheTarget()
     {
         var fallback = new StubViewThreadInvoker();
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         using (RegisterInvoker(new StubViewThreadInvoker()))
         {
@@ -173,7 +173,7 @@ public partial class BindingSchedulerTests
         using (RegisterInvoker(registered))
         {
             var source = new ManualObservable<string>();
-            using var subscription = BindingSchedulers.ObserveOnViewThread(source, target, fallback).Subscribe(new RecordingObserver<string>());
+            using var subscription = BindingSchedulers.ObserveOnViewThread(source, target, fallback).Subscribe(new RecordingObserver<string>(onNext: null));
 
             source.Observer?.OnNext(Written);
 

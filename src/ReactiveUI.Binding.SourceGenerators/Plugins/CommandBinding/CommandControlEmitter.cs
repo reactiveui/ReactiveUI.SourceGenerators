@@ -19,7 +19,14 @@ internal static class CommandControlEmitter
     {
         var hasParameter = CommandParameterEmitter.HasParameter(inv);
 
-        ObservationCodeGenerator.EmitInlineObservation(sb, "view", inv.ControlPropertyPath, inv.ControlTypeFullName, viewInfo, "__controlChanges");
+        ObservationCodeGenerator.EmitInlineObservation(
+            sb,
+            "view",
+            inv.ControlPropertyPath,
+            inv.ControlTypeFullName,
+            viewInfo,
+            "__controlChanges",
+            brokenChainBehavior: NullParentObservationBehavior.EmitDefault);
         _ = BindingEmitterHelpers.AppendViewThreadCall(sb.BeginVar("__controls"), "__controlChanges", "view", inv.ViewThreadInvoker)
             .EndStatement()
             .Var("__controlBinding", $"new {GeneratedTypeNames.SwapDisposable}()")

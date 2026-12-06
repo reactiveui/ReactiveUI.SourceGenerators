@@ -22,14 +22,8 @@ public class WhenChangingCodeGeneratorHelperTests
     public async Task GroupByTypeSignature_SameTypes_GroupedTogether()
     {
         const int ExpectedInvocationCount = 2;
-        var inv1 = ModelFactory.CreateInvocationInfo(
-            callerLineNumber: 10,
-            isBeforeChange: true,
-            methodName: WhenChangingName);
-        var inv2 = ModelFactory.CreateInvocationInfo(
-            callerLineNumber: 20,
-            isBeforeChange: true,
-            methodName: WhenChangingName);
+        var inv1 = ModelFactory.CreateInvocationInfo(new InvocationOptions { CallerLineNumber = ModelFactory.FirstCallerLine, IsBeforeChange = true, MethodName = WhenChangingName });
+        var inv2 = ModelFactory.CreateInvocationInfo(new InvocationOptions { CallerLineNumber = ModelFactory.SecondCallerLine, IsBeforeChange = true, MethodName = WhenChangingName });
         var invocations = new[] { inv1, inv2 };
 
         var groups = ObservationCodeGenerator.GroupByTypeSignature(invocations);
@@ -44,12 +38,8 @@ public class WhenChangingCodeGeneratorHelperTests
     public async Task GroupByTypeSignature_DifferentSourceTypes_SeparateGroups()
     {
         const int ExpectedGroupCount = 2;
-        var inv1 = ModelFactory.CreateInvocationInfo(
-            sourceTypeFullName: "global::TestApp.ViewModelA",
-            isBeforeChange: true);
-        var inv2 = ModelFactory.CreateInvocationInfo(
-            sourceTypeFullName: "global::TestApp.ViewModelB",
-            isBeforeChange: true);
+        var inv1 = ModelFactory.CreateInvocationInfo(new InvocationOptions { SourceTypeFullName = "global::TestApp.ViewModelA", IsBeforeChange = true });
+        var inv2 = ModelFactory.CreateInvocationInfo(new InvocationOptions { SourceTypeFullName = "global::TestApp.ViewModelB", IsBeforeChange = true });
         var invocations = new[] { inv1, inv2 };
 
         var groups = ObservationCodeGenerator.GroupByTypeSignature(invocations);
@@ -63,7 +53,7 @@ public class WhenChangingCodeGeneratorHelperTests
     public async Task GenerateConcreteOverload_CallerArgExprSupported_GeneratesCallerArgExprOverload()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateInvocationInfo(isBeforeChange: true, methodName: WhenChangingName);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { IsBeforeChange = true, MethodName = WhenChangingName });
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
         ObservationCodeGenerator.GenerateConcreteOverload(sb, group, true, false, true, WhenChangingName);
@@ -79,7 +69,7 @@ public class WhenChangingCodeGeneratorHelperTests
     public async Task GenerateConcreteOverload_CallerArgExprNotSupported_GeneratesCallerFilePathOverload()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateInvocationInfo(isBeforeChange: true, methodName: WhenChangingName);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { IsBeforeChange = true, MethodName = WhenChangingName });
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
         ObservationCodeGenerator.GenerateConcreteOverload(sb, group, false, false, false, WhenChangingName);
@@ -95,7 +85,7 @@ public class WhenChangingCodeGeneratorHelperTests
     public async Task GenerateConcreteOverload_CallerArgExpr_GeneratesPropertyExpressionDispatch()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateInvocationInfo(isBeforeChange: true, methodName: WhenChangingName);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { IsBeforeChange = true, MethodName = WhenChangingName });
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
         ObservationCodeGenerator.GenerateConcreteOverload(sb, group, true, false, true, WhenChangingName);
@@ -113,11 +103,13 @@ public class WhenChangingCodeGeneratorHelperTests
     {
         const int CallerLineNumber = 42;
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateInvocationInfo(
-            "/src/ViewModels/MyViewModel.cs",
-            CallerLineNumber,
-            isBeforeChange: true,
-            methodName: WhenChangingName);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            CallerFilePath = "/src/ViewModels/MyViewModel.cs",
+            CallerLineNumber = CallerLineNumber,
+            IsBeforeChange = true,
+            MethodName = WhenChangingName,
+        });
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
         ObservationCodeGenerator.GenerateConcreteOverload(sb, group, false, false, false, WhenChangingName);

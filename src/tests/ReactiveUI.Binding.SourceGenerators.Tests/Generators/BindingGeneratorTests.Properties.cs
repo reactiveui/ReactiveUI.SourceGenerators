@@ -21,7 +21,7 @@ public partial class BindingGeneratorTests
     private const int MaxDepth = 6;
 
     /// <summary>The number of call kinds a source can hold.</summary>
-    private const int CallKinds = 4;
+    private const int CallKinds = 10;
 
     /// <summary>The source spellings of property names: keywords, unicode names, and the names of the locals the generated code declares.</summary>
     private static readonly string[] PropertyNames =
@@ -123,17 +123,25 @@ public partial class BindingGeneratorTests
     /// <returns>The source.</returns>
     private static string Source(string[] names, string leaf, bool[] calls)
     {
-        var source = new StringBuilder("using System;\nusing System.ComponentModel;\nusing ReactiveUI.Binding;\nnamespace Fuzz\n{\n");
+        var source = new StringBuilder("using System;\nusing System.ComponentModel;\nusing System.Threading.Tasks;\nusing ReactiveUI.Binding;\nnamespace Fuzz\n{\n");
         _ = source.Append("public class G<T> { }\n");
+        _ = source.Append("public class Btn { public event EventHandler Click; }\n");
         for (var level = 0; level < names.Length; level++)
         {
             var type = level == names.Length - 1 ? leaf : $"V{level + 1}";
-            _ = source.Append($"public class V{level} : INotifyPropertyChanged {{ public event PropertyChangedEventHandler PropertyChanged; public {type} {names[level]} {{ get; set; }} }}\n");
+
+            // The deepest view model also holds a command and an interaction, read through the same random chain.
+            var extra = level == names.Length - 1
+                ? " public System.Windows.Input.ICommand Cmd { get; set; } public Interaction<string, bool> Ask { get; } = new Interaction<string, bool>();"
+                : string.Empty;
+            _ = source.Append($"public class V{level} : INotifyPropertyChanged {{ public event PropertyChangedEventHandler PropertyChanged; public {type} {names[level]} {{ get; set; }}{extra} }}\n");
         }
 
-        _ = source.Append($"public class View : INotifyPropertyChanged {{ public event PropertyChangedEventHandler PropertyChanged; public {leaf} Target {{ get; set; }} }}\n");
+        _ = source.Append("public class View : IViewFor, INotifyPropertyChanged\n{\npublic event PropertyChangedEventHandler PropertyChanged;\n")
+            .Append($"public object ViewModel {{ get; set; }}\npublic {leaf} Target {{ get; set; }}\npublic Btn Button {{ get; }} = new Btn();\n}}\n");
         var chain = $"x => x.{string.Join(".", names)}";
-        _ = source.Append("public static class Calls\n{\npublic static void Run(V0 vm, View view)\n{\n");
+        var owner = names.Length == 1 ? "x => x" : $"x => x.{string.Join(".", names, 0, names.Length - 1)}";
+        _ = source.Append($"public static class Calls\n{{\npublic static void Run(V0 vm, View view, IObservable<{leaf}> values, IObservable<object> signals)\n{{\n");
         if (calls[0])
         {
             _ = source.Append($"_ = vm.WhenAnyValue({chain});\n");
@@ -154,6 +162,45 @@ public partial class BindingGeneratorTests
             _ = source.Append($"_ = vm.BindTwoWay(view, {chain}, x => x.Target);\n");
         }
 
+        AppendViewFirstCalls(source, chain, owner, calls);
         return source.Append("}\n}\n}\n").ToString();
+    }
+
+    /// <summary>Writes the view-first calls and the calls over the deepest view model's command and interaction.</summary>
+    /// <param name="source">The source being written.</param>
+    /// <param name="chain">The selector over the whole chain.</param>
+    /// <param name="owner">The selector prefix that reaches the deepest view model, such as <c>x =&gt; x.A</c>.</param>
+    /// <param name="calls">Which of the call kinds to write.</param>
+    private static void AppendViewFirstCalls(StringBuilder source, string chain, string owner, bool[] calls)
+    {
+        if (calls[4])
+        {
+            _ = source.Append($"_ = view.OneWayBind(vm, {chain}, v => v.Target);\n");
+        }
+
+        if (calls[5])
+        {
+            _ = source.Append($"_ = view.Bind(vm, {chain}, v => v.Target);\n");
+        }
+
+        if (calls[6])
+        {
+            _ = source.Append($"_ = values.BindTo(vm, {chain});\n");
+        }
+
+        if (calls[7])
+        {
+            _ = source.Append($"_ = view.BindCommand(vm, {owner}.Cmd, v => v.Button);\n");
+        }
+
+        if (calls[8])
+        {
+            _ = source.Append($"_ = signals.InvokeCommand(vm, {owner}.Cmd);\n");
+        }
+
+        if (calls[9])
+        {
+            _ = source.Append($"_ = view.BindInteraction(vm, {owner}.Ask, context => Task.CompletedTask);\n");
+        }
     }
 }

@@ -83,12 +83,14 @@ public class ObservedPropertiesTests
     [Test]
     public async Task HasChangeEvent_DeclaredAfterAnotherProperty_ReadsTheMatchingOne()
     {
-        var classInfo = ModelFactory.CreateClassBindingInfo(
-            properties: new EquatableArray<ObservablePropertyInfo>(
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions
+        {
+            Properties = new EquatableArray<ObservablePropertyInfo>(
             [
                 Property("Other", false, false),
                 Property(ObservedName, false, true),
-            ]));
+            ]),
+        });
 
         await Assert.That(ObservedProperties.HasChangeEvent(classInfo, ObservedName)).IsTrue();
     }
@@ -98,8 +100,7 @@ public class ObservedPropertiesTests
     [Test]
     public async Task HasChangeEvent_NoDeclaredProperties_ReturnsTrue()
     {
-        var classInfo = ModelFactory.CreateClassBindingInfo(
-            properties: new EquatableArray<ObservablePropertyInfo>([]));
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { Properties = new EquatableArray<ObservablePropertyInfo>([]) });
 
         await Assert.That(ObservedProperties.HasChangeEvent(classInfo, ObservedName)).IsTrue();
     }
@@ -109,8 +110,9 @@ public class ObservedPropertiesTests
     /// <param name="isDependencyProperty">Whether the property has a companion dependency-property field.</param>
     /// <param name="hasChangeEvent">Whether the property has a companion change event.</param>
     /// <returns>The property info.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ObservablePropertyInfo Property(string name, bool isDependencyProperty, bool hasChangeEvent) =>
-        new(name, "global::System.String", true, false, isDependencyProperty, hasChangeEvent);
+        ModelFactory.CreateObservablePropertyInfo(new ObservablePropertyOptions { PropertyName = name, IsDependencyProperty = isDependencyProperty, HasChangeEvent = hasChangeEvent });
 
     /// <summary>Builds a type declaring one property with the given participation.</summary>
     /// <param name="isDependencyProperty">Whether the property has a companion dependency-property field.</param>
@@ -118,7 +120,5 @@ public class ObservedPropertiesTests
     /// <returns>The class binding info.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ClassBindingInfo WithProperty(bool isDependencyProperty, bool hasChangeEvent) =>
-        ModelFactory.CreateClassBindingInfo(
-            properties: new EquatableArray<ObservablePropertyInfo>(
-                [Property(ObservedName, isDependencyProperty, hasChangeEvent)]));
+        ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { Properties = new([Property(ObservedName, isDependencyProperty, hasChangeEvent)]) });
 }

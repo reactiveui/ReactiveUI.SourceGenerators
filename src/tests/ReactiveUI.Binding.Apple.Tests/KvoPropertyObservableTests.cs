@@ -1,0 +1,114 @@
+// Copyright (c) ReactiveUI and Contributors. All rights reserved.
+// ReactiveUI and Contributors licenses this file to you under the MIT license.
+// See the LICENSE file in the project root for full license information.
+
+using Foundation;
+
+namespace ReactiveUI.Binding.Apple.Tests;
+
+/// <summary>Tests for <see cref="KvoPropertyObservable{T}"/> against a real Objective-C object.</summary>
+public class KvoPropertyObservableTests
+{
+    /// <summary>The value a test starts with.</summary>
+    private const string Initial = "initial";
+
+    /// <summary>The value a test changes to.</summary>
+    private const string Changed = "changed";
+
+    /// <summary>A subscription delivers the current value, then each change.</summary>
+    /// <param name="beforeChange">Whether the observation asks for the value before a change.</param>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Subscribe_DeliversCurrentValueThenChanges(bool beforeChange)
+    {
+        using var model = new KvoModel { Text = Initial };
+        var values = new List<string>();
+
+        using (Observe(model, distinct: false, beforeChange).Subscribe(new ListObserver(values)))
+        {
+            model.Text = Changed;
+        }
+
+        await Assert.That(values).IsEquivalentTo([Initial, Changed], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+    }
+
+    /// <summary>Distinct delivery skips a change to the value already delivered, and plain delivery does not.</summary>
+    /// <param name="distinct">Whether equal values are suppressed.</param>
+    /// <param name="expected">The number of values delivered.</param>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    [Arguments(true, 1)]
+    [Arguments(false, 2)]
+    public async Task Subscribe_SameValue_IsSuppressedOnlyWhenDistinct(bool distinct, int expected)
+    {
+        using var model = new KvoModel { Text = Initial };
+        var values = new List<string>();
+
+        using (Observe(model, distinct, beforeChange: false).Subscribe(new ListObserver(values)))
+        {
+            model.Text = Initial;
+        }
+
+        await Assert.That(values.Count).IsEqualTo(expected);
+    }
+
+    /// <summary>Disposing removes the observer once, however many times it is disposed.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task Dispose_StopsDeliveryAndIsIdempotent()
+    {
+        using var model = new KvoModel { Text = Initial };
+        var values = new List<string>();
+        var subscription = Observe(model, distinct: false, beforeChange: false).Subscribe(new ListObserver(values));
+
+        subscription.Dispose();
+        subscription.Dispose();
+        model.Text = Changed;
+
+        await Assert.That(values).IsEquivalentTo([Initial]);
+    }
+
+    /// <summary>A missing source, key path, getter or observer is rejected.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task NullArguments_Throw()
+    {
+        using var model = new KvoModel();
+
+        await Assert.That(() => new KvoPropertyObservable<string>(null!, KvoModel.TextKey, ReadText, false, false)).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(() => new KvoPropertyObservable<string>(model, null!, ReadText, false, false)).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(() => new KvoPropertyObservable<string>(model, KvoModel.TextKey, null!, false, false)).ThrowsExactly<ArgumentNullException>();
+        await Assert.That(() => Observe(model, false, false).Subscribe(null!)).ThrowsExactly<ArgumentNullException>();
+    }
+
+    /// <summary>Observes the model's text.</summary>
+    /// <param name="model">The model.</param>
+    /// <param name="distinct">Whether equal values are suppressed.</param>
+    /// <param name="beforeChange">Whether the value before a change is reported.</param>
+    /// <returns>The observation.</returns>
+    private static KvoPropertyObservable<string> Observe(KvoModel model, bool distinct, bool beforeChange) =>
+        new(model, KvoModel.TextKey, ReadText, distinct, beforeChange);
+
+    /// <summary>Reads the model's text.</summary>
+    /// <param name="source">The model.</param>
+    /// <returns>The text.</returns>
+    private static string ReadText(NSObject source) => ((KvoModel)source).Text;
+
+    /// <summary>Collects the values it receives.</summary>
+    /// <param name="values">The list the values go into.</param>
+    private sealed class ListObserver(List<string> values) : IObserver<string>
+    {
+        /// <inheritdoc/>
+        public void OnCompleted()
+        {
+        }
+
+        /// <inheritdoc/>
+        public void OnError(Exception error) => throw error;
+
+        /// <inheritdoc/>
+        public void OnNext(string value) => values.Add(value);
+    }
+}

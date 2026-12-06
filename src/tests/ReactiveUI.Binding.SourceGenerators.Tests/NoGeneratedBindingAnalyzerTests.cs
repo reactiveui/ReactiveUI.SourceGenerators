@@ -58,7 +58,7 @@ public class NoGeneratedBindingAnalyzerTests
     [Arguments(false)]
     [Arguments(true)]
     public async Task GeneratedCall_IsNotReported(bool intercept) =>
-        await Assert.That(await AnalyzeAsync(Calls("person.WhenAnyValue(x => x.Name);"), [], intercept)).IsEmpty();
+        await Assert.That(await AnalyzeAsync(Calls("person.WhenAnyValue(x => x.Name);"), [], intercept, languageVersion: LanguageVersion.CSharp13)).IsEmpty();
 
     /// <summary>
     /// A call through a member another source generator adds has no generated binding, so it is reported. The caller
@@ -71,7 +71,11 @@ public class NoGeneratedBindingAnalyzerTests
     [Arguments(true)]
     public async Task MemberFromAnotherGenerator_IsReported(bool intercept)
     {
-        var diagnostics = await AnalyzeAsync(Calls("person.WhenAnyValue(x => x.Nickname);"), [new NicknameGenerator().AsSourceGenerator()], intercept);
+        var diagnostics = await AnalyzeAsync(
+            Calls("person.WhenAnyValue(x => x.Nickname);"),
+            [new NicknameGenerator().AsSourceGenerator()],
+            intercept,
+            languageVersion: LanguageVersion.CSharp13);
 
         await Assert.That(diagnostics.Select(static d => d.Id)).IsEquivalentTo([NoGeneratedBinding]);
         await Assert.That(diagnostics[0].GetMessage()).Contains("'WhenAnyValue' has no generated binding");
@@ -100,7 +104,7 @@ public class NoGeneratedBindingAnalyzerTests
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]
     public async Task StoredExpression_IsReported() =>
-        await Assert.That((await AnalyzeAsync(Calls("person.WhenChanged(stored);"), [], false)).Select(static d => d.Id))
+        await Assert.That((await AnalyzeAsync(Calls("person.WhenChanged(stored);"), [], false, languageVersion: LanguageVersion.CSharp13)).Select(static d => d.Id))
             .IsEquivalentTo([NoGeneratedBinding]);
 
     /// <summary>A <c>ToProperty</c> overload names its property without an expression tree, and still throws when not generated.</summary>
@@ -110,7 +114,8 @@ public class NoGeneratedBindingAnalyzerTests
         await Assert.That((await AnalyzeAsync(
                 Calls("Func<Person, string?> selector = x => x.Name; System.IObservable<string?> source = null!; source.ToProperty(person, selector);"),
                 [],
-                false)).Select(static d => d.Id))
+                false,
+                languageVersion: LanguageVersion.CSharp13)).Select(static d => d.Id))
             .IsEquivalentTo([NoGeneratedBinding]);
 
     /// <summary>Methods that do their own work are not reported: an <c>Unsafe</c> overload, and <c>InvokeCommand</c> with a command object.</summary>
@@ -120,7 +125,8 @@ public class NoGeneratedBindingAnalyzerTests
         await Assert.That(await AnalyzeAsync(
                 Calls("person.WhenChangedUnsafe(stored); person.WhenChanged(x => x.Name).InvokeCommand(command);"),
                 [],
-                false))
+                false,
+                languageVersion: LanguageVersion.CSharp13))
             .IsEmpty();
 
     /// <summary>A method named like a binding API on a type other than the runtime stubs is not reported.</summary>
@@ -130,7 +136,8 @@ public class NoGeneratedBindingAnalyzerTests
         await Assert.That(await AnalyzeAsync(
                 $"{Calls("Other.WhenAnyValue(person);")}\npublic static class Other {{ public static void WhenAnyValue(object value) {{ }} }}",
                 [],
-                false))
+                false,
+                languageVersion: LanguageVersion.CSharp13))
             .IsEmpty();
 
     /// <summary>A stub declared in an extension block is recognised through its grouping type, read from source.</summary>
@@ -179,7 +186,7 @@ public class NoGeneratedBindingAnalyzerTests
         string source,
         ImmutableArray<ISourceGenerator> siblings,
         bool intercept,
-        LanguageVersion languageVersion = LanguageVersion.CSharp13)
+        LanguageVersion languageVersion)
     {
         var parseOptions = intercept
             ? TestHelper.InterceptingParseOptionsFor(languageVersion)

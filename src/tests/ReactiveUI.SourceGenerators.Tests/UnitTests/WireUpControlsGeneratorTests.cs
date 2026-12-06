@@ -119,6 +119,39 @@ public sealed class WireUpControlsGeneratorTests
         await Assert.That(generatedSource!).DoesNotContain("NotOptedIn");
     }
 
+    /// <summary>
+    /// A build without Android, such as the plain target of a library that also targets Android, gets no method: it
+    /// could not name <c>Android.Views.View</c>, so the shared code still compiles there.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WithoutAndroid_GeneratesNothingAndCompiles()
+    {
+        const string source = """
+            using ReactiveUI.SourceGenerators.Android;
+
+            namespace TestNs;
+
+            [WireUpControls]
+            public partial class SharedScreen
+            {
+            }
+            """;
+
+        var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.CSharp13);
+        var compilation = CSharpCompilation.Create(
+            "WireUpControlsWithoutAndroid",
+            [CSharpSyntaxTree.ParseText(source, parseOptions, path: "Shared.cs")],
+            TestCompilationReferences.CreatePortableDefault(),
+            new(OutputKind.DynamicallyLinkedLibrary));
+
+        var driver = CSharpGeneratorDriver.Create([new WireUpControlsGenerator().AsSourceGenerator()], parseOptions: parseOptions)
+            .RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
+
+        await Assert.That(driver.GetRunResult().GeneratedTrees).IsEmpty();
+        await Assert.That(outputCompilation.GetDiagnostics().Where(static d => d.Severity == DiagnosticSeverity.Error)).IsEmpty();
+    }
+
     /// <summary>Runs <see cref="WireUpControlsGenerator"/> against the given source with Android stubs.</summary>
     /// <param name="source">The C# source text.</param>
     /// <returns>The generated source text (or null) and any error diagnostics.</returns>

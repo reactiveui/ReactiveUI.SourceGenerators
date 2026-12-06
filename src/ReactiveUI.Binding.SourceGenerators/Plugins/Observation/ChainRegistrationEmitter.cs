@@ -42,7 +42,7 @@ internal static class ChainRegistrationEmitter
         PropertyPathSegment segment,
         int generatedAffinity,
         bool isBeforeChange,
-        string opening = TernaryOpening)
+        string opening)
     {
         var valueType = segment.PropertyTypeFullName;
 

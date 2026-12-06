@@ -175,6 +175,7 @@ internal static class SyntaxHelpers
                 owner.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
                 memberType.IsReferenceType,
                 TypeDetectionExtractor.ExtractPropertyOwner(owner, propertySymbol, semanticModel.Compilation, ct),
+                IsField: false,
                 IsNullableReference: IsNullableReference(memberType))
             : new(
                 link.Name,
@@ -190,7 +191,7 @@ internal static class SyntaxHelpers
     /// <param name="type">The type of the expression before the member.</param>
     /// <returns>The held type for a nullable value, otherwise the type itself.</returns>
     private static ITypeSymbol? WithoutNullableValue(ITypeSymbol? type) =>
-        type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T } nullable
+        type is INamedTypeSymbol nullable && nullable.OriginalDefinition.SpecialType == SpecialType.System_Nullable_T
             ? nullable.TypeArguments[0]
             : type;
 

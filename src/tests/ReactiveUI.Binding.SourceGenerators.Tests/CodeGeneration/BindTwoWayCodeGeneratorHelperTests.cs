@@ -50,14 +50,8 @@ public class BindTwoWayCodeGeneratorHelperTests
     public async Task GroupByTypeSignature_SameSignature_GroupedTogether()
     {
         const int ExpectedInvocationCount = 2;
-        var inv1 = ModelFactory.CreateBindingInvocationInfo(
-            callerLineNumber: 10,
-            isTwoWay: true,
-            methodName: BindTwoWayName);
-        var inv2 = ModelFactory.CreateBindingInvocationInfo(
-            callerLineNumber: 20,
-            isTwoWay: true,
-            methodName: BindTwoWayName);
+        var inv1 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { CallerLineNumber = ModelFactory.FirstCallerLine, IsTwoWay = true, MethodName = BindTwoWayName });
+        var inv2 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { CallerLineNumber = ModelFactory.SecondCallerLine, IsTwoWay = true, MethodName = BindTwoWayName });
         var invocations = new[] { inv1, inv2 };
 
         var groups = BindingEmitterHelpers.GroupByTypeSignature(invocations);
@@ -72,12 +66,8 @@ public class BindTwoWayCodeGeneratorHelperTests
     public async Task GroupByTypeSignature_DifferentTargetTypes_SeparateGroups()
     {
         const int ExpectedGroupCount = 2;
-        var inv1 = ModelFactory.CreateBindingInvocationInfo(
-            targetTypeFullName: "global::TestApp.ViewA",
-            isTwoWay: true);
-        var inv2 = ModelFactory.CreateBindingInvocationInfo(
-            targetTypeFullName: "global::TestApp.ViewB",
-            isTwoWay: true);
+        var inv1 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { TargetTypeFullName = "global::TestApp.ViewA", IsTwoWay = true });
+        var inv2 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { TargetTypeFullName = "global::TestApp.ViewB", IsTwoWay = true });
         var invocations = new[] { inv1, inv2 };
 
         var groups = BindingEmitterHelpers.GroupByTypeSignature(invocations);
@@ -91,7 +81,7 @@ public class BindTwoWayCodeGeneratorHelperTests
     public async Task GenerateConcreteOverload_CallerArgExprSupported_GeneratesCallerArgExprOverload()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(isTwoWay: true, methodName: BindTwoWayName);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { IsTwoWay = true, MethodName = BindTwoWayName });
         var group = new BindingTypeGroup(
             MyViewModelTypeName,
             MyViewTypeName,
@@ -114,7 +104,7 @@ public class BindTwoWayCodeGeneratorHelperTests
     public async Task GenerateConcreteOverload_CallerArgExprNotSupported_GeneratesCallerFilePathOverload()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(isTwoWay: true, methodName: BindTwoWayName);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { IsTwoWay = true, MethodName = BindTwoWayName });
         var group = new BindingTypeGroup(
             MyViewModelTypeName,
             MyViewTypeName,
@@ -137,9 +127,7 @@ public class BindTwoWayCodeGeneratorHelperTests
     public async Task GenerateCallerArgExprOverload_SingleInvocation_GeneratesDualExpressionDispatch()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(
-            isTwoWay: true,
-            methodName: BindTwoWayName);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { IsTwoWay = true, MethodName = BindTwoWayName });
         var group = new BindingTypeGroup(
             MyViewModelTypeName,
             MyViewTypeName,
@@ -164,11 +152,13 @@ public class BindTwoWayCodeGeneratorHelperTests
     {
         const int CallerLineNumber = 55;
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(
-            "/src/Views/MyView.cs",
-            CallerLineNumber,
-            isTwoWay: true,
-            methodName: BindTwoWayName);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions
+        {
+            CallerFilePath = "/src/Views/MyView.cs",
+            CallerLineNumber = CallerLineNumber,
+            IsTwoWay = true,
+            MethodName = BindTwoWayName,
+        });
         var group = new BindingTypeGroup(
             MyViewModelTypeName,
             MyViewTypeName,
@@ -192,12 +182,9 @@ public class BindTwoWayCodeGeneratorHelperTests
     public async Task GenerateBindTwoWayMethod_StandardInvocation_GeneratesMultipleDisposable()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(isTwoWay: true, methodName: BindTwoWayName);
-        var sourceClassInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
-        var targetClassInfo = ModelFactory.CreateClassBindingInfo(
-            MyViewTypeName,
-            MyViewName,
-            implementsINPC: true);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { IsTwoWay = true, MethodName = BindTwoWayName });
+        var sourceClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
+        var targetClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { FullyQualifiedName = MyViewTypeName, MetadataName = MyViewName, ImplementsINPC = true });
 
         BindTwoWayCodeGenerator.GenerateBindTwoWayMethod(sb, inv, sourceClassInfo, targetClassInfo, TEST00000000TESTName);
 
@@ -273,11 +260,7 @@ public class BindTwoWayCodeGeneratorHelperTests
     [Test]
     public async Task FormatExtraMethodParams_NoConversionNoScheduler_ReturnsEmpty()
     {
-        var inv = ModelFactory.CreateBindingInvocationInfo(
-            hasConversion: false,
-            hasScheduler: false,
-            isTwoWay: true,
-            methodName: BindTwoWayName);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasConversion = false, HasScheduler = false, IsTwoWay = true, MethodName = BindTwoWayName });
 
         var result = BindTwoWayCodeGenerator.FormatExtraMethodParams(inv);
 
@@ -289,10 +272,7 @@ public class BindTwoWayCodeGeneratorHelperTests
     [Test]
     public async Task FormatExtraMethodParams_WithConversion_IncludesTwoWayFuncParams()
     {
-        var inv = ModelFactory.CreateBindingInvocationInfo(
-            hasConversion: true,
-            isTwoWay: true,
-            methodName: BindTwoWayName);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasConversion = true, IsTwoWay = true, MethodName = BindTwoWayName });
 
         var result = BindTwoWayCodeGenerator.FormatExtraMethodParams(inv);
 
@@ -307,15 +287,9 @@ public class BindTwoWayCodeGeneratorHelperTests
     public async Task GenerateBindTwoWayMethod_WithConversion_IncludesMapChains()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(
-            hasConversion: true,
-            isTwoWay: true,
-            methodName: BindTwoWayName);
-        var sourceClassInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
-        var targetClassInfo = ModelFactory.CreateClassBindingInfo(
-            MyViewTypeName,
-            MyViewName,
-            implementsINPC: true);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasConversion = true, IsTwoWay = true, MethodName = BindTwoWayName });
+        var sourceClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
+        var targetClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { FullyQualifiedName = MyViewTypeName, MetadataName = MyViewName, ImplementsINPC = true });
 
         BindTwoWayCodeGenerator.GenerateBindTwoWayMethod(sb, inv, sourceClassInfo, targetClassInfo, TEST00000000TESTName);
 
@@ -331,15 +305,9 @@ public class BindTwoWayCodeGeneratorHelperTests
     public async Task GenerateBindTwoWayMethod_WithScheduler_RoutesBothDirectionsThroughTheLatestWinsStage()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(
-            hasScheduler: true,
-            isTwoWay: true,
-            methodName: BindTwoWayName);
-        var sourceClassInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
-        var targetClassInfo = ModelFactory.CreateClassBindingInfo(
-            MyViewTypeName,
-            MyViewName,
-            implementsINPC: true);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasScheduler = true, IsTwoWay = true, MethodName = BindTwoWayName });
+        var sourceClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
+        var targetClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { FullyQualifiedName = MyViewTypeName, MetadataName = MyViewName, ImplementsINPC = true });
 
         BindTwoWayCodeGenerator.GenerateBindTwoWayMethod(sb, inv, sourceClassInfo, targetClassInfo, TEST00000000TESTName);
 
@@ -361,12 +329,9 @@ public class BindTwoWayCodeGeneratorHelperTests
     public async Task GenerateBindTwoWayMethod_RoutesBothDirectionsAndWeighsTheTargetsFirstValue()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(isTwoWay: true, methodName: BindTwoWayName);
-        var sourceClassInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
-        var targetClassInfo = ModelFactory.CreateClassBindingInfo(
-            MyViewTypeName,
-            MyViewName,
-            implementsINPC: true);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { IsTwoWay = true, MethodName = BindTwoWayName });
+        var sourceClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
+        var targetClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { FullyQualifiedName = MyViewTypeName, MetadataName = MyViewName, ImplementsINPC = true });
 
         BindTwoWayCodeGenerator.GenerateBindTwoWayMethod(sb, inv, sourceClassInfo, targetClassInfo, TEST00000000TESTName);
 

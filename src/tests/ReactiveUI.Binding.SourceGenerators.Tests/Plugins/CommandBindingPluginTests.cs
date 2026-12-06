@@ -18,11 +18,13 @@ public class CommandBindingPluginTests
     public async Task GetBestPlugin_CommandAndParameterProperties_ReturnsCommandPropertyPlugin()
     {
         const int Expected = 5;
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            resolvedEventName: "Click",
-            hasCommandProperty: true,
-            hasCommandParameterProperty: true,
-            hasEnabledProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions
+        {
+            ResolvedEventName = "Click",
+            HasCommandProperty = true,
+            HasCommandParameterProperty = true,
+            HasEnabledProperty = true,
+        });
 
         var plugin = CommandBindingPluginRegistry.GetBestPlugin(inv);
 
@@ -37,10 +39,7 @@ public class CommandBindingPluginTests
     public async Task GetBestPlugin_EventAndEnabled_ReturnsEventEnabledPlugin()
     {
         const int Expected = 4;
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            resolvedEventName: "Click",
-            hasCommandProperty: false,
-            hasEnabledProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ResolvedEventName = "Click", HasCommandProperty = false, HasEnabledProperty = true });
 
         var plugin = CommandBindingPluginRegistry.GetBestPlugin(inv);
 
@@ -69,8 +68,7 @@ public class CommandBindingPluginTests
     [Test]
     public async Task GetBestPlugin_NoEventNoCommand_ReturnsNull()
     {
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            resolvedEventName: null);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ResolvedEventName = null });
 
         var plugin = CommandBindingPluginRegistry.GetBestPlugin(inv);
 

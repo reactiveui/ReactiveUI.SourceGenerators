@@ -170,6 +170,36 @@ public class IViewForGeneratorTests : TestBase<IViewForGenerator>
         await Assert.That(generatedSources.Any(static source => source.HintName.EndsWith(".IViewFor.g.cs", StringComparison.Ordinal))).IsFalse();
     }
 
+    /// <summary>Verifies a view naming no view model, or a blank one, and a struct, get no implementation.</summary>
+    /// <returns>A task representing the asynchronous assertion work.</returns>
+    [Test]
+    public async Task DoesNotGenerateViewSourceWhenNoViewModelIsNamed()
+    {
+        var generatedSources = RunIViewForGenerator(
+            """
+            using ReactiveUI.SourceGenerators;
+
+            namespace System.Windows { public class Window { } }
+
+            namespace TestNs
+            {
+                [IViewFor]
+                public partial class MissingView : System.Windows.Window { }
+
+                [IViewFor(null)]
+                public partial class NullView : System.Windows.Window { }
+
+                [IViewFor(" ")]
+                public partial class BlankView : System.Windows.Window { }
+
+                [IViewFor("TestNs.MissingView")]
+                public partial struct StructView { }
+            }
+            """);
+
+        await Assert.That(generatedSources.Count).IsEqualTo(NoViewImplementationGeneratedSourceCount);
+    }
+
     /// <summary>Runs the IViewFor generator and returns its emitted sources for focused assertions.</summary>
     /// <param name="source">The consumer source text.</param>
     /// <returns>The generated source results.</returns>

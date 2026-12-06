@@ -51,9 +51,9 @@ public class GenerationBenchmarks
             }
         }
 
-        // Every copy generates at least one file. A corpus that stopped matching the attributes would quietly measure
-        // driver overhead instead.
-        return files < Copies
+        // Every copy generates at least one file, or the whole corpus one for a per-assembly output. A corpus that
+        // stopped matching the attributes would quietly measure driver overhead instead.
+        return files < GeneratorCatalog.MinimumFiles(Corpus, Copies)
             ? throw new InvalidOperationException($"The {Corpus} corpus generated {files} files; the benchmark is measuring nothing.")
             : characters;
     }

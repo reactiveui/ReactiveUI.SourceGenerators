@@ -76,15 +76,16 @@ public sealed class PropertyToReactiveFieldAnalyzer : DiagnosticAnalyzer
     /// <summary>Determines whether a type declaration explicitly names a ReactiveUI base type or interface.</summary>
     /// <param name="propertyDeclaration">The property declaration.</param>
     /// <returns><see langword="true"/> when a ReactiveUI base type or interface is declared.</returns>
+    /// <remarks>A property with a property symbol is always declared directly in a type.</remarks>
     private static bool HasReactiveBaseOrInterface(PropertyDeclarationSyntax propertyDeclaration)
     {
-        var baseTypes = propertyDeclaration.FirstAncestorOrSelf<TypeDeclarationSyntax>()?.BaseList?.Types;
-        if (baseTypes is null)
+        var baseList = ((TypeDeclarationSyntax)propertyDeclaration.Parent!).BaseList;
+        if (baseList is null)
         {
             return false;
         }
 
-        foreach (var baseType in baseTypes)
+        foreach (var baseType in baseList.Types)
         {
             if (IsReactiveTypeName(baseType.Type))
             {
@@ -124,7 +125,8 @@ public sealed class PropertyToReactiveFieldAnalyzer : DiagnosticAnalyzer
     {
         foreach (var attribute in propertySymbol.GetAttributes())
         {
-            if (attribute.AttributeClass?.Name is "ReactiveAttribute" or "ObservableAsPropertyAttribute" or "ObservableAsProperty")
+            // C# gives an attribute that does not resolve an error type, never a null class.
+            if (attribute.AttributeClass!.Name is "ReactiveAttribute" or "ObservableAsPropertyAttribute" or "ObservableAsProperty")
             {
                 return true;
             }
@@ -161,6 +163,7 @@ public sealed class PropertyToReactiveFieldAnalyzer : DiagnosticAnalyzer
     /// <summary>Determines whether a declaration is a public instance auto-property.</summary>
     /// <param name="propertyDeclaration">The property declaration syntax.</param>
     /// <returns><see langword="true"/> when the declaration is a public instance auto-property.</returns>
+    /// <remarks>A property without an expression body always has an accessor list.</remarks>
     private static bool IsPublicInstanceAutoProperty(PropertyDeclarationSyntax propertyDeclaration)
     {
         if (propertyDeclaration.ExpressionBody is not null
@@ -170,12 +173,7 @@ public sealed class PropertyToReactiveFieldAnalyzer : DiagnosticAnalyzer
             return false;
         }
 
-        if (propertyDeclaration.AccessorList is null)
-        {
-            return true;
-        }
-
-        foreach (var accessor in propertyDeclaration.AccessorList.Accessors)
+        foreach (var accessor in propertyDeclaration.AccessorList!.Accessors)
         {
             if (accessor.Body is not null || accessor.ExpressionBody is not null)
             {
@@ -189,14 +187,10 @@ public sealed class PropertyToReactiveFieldAnalyzer : DiagnosticAnalyzer
     /// <summary>Determines whether an accessor has a private or internal setter.</summary>
     /// <param name="propertyDeclaration">The property declaration syntax.</param>
     /// <returns><see langword="true"/> when a setter has restricted visibility.</returns>
+    /// <remarks>Only called for an auto-property, which always has an accessor list.</remarks>
     private static bool HasRestrictedSetter(PropertyDeclarationSyntax propertyDeclaration)
     {
-        if (propertyDeclaration.AccessorList is null)
-        {
-            return false;
-        }
-
-        foreach (var accessor in propertyDeclaration.AccessorList.Accessors)
+        foreach (var accessor in propertyDeclaration.AccessorList!.Accessors)
         {
             if (accessor.Modifiers.Any(SyntaxKind.PrivateKeyword)
                 || accessor.Modifiers.Any(SyntaxKind.InternalKeyword))

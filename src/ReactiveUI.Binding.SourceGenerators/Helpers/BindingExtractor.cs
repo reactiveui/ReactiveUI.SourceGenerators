@@ -89,11 +89,11 @@ internal static class BindingExtractor
             sourcePropertyArg.ToString(),
             targetPropertyArg.ToString(),
             hasConverterOverride,
-            InterceptableLocationReader.Read(semanticModel, invocation, ct),
-            sides.SourceViewThreadInvoker,
-            sides.TargetViewThreadInvoker,
-            scope.Call)
+            InterceptableLocationReader.Read(semanticModel, invocation, ct))
         {
+            SourceViewThreadInvoker = sides.SourceViewThreadInvoker,
+            TargetViewThreadInvoker = sides.TargetViewThreadInvoker,
+            Host = scope.Call,
             ForwardConversion = ConversionPluginRegistry.Select(sourceValueType, targetValueType, semanticModel.Compilation),
             ReverseConversion = isTwoWay ? ConversionPluginRegistry.Select(targetValueType, sourceValueType, semanticModel.Compilation) : null,
             SetMethod = SelectSetMethod(isTwoWay, hasConversion, hasConverterOverride, sourceValueType, targetValueType),
@@ -152,8 +152,8 @@ internal static class BindingExtractor
 
         var isViewFirst = methodName is Constants.OneWayBindMethodName or Constants.BindMethodName;
         return isViewFirst
-            ? new BindingSides(firstArgTypeName, receiverTypeName, firstArgInvoker, receiverInvoker)
-            : new BindingSides(receiverTypeName, firstArgTypeName, receiverInvoker, firstArgInvoker);
+            ? new BindingSides(firstArgTypeName, receiverTypeName) { SourceViewThreadInvoker = firstArgInvoker, TargetViewThreadInvoker = receiverInvoker }
+            : new BindingSides(receiverTypeName, firstArgTypeName) { SourceViewThreadInvoker = receiverInvoker, TargetViewThreadInvoker = firstArgInvoker };
     }
 
     /// <summary>

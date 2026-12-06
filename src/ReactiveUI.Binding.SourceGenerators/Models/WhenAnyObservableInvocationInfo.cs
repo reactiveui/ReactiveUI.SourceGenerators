@@ -24,10 +24,6 @@ namespace ReactiveUI.Binding.SourceGenerators.Models;
 /// Where the selector's result sits when generated code cannot name it, so the observation and its interceptor are
 /// generic over it. Not generic when every type is named.
 /// </param>
-/// <param name="Host">
-/// The class the call's generated code is declared in, when only that class can name the call's types. Null when
-/// generated code can name them from its own class.
-/// </param>
 internal sealed record WhenAnyObservableInvocationInfo(
     string CallerFilePath,
     int CallerLineNumber,
@@ -37,6 +33,12 @@ internal sealed record WhenAnyObservableInvocationInfo(
     string ReturnTypeFullName,
     bool HasSelector,
     EquatableArray<string> ExpressionTexts,
-    InterceptorLocation Interceptor = default,
-    GenericResult GenericResult = default,
-    HostedCall? Host = null) : IClaimableCallSite;
+    InterceptorLocation Interceptor,
+    GenericResult GenericResult) : IClaimableCallSite
+{
+    /// <summary>
+    /// Gets or initializes the class the call's generated code is declared in, when only that class can name the
+    /// call's types. Null when generated code can name them from its own class.
+    /// </summary>
+    public HostedCall? Host { get; init; }
+}

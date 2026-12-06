@@ -328,6 +328,19 @@ public class SyntaxHelpersTests
         await Assert.That(path![0].DeclaringTypeFullName).IsEqualTo("global::TestApp.MyViewModel");
     }
 
+    /// <summary>A member read after <c>?.</c> on a nullable value is owned by the type the nullable value holds.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task ExtractPropertyPathFromLambda_NullableValueReceiver_UsesTheHeldType()
+    {
+        var (model, lambda) = LambdaIn("public static void Test() => Take(x => x.Position?.Label);");
+
+        var path = SyntaxHelpers.ExtractPropertyPathFromLambda(lambda, model, default);
+
+        await Assert.That(path).IsNotNull();
+        await Assert.That(path![1].DeclaringTypeFullName).IsEqualTo("global::TestApp.Spot");
+    }
+
     /// <summary>A conditional call reports the line of the member binding.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]
@@ -385,6 +398,13 @@ public class SyntaxHelpersTests
                       public string Name { get; set; } = "";
 
                       public string Compute() => Name;
+
+                      public Spot? Position { get; set; }
+                  }
+
+                  public struct Spot
+                  {
+                      public string Label { get; set; }
                   }
 
                   public static class Usage

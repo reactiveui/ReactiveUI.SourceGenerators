@@ -7,7 +7,7 @@ namespace ReactiveUI.Binding.Tests.TestModels;
 /// <summary>Records what an observer receives, optionally reacting to each value.</summary>
 /// <typeparam name="T">The type of the observed values.</typeparam>
 /// <param name="onNext">Runs after each value is recorded, or null for nothing.</param>
-internal sealed class RecordingObserver<T>(Action<T>? onNext = null) : IObserver<T>
+internal sealed class RecordingObserver<T>(Action<T>? onNext) : IObserver<T>
 {
     /// <summary>Gets the values received, in order.</summary>
     public List<T> Values { get; } = [];

@@ -9,7 +9,10 @@
 
   <ItemGroup>
     <Using Include="ReactiveUI.Binding"/>
+    <Using Include="ReactiveUI.Binding.Builder"/>
     <Using Include="ReactiveUI.Binding.WinForms"/>
+    <Using Include="ReactiveUI.Binding.WinForms.Builder"/>
+    <Using Include="Splat.Builder"/>
     <Using Include="TUnit.Core"/>
   </ItemGroup>
 

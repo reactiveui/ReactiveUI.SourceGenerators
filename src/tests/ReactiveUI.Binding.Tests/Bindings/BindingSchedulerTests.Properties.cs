@@ -19,7 +19,7 @@ public partial class BindingSchedulerTests
         {
             using var source = new System.Reactive.Subjects.Subject<int>();
             var sequencer = new ManualSequencer();
-            var observer = new RecordingObserver<int>();
+            var observer = new RecordingObserver<int>(onNext: null);
             using var subscription = BindingSchedulers.ObserveOnSequencer(source, sequencer).Subscribe(observer);
 
             for (var index = 0; index < bursts.Length; index++)

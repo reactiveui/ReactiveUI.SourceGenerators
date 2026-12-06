@@ -45,10 +45,12 @@ public class PropertyCapabilityTests
     [Test]
     public async Task AndroidPlugin_PropertyDeclaredByTheConsumer_IsNotReached()
     {
-        var classInfo = ModelFactory.CreateClassBindingInfo(
-            inheritsAndroidView: true,
-            properties: new EquatableArray<ObservablePropertyInfo>(
-                [ModelFactory.CreateObservablePropertyInfo(ReportedWidgetPropertyName)]));
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions
+        {
+            InheritsAndroidView = true,
+            Properties = new EquatableArray<ObservablePropertyInfo>(
+                [ModelFactory.CreateObservablePropertyInfo(new ObservablePropertyOptions { PropertyName = ReportedWidgetPropertyName })]),
+        });
 
         await Assert.That(AndroidObservation.Plugin.CanObserveProperty(classInfo, ReportedWidgetPropertyName))
             .IsFalse();
@@ -59,7 +61,7 @@ public class PropertyCapabilityTests
     [Test]
     public async Task NotifyPlugin_ReachesAnyPropertyOfAMatchedType()
     {
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         await Assert.That(new INPCObservationPlugin().CanObserveProperty(classInfo, PropertyName)).IsTrue();
     }
@@ -73,11 +75,13 @@ public class PropertyCapabilityTests
     [Test]
     public async Task KvoPlugin_ReachesOnlyThePropertiesTheFrameworkDeclares()
     {
-        var frameworkProperty = ModelFactory.CreateClassBindingInfo(inheritsNSObject: true);
-        var consumerProperty = ModelFactory.CreateClassBindingInfo(
-            inheritsNSObject: true,
-            properties: new EquatableArray<ObservablePropertyInfo>(
-                [ModelFactory.CreateObservablePropertyInfo(PropertyName)]));
+        var frameworkProperty = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { InheritsNSObject = true });
+        var consumerProperty = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions
+        {
+            InheritsNSObject = true,
+            Properties = new EquatableArray<ObservablePropertyInfo>(
+                [ModelFactory.CreateObservablePropertyInfo(new ObservablePropertyOptions { PropertyName = PropertyName })]),
+        });
         var plugin = new KVOObservationPlugin();
 
         await Assert.That(plugin.CanObserveProperty(frameworkProperty, PropertyName)).IsTrue();
@@ -89,8 +93,8 @@ public class PropertyCapabilityTests
     [Test]
     public async Task DependencyPropertyPlugins_RejectPlainClrProperty()
     {
-        var property = ModelFactory.CreateObservablePropertyInfo(PropertyName) with { SymbolsInspected = true };
-        var classInfo = ModelFactory.CreateClassBindingInfo(inheritsWpfDependencyObject: true, properties: new([property]));
+        var property = ModelFactory.CreateObservablePropertyInfo(new ObservablePropertyOptions { PropertyName = PropertyName }) with { SymbolsInspected = true };
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { InheritsWpfDependencyObject = true, Properties = new([property]) });
 
         await Assert.That(new WpfObservationPlugin().CanObserveProperty(classInfo, PropertyName)).IsFalse();
         await Assert.That(WinUIObservation.Plugin.CanObserveProperty(classInfo, PropertyName)).IsFalse();
@@ -101,10 +105,12 @@ public class PropertyCapabilityTests
     [Test]
     public async Task ComponentPlugin_DoesNotReachAPropertyWithoutAChangeEvent()
     {
-        var classInfo = ModelFactory.CreateClassBindingInfo(
-            inheritsWinFormsComponent: true,
-            properties: new EquatableArray<ObservablePropertyInfo>(
-                [ModelFactory.CreateObservablePropertyInfo(PropertyName)]));
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions
+        {
+            InheritsWinFormsComponent = true,
+            Properties = new EquatableArray<ObservablePropertyInfo>(
+                [ModelFactory.CreateObservablePropertyInfo(new ObservablePropertyOptions { PropertyName = PropertyName })]),
+        });
 
         await Assert.That(WinFormsObservation.Plugin.CanObserveProperty(classInfo, PropertyName)).IsFalse();
     }

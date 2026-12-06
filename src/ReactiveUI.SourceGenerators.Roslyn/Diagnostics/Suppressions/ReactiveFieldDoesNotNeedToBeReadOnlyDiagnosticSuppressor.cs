@@ -26,11 +26,10 @@ public sealed class ReactiveFieldDoesNotNeedToBeReadOnlyDiagnosticSuppressor : D
         {
             foreach (var diagnostic in context.ReportedDiagnostics)
         {
-            var syntaxNode = diagnostic.Location.SourceTree?.GetRoot(context.CancellationToken).FindNode(diagnostic.Location.SourceSpan);
-
             // RCS1169 can report either the complete declaration or a nested variable span.
-            var fieldDeclaration = syntaxNode as FieldDeclarationSyntax
-                ?? syntaxNode?.FirstAncestorOrSelf<FieldDeclarationSyntax>();
+            var fieldDeclaration = diagnostic.Location.SourceTree?.GetRoot(context.CancellationToken)
+                .FindNode(diagnostic.Location.SourceSpan)
+                .FirstAncestorOrSelf<FieldDeclarationSyntax>();
             if (fieldDeclaration is null)
             {
                 continue;

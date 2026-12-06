@@ -82,7 +82,8 @@ internal static class BindTwoWayCodeGenerator
             inv.SourcePropertyPath,
             inv.SourcePropertyTypeFullName,
             sourceClassInfo,
-            SourceObservableName);
+            SourceObservableName,
+            brokenChainBehavior: Plugins.NullParentObservationBehavior.EmitDefault);
 
         ObservationCodeGenerator.EmitInlineObservation(
             sb,
@@ -90,7 +91,8 @@ internal static class BindTwoWayCodeGenerator
             inv.TargetPropertyPath,
             inv.TargetPropertyTypeFullName,
             targetClassInfo,
-            TargetObservableName);
+            TargetObservableName,
+            brokenChainBehavior: Plugins.NullParentObservationBehavior.EmitDefault);
 
         var (sourceVar, targetVar) = BindingEmitterHelpers.EmitDualStreamStages(sb, DispatchApi, inv);
 

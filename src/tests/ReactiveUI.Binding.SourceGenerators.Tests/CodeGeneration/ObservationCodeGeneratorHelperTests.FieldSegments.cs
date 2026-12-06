@@ -32,7 +32,7 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([LabelField()]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPChanging: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPChanging = true });
 
         ObservationCodeGenerator.GenerateShallowPathObservation(sb, path, classInfo, true);
 
@@ -46,7 +46,7 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([LabelField()]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPChanging: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPChanging = true });
 
         ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, classInfo, true, PropObs0Local);
 
@@ -61,11 +61,13 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task GenerateSinglePropertyObservation_FieldOnBeforeChangeType_UsesPropertyChanging()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: new EquatableArray<EquatableArray<PropertyPathSegment>>([new([LabelField()])]),
-            isBeforeChange: true,
-            methodName: WhenChangingName);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPChanging: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            PropertyPaths = new EquatableArray<EquatableArray<PropertyPathSegment>>([new([LabelField()])]),
+            IsBeforeChange = true,
+            MethodName = WhenChangingName,
+        });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPChanging = true });
 
         ObservationCodeGenerator.GenerateSinglePropertyObservation(sb, inv, classInfo, "obj.Label", LabelFieldName, true);
 
@@ -81,12 +83,14 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task EmitInlineObservation_FieldsAlongAChain_EmitDefaultThenFollowTheLeafBehavior()
     {
         var sb = new SourceWriter();
-        var root = ModelFactory.CreatePropertyPathSegment(
-            AddressName,
-            AddressTypeName,
-            declaringTypeInfo: ModelFactory.CreateClassBindingInfo(implementsINPC: true));
-        var line = ModelFactory.CreatePropertyPathSegment(LineFieldName, LineTypeName, AddressTypeName) with { IsField = true };
-        var label = ModelFactory.CreatePropertyPathSegment(LabelFieldName, declaringType: LineTypeName) with { IsField = true };
+        var root = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions
+        {
+            Name = AddressName,
+            Type = AddressTypeName,
+            DeclaringTypeInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true }),
+        });
+        var line = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = LineFieldName, Type = LineTypeName, DeclaringType = AddressTypeName }) with { IsField = true };
+        var label = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = LabelFieldName, DeclaringType = LineTypeName }) with { IsField = true };
         var path = new EquatableArray<PropertyPathSegment>([root, line, label]);
 
         ObservationCodeGenerator.EmitInlineObservation(
@@ -94,7 +98,7 @@ public partial class ObservationCodeGeneratorHelperTests
             SourceName,
             path,
             StringTypeName,
-            ModelFactory.CreateClassBindingInfo(implementsINPC: true),
+            ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true }),
             SourceObsName,
             NullParentObservationBehavior.SuppressEmission);
 
@@ -106,5 +110,5 @@ public partial class ObservationCodeGeneratorHelperTests
     /// <summary>Creates the <c>Label</c> field segment declared on the default view model.</summary>
     /// <returns>The field segment.</returns>
     private static PropertyPathSegment LabelField() =>
-        ModelFactory.CreatePropertyPathSegment(LabelFieldName) with { IsField = true };
+        ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = LabelFieldName }) with { IsField = true };
 }

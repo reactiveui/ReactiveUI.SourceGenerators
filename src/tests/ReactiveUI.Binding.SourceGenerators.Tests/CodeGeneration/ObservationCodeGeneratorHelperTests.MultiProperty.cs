@@ -22,16 +22,18 @@ public partial class ObservationCodeGeneratorHelperTests
                 ModelFactory.CreatePropertyPathSegment()
             ]),
             new([
-                ModelFactory.CreatePropertyPathSegment("Age", Int32TypeName)
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Age", Type = Int32TypeName })
             ])
         ]);
 
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            returnTypeFullName: StringTypeName,
-            hasSelector: true,
-            expressionTexts: new EquatableArray<string>([NameSelector, AgeSelector]));
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            PropertyPaths = paths,
+            ReturnTypeFullName = StringTypeName,
+            HasSelector = true,
+            ExpressionTexts = new EquatableArray<string>([NameSelector, AgeSelector]),
+        });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateMultiPropertyObservation(sb, inv, classInfo, false);
 
@@ -51,17 +53,19 @@ public partial class ObservationCodeGeneratorHelperTests
                 ModelFactory.CreatePropertyPathSegment()
             ]),
             new([
-                ModelFactory.CreatePropertyPathSegment("Address", AddressTypeName),
-                ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName)
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Address", Type = AddressTypeName }),
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName })
             ])
         ]);
 
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            returnTypeFullName: StringTypeName,
-            hasSelector: true,
-            expressionTexts: new EquatableArray<string>([NameSelector, "x => x.Address.City"]));
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            PropertyPaths = paths,
+            ReturnTypeFullName = StringTypeName,
+            HasSelector = true,
+            ExpressionTexts = new EquatableArray<string>([NameSelector, "x => x.Address.City"]),
+        });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateMultiPropertyObservation(sb, inv, classInfo, false);
 
@@ -83,16 +87,18 @@ public partial class ObservationCodeGeneratorHelperTests
                 ModelFactory.CreatePropertyPathSegment()
             ]),
             new([
-                ModelFactory.CreatePropertyPathSegment("Age", Int32TypeName)
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Age", Type = Int32TypeName })
             ])
         ]);
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            returnTypeFullName: StringTypeName,
-            isBeforeChange: true,
-            hasSelector: true,
-            expressionTexts: new EquatableArray<string>([NameSelector, AgeSelector]));
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPChanging: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            PropertyPaths = paths,
+            ReturnTypeFullName = StringTypeName,
+            IsBeforeChange = true,
+            HasSelector = true,
+            ExpressionTexts = new EquatableArray<string>([NameSelector, AgeSelector]),
+        });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPChanging = true });
 
         ObservationCodeGenerator.GenerateMultiPropertyObservation(sb, inv, classInfo, true);
 
@@ -114,17 +120,19 @@ public partial class ObservationCodeGeneratorHelperTests
                 ModelFactory.CreatePropertyPathSegment()
             ]),
             new([
-                ModelFactory.CreatePropertyPathSegment("Address", AddressTypeName),
-                ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName)
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Address", Type = AddressTypeName }),
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName })
             ])
         ]);
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            returnTypeFullName: StringTypeName,
-            isBeforeChange: true,
-            hasSelector: true,
-            expressionTexts: new EquatableArray<string>([NameSelector, "x => x.Address.City"]));
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPChanging: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            PropertyPaths = paths,
+            ReturnTypeFullName = StringTypeName,
+            IsBeforeChange = true,
+            HasSelector = true,
+            ExpressionTexts = new EquatableArray<string>([NameSelector, "x => x.Address.City"]),
+        });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPChanging = true });
 
         ObservationCodeGenerator.GenerateMultiPropertyObservation(sb, inv, classInfo, true);
 
@@ -145,15 +153,17 @@ public partial class ObservationCodeGeneratorHelperTests
                 ModelFactory.CreatePropertyPathSegment()
             ]),
             new([
-                ModelFactory.CreatePropertyPathSegment("Age", Int32TypeName)
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Age", Type = Int32TypeName })
             ])
         ]);
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            returnTypeFullName: StringTypeName,
-            hasSelector: true,
-            expressionTexts: new EquatableArray<string>([NameSelector, AgeSelector]));
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            PropertyPaths = paths,
+            ReturnTypeFullName = StringTypeName,
+            HasSelector = true,
+            ExpressionTexts = new EquatableArray<string>([NameSelector, AgeSelector]),
+        });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
 
         ObservationCodeGenerator.GenerateMultiPropertyObservation(sb, inv, classInfo, false);
 
@@ -173,14 +183,16 @@ public partial class ObservationCodeGeneratorHelperTests
                 ModelFactory.CreatePropertyPathSegment()
             ]),
             new([
-                ModelFactory.CreatePropertyPathSegment("Age", Int32TypeName)
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Age", Type = Int32TypeName })
             ])
         ]);
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            returnTypeFullName: StringTypeName,
-            hasSelector: true,
-            expressionTexts: new EquatableArray<string>([NameSelector, AgeSelector]));
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            PropertyPaths = paths,
+            ReturnTypeFullName = StringTypeName,
+            HasSelector = true,
+            ExpressionTexts = new EquatableArray<string>([NameSelector, AgeSelector]),
+        });
 
         ObservationCodeGenerator.GenerateMultiPropertyObservation(sb, inv, null, false);
 
@@ -199,15 +211,17 @@ public partial class ObservationCodeGeneratorHelperTests
                 ModelFactory.CreatePropertyPathSegment()
             ]),
             new([
-                ModelFactory.CreatePropertyPathSegment("Age", Int32TypeName)
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Age", Type = Int32TypeName })
             ])
         ]);
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            returnTypeFullName: "global::ReactiveUI.Binding.PropertyValues<global::System.String, global::System.Int32>",
-            hasSelector: false,
-            expressionTexts: new EquatableArray<string>([NameSelector, AgeSelector]));
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            PropertyPaths = paths,
+            ReturnTypeFullName = "global::ReactiveUI.Binding.PropertyValues<global::System.String, global::System.Int32>",
+            HasSelector = false,
+            ExpressionTexts = new EquatableArray<string>([NameSelector, AgeSelector]),
+        });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateMultiPropertyObservation(sb, inv, classInfo, false);
 

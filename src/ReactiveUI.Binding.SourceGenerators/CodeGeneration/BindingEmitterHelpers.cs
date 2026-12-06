@@ -556,7 +556,8 @@ internal static class BindingEmitterHelpers
             viewTypeFullName,
             true,
             viewClassInfo,
-            readCast);
+            IsField: false,
+            IsNullableReference: false) { ReadCastTypeFullName = readCast };
 
         var rooted = new PropertyPathSegment[viewModelPropertyPath.Length + 1];
         rooted[0] = viewModelSegment;

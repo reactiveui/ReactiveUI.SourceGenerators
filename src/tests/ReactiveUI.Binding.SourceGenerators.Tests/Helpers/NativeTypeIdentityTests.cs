@@ -22,6 +22,8 @@ public class NativeTypeIdentityTests
     [Arguments("Native.Control+Collection", "Native.Collection", false)]
     [Arguments("Native.Control`1", "Native.Control", false)]
     [Arguments("Native.Control", "Control", false)]
+    [Arguments("Native.Control", "", false)]
+    [Arguments("Native.Control+Collection", "Collection", false)]
     public async Task Matches_UsesCompleteTypeIdentity(string metadataName, string expectedName, bool matches)
     {
         var compilation = TestHelper.CreateCompilation("namespace Native { public class Control { public class Collection {} } public class Control<T> {} }");

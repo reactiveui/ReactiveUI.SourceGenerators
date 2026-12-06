@@ -217,7 +217,7 @@ public partial class ObservableAsPropertyMigrationTests
             }
             """;
 
-        var diagnostics = await CodeFixRunner.AnalyzeAsync(Source, LanguageVersion.CSharp13);
+        var diagnostics = await CodeFixRunner.AnalyzeAsync(Source, LanguageVersion.CSharp13, runtime: CodeFixRunner.Runtime.Lean, cancellationToken: default);
         var reported = diagnostics
             .Select(static d => $"{d.Id} {d.GetMessage().Split('\'')[1]} {(d.Properties.TryGetValue("Form", out var form) ? form : "-")}")
             .ToArray();
@@ -259,8 +259,8 @@ public partial class ObservableAsPropertyMigrationTests
             }
             """;
 
-        var reactive = await CodeFixRunner.AnalyzeAsync(Source, LanguageVersion.CSharp13, CodeFixRunner.Runtime.Reactive);
-        var none = await CodeFixRunner.AnalyzeAsync(Source, LanguageVersion.CSharp13, CodeFixRunner.Runtime.None);
+        var reactive = await CodeFixRunner.AnalyzeAsync(Source, LanguageVersion.CSharp13, CodeFixRunner.Runtime.Reactive, cancellationToken: default);
+        var none = await CodeFixRunner.AnalyzeAsync(Source, LanguageVersion.CSharp13, CodeFixRunner.Runtime.None, cancellationToken: default);
 
         await Assert.That(reactive.Select(static d => d.Id)).IsEquivalentTo([NeedsPartialProperty]);
         await Assert.That(none).IsEmpty();
@@ -362,7 +362,7 @@ public partial class ObservableAsPropertyMigrationTests
     [Test]
     public async Task FixAll_FieldForms_CompileAndKeepTheirValues()
     {
-        var fixedSource = await CodeFixRunner.FixAllAsync($"{FieldForms}\n{SourceType}", LanguageVersion.CSharp13);
+        var fixedSource = await CodeFixRunner.FixAllAsync($"{FieldForms}\n{SourceType}", LanguageVersion.CSharp13, cancellationToken: default);
         await Assert.That(fixedSource).IsNotNull();
         await Assert.That(fixedSource!).Contains("public partial class Level1");
         await Assert.That(fixedSource!).Contains("public string Shout => Code.ToUpperInvariant();");
@@ -461,7 +461,7 @@ public partial class ObservableAsPropertyMigrationTests
             }
             """;
 
-        var fixedSource = await CodeFixRunner.FixAllAsync(Source, LanguageVersion.CSharp13);
+        var fixedSource = await CodeFixRunner.FixAllAsync(Source, LanguageVersion.CSharp13, cancellationToken: default);
         await Assert.That(fixedSource ?? Source).IsEqualTo(Source);
     }
 

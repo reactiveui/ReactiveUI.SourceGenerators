@@ -2,275 +2,216 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Diagnostics.CodeAnalysis;
+using System.Runtime.CompilerServices;
 using ReactiveUI.Binding.SourceGenerators.Models;
 
 namespace ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 
-/// <summary>Factory methods for creating test model POCOs with sensible defaults.</summary>
+/// <summary>
+/// Factory methods for creating test model POCOs. Each takes an options record whose properties hold the defaults, so
+/// a test sets only what it varies.
+/// </summary>
 internal static class ModelFactory
 {
     /// <summary>The fully qualified name of the <c>String</c> type used by these tests.</summary>
-    private const string StringTypeName = "global::System.String";
+    internal const string StringTypeName = "global::System.String";
 
     /// <summary>The fully qualified name of the <c>MyViewModel</c> type used by these tests.</summary>
-    private const string MyViewModelTypeName = "global::TestApp.MyViewModel";
+    internal const string MyViewModelTypeName = "global::TestApp.MyViewModel";
 
-    /// <summary>Creates a <see cref="PropertyPathSegment"/> with sensible defaults.</summary>
-    /// <param name="name">The property name.</param>
-    /// <param name="type">The fully qualified property type.</param>
-    /// <param name="declaringType">The fully qualified declaring type.</param>
-    /// <param name="isReferenceType">Whether the property type is a reference type (controls nullable selector annotation).</param>
-    /// <param name="declaringTypeInfo">How the declaring type notifies, when the scenario turns on it.</param>
+    /// <summary>The fully qualified name of the <c>MyView</c> type used by these tests.</summary>
+    internal const string MyViewTypeName = "global::TestApp.MyView";
+
+    /// <summary>The file a view's binding call sits in.</summary>
+    internal const string MyViewFilePath = "/src/Views/MyView.cs";
+
+    /// <summary>The line of the first of two call sites that differ only by line.</summary>
+    internal const int FirstCallerLine = 10;
+
+    /// <summary>The line of the second of two call sites that differ only by line.</summary>
+    internal const int SecondCallerLine = 20;
+
+    /// <summary>Creates a <c>Name</c> segment declared by <c>MyViewModel</c>.</summary>
     /// <returns>A new property path segment.</returns>
-    internal static PropertyPathSegment CreatePropertyPathSegment(
-        string name = "Name",
-        string type = StringTypeName,
-        string declaringType = MyViewModelTypeName,
-        bool isReferenceType = true,
-        ClassBindingInfo? declaringTypeInfo = null) =>
-        new(name, type, declaringType, isReferenceType, declaringTypeInfo);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static PropertyPathSegment CreatePropertyPathSegment() => CreatePropertyPathSegment(new());
 
-    /// <summary>Creates an <see cref="InvocationInfo"/> with sensible defaults for a single-property WhenChanged invocation.</summary>
-    /// <param name="callerFilePath">The caller file path.</param>
-    /// <param name="callerLineNumber">The caller line number.</param>
-    /// <param name="sourceTypeFullName">The fully qualified source type.</param>
-    /// <param name="propertyPaths">The property paths. If null, a single Name property path is created.</param>
-    /// <param name="returnTypeFullName">The fully qualified return type.</param>
-    /// <param name="isBeforeChange">Whether this is a before-change observation.</param>
-    /// <param name="hasSelector">Whether a selector is present.</param>
-    /// <param name="methodName">The method name.</param>
-    /// <param name="expressionTexts">The expression texts. If null, defaults based on property paths.</param>
+    /// <summary>Creates a <see cref="PropertyPathSegment"/>.</summary>
+    /// <param name="options">The segment's values.</param>
+    /// <returns>A new property path segment.</returns>
+    internal static PropertyPathSegment CreatePropertyPathSegment(PathSegmentOptions options) =>
+        new(options.Name, options.Type, options.DeclaringType, options.IsReferenceType, options.DeclaringTypeInfo, false, false);
+
+    /// <summary>Creates a single-property <c>WhenChanged</c> invocation.</summary>
     /// <returns>A new invocation info.</returns>
-    [SuppressMessage("Design", "SST1472:Too many parameters", Justification = "parameter count is inherent to the model record this factory mirrors")]
-    internal static InvocationInfo CreateInvocationInfo(
-        string callerFilePath = "/src/ViewModels/MyViewModel.cs",
-        int callerLineNumber = 42,
-        string sourceTypeFullName = MyViewModelTypeName,
-        EquatableArray<EquatableArray<PropertyPathSegment>>? propertyPaths = null,
-        string returnTypeFullName = StringTypeName,
-        bool isBeforeChange = false,
-        bool hasSelector = false,
-        string methodName = "WhenChanged",
-        EquatableArray<string>? expressionTexts = null)
-    {
-        var paths = propertyPaths ?? new EquatableArray<EquatableArray<PropertyPathSegment>>(
-        [
-            new([CreatePropertyPathSegment()])
-        ]);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static InvocationInfo CreateInvocationInfo() => CreateInvocationInfo(new());
 
-        var texts = expressionTexts ?? new EquatableArray<string>(["x => x.Name"]);
+    /// <summary>Creates an <see cref="InvocationInfo"/>.</summary>
+    /// <param name="options">The invocation's values.</param>
+    /// <returns>A new invocation info.</returns>
+    internal static InvocationInfo CreateInvocationInfo(InvocationOptions options)
+    {
+        var paths = options.PropertyPaths ?? new EquatableArray<EquatableArray<PropertyPathSegment>>([new([CreatePropertyPathSegment()])]);
+        var texts = options.ExpressionTexts ?? new EquatableArray<string>(["x => x.Name"]);
 
         return new(
-            callerFilePath,
-            callerLineNumber,
-            sourceTypeFullName,
+            options.CallerFilePath,
+            options.CallerLineNumber,
+            options.SourceTypeFullName,
             paths,
-            returnTypeFullName,
-            isBeforeChange,
-            hasSelector,
-            methodName,
-            texts);
+            options.ReturnTypeFullName,
+            options.IsBeforeChange,
+            options.HasSelector,
+            options.MethodName,
+            texts,
+            default,
+            default);
     }
 
-    /// <summary>Creates a <see cref="BindingInvocationInfo"/> with sensible defaults.</summary>
-    /// <param name="callerFilePath">The caller file path.</param>
-    /// <param name="callerLineNumber">The caller line number.</param>
-    /// <param name="sourceTypeFullName">The fully qualified source type.</param>
-    /// <param name="sourcePropertyPath">The source property path. If null, a single Name property is created.</param>
-    /// <param name="targetTypeFullName">The fully qualified target type.</param>
-    /// <param name="targetPropertyPath">The target property path. If null, a single Text property is created.</param>
-    /// <param name="sourcePropertyTypeFullName">The source property type.</param>
-    /// <param name="targetPropertyTypeFullName">The target property type.</param>
-    /// <param name="hasConversion">Whether there is a conversion.</param>
-    /// <param name="hasScheduler">Whether there is a scheduler.</param>
-    /// <param name="isTwoWay">Whether this is a two-way binding.</param>
-    /// <param name="methodName">The method name.</param>
-    /// <param name="sourceExpressionText">The source expression text.</param>
-    /// <param name="targetExpressionText">The target expression text.</param>
-    /// <param name="hasConverterOverride">Whether a converter override is present.</param>
+    /// <summary>Creates a one-way binding of <c>Name</c> to <c>Text</c>.</summary>
     /// <returns>A new binding invocation info.</returns>
-    [SuppressMessage("Design", "SST1472:Too many parameters", Justification = "parameter count is inherent to the model record this factory mirrors")]
-    internal static BindingInvocationInfo CreateBindingInvocationInfo(
-        string callerFilePath = "/src/Views/MyView.cs",
-        int callerLineNumber = 50,
-        string sourceTypeFullName = MyViewModelTypeName,
-        EquatableArray<PropertyPathSegment>? sourcePropertyPath = null,
-        string targetTypeFullName = "global::TestApp.MyView",
-        EquatableArray<PropertyPathSegment>? targetPropertyPath = null,
-        string sourcePropertyTypeFullName = StringTypeName,
-        string targetPropertyTypeFullName = StringTypeName,
-        bool hasConversion = false,
-        bool hasScheduler = false,
-        bool isTwoWay = false,
-        string methodName = "BindOneWay",
-        string sourceExpressionText = "x => x.Name",
-        string targetExpressionText = "x => x.Text",
-        bool hasConverterOverride = false)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static BindingInvocationInfo CreateBindingInvocationInfo() => CreateBindingInvocationInfo(new());
+
+    /// <summary>Creates a <see cref="BindingInvocationInfo"/>.</summary>
+    /// <param name="options">The binding's values.</param>
+    /// <returns>A new binding invocation info.</returns>
+    internal static BindingInvocationInfo CreateBindingInvocationInfo(BindingInvocationOptions options)
     {
-        var sourcePath = sourcePropertyPath ?? new EquatableArray<PropertyPathSegment>(
-            [CreatePropertyPathSegment("Name", StringTypeName, sourceTypeFullName)]);
-        var targetPath = targetPropertyPath ?? new EquatableArray<PropertyPathSegment>(
-            [CreatePropertyPathSegment("Text", StringTypeName, targetTypeFullName)]);
+        var sourcePath = options.SourcePropertyPath ?? new EquatableArray<PropertyPathSegment>(
+            [CreatePropertyPathSegment(new PathSegmentOptions { DeclaringType = options.SourceTypeFullName })]);
+        var targetPath = options.TargetPropertyPath ?? new EquatableArray<PropertyPathSegment>(
+            [CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", DeclaringType = options.TargetTypeFullName })]);
 
         return new(
-            callerFilePath,
-            callerLineNumber,
-            sourceTypeFullName,
+            options.CallerFilePath,
+            options.CallerLineNumber,
+            options.SourceTypeFullName,
             sourcePath,
-            targetTypeFullName,
+            options.TargetTypeFullName,
             targetPath,
-            sourcePropertyTypeFullName,
-            targetPropertyTypeFullName,
-            hasConversion,
-            hasScheduler,
-            isTwoWay,
-            methodName,
-            sourceExpressionText,
-            targetExpressionText,
-            hasConverterOverride);
+            options.SourcePropertyTypeFullName,
+            options.TargetPropertyTypeFullName,
+            options.HasConversion,
+            options.HasScheduler,
+            options.IsTwoWay,
+            options.MethodName,
+            options.SourceExpressionText,
+            options.TargetExpressionText,
+            options.HasConverterOverride,
+            default);
     }
 
-    /// <summary>Creates a <see cref="ClassBindingInfo"/> with sensible defaults.</summary>
-    /// <param name="fullyQualifiedName">The fully qualified type name.</param>
-    /// <param name="metadataName">The metadata name.</param>
-    /// <param name="implementsIReactiveObject">Whether IReactiveObject is implemented.</param>
-    /// <param name="implementsINPC">Whether INotifyPropertyChanged is implemented.</param>
-    /// <param name="implementsINPChanging">Whether INotifyPropertyChanging is implemented.</param>
-    /// <param name="inheritsWpfDependencyObject">Whether WPF DependencyObject is inherited.</param>
-    /// <param name="inheritsWinUIDependencyObject">Whether WinUI DependencyObject is inherited.</param>
-    /// <param name="inheritsNSObject">Whether NSObject is inherited.</param>
-    /// <param name="inheritsWinFormsComponent">Whether WinForms Component is inherited.</param>
-    /// <param name="inheritsAndroidView">Whether Android View is inherited.</param>
-    /// <param name="properties">The observable properties. If null, an empty array is created.</param>
+    /// <summary>Creates the facts of a <c>MyViewModel</c> that raises no notification.</summary>
     /// <returns>A new class binding info.</returns>
-    [SuppressMessage("Design", "SST1472:Too many parameters", Justification = "parameter count is inherent to the model record this factory mirrors")]
-    internal static ClassBindingInfo CreateClassBindingInfo(
-        string fullyQualifiedName = MyViewModelTypeName,
-        string metadataName = "MyViewModel",
-        bool implementsIReactiveObject = false,
-        bool implementsINPC = false,
-        bool implementsINPChanging = false,
-        bool inheritsWpfDependencyObject = false,
-        bool inheritsWinUIDependencyObject = false,
-        bool inheritsNSObject = false,
-        bool inheritsWinFormsComponent = false,
-        bool inheritsAndroidView = false,
-        EquatableArray<ObservablePropertyInfo>? properties = null)
-    {
-        var props = properties ?? new EquatableArray<ObservablePropertyInfo>([]);
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static ClassBindingInfo CreateClassBindingInfo() => CreateClassBindingInfo(new());
 
-        return new(
-            fullyQualifiedName,
-            metadataName,
-            implementsIReactiveObject,
-            implementsINPC,
-            implementsINPChanging,
-            inheritsWpfDependencyObject,
-            inheritsWinUIDependencyObject,
-            inheritsNSObject,
-            inheritsWinFormsComponent,
-            inheritsAndroidView,
-            props);
-    }
-
-    /// <summary>Creates a <see cref="BindCommandInvocationInfo"/> with sensible defaults.</summary>
-    /// <param name="callerFilePath">The caller file path.</param>
-    /// <param name="callerLineNumber">The caller line number.</param>
-    /// <param name="viewTypeFullName">The fully qualified view type.</param>
-    /// <param name="viewModelTypeFullName">The fully qualified view model type.</param>
-    /// <param name="commandPropertyPath">The command property path. If null, a single Save property path is created.</param>
-    /// <param name="controlPropertyPath">The control property path. If null, a single SaveButton property path is created.</param>
-    /// <param name="commandTypeFullName">The command type.</param>
-    /// <param name="controlTypeFullName">The control type.</param>
-    /// <param name="hasObservableParameter">Whether the invocation includes an IObservable parameter.</param>
-    /// <param name="hasExpressionParameter">Whether the invocation includes an Expression parameter.</param>
-    /// <param name="parameterTypeFullName">The parameter type, or null.</param>
-    /// <param name="parameterIsReferenceType">Whether the command parameter type is a reference type.</param>
-    /// <param name="parameterPropertyPath">The parameter property path, or null.</param>
-    /// <param name="resolvedEventName">The resolved event name, or null.</param>
-    /// <param name="resolvedEventArgsTypeFullName">The resolved event args type, or null.</param>
-    /// <param name="commandExpressionText">The command expression text.</param>
-    /// <param name="controlExpressionText">The control expression text.</param>
-    /// <param name="parameterExpressionText">The parameter expression text, or null.</param>
-    /// <param name="hasCommandProperty">Whether the control has a Command property.</param>
-    /// <param name="hasCommandParameterProperty">Whether the control has a CommandParameter property.</param>
-    /// <param name="hasEnabledProperty">Whether the control has an Enabled property.</param>
-    /// <returns>A new BindCommand invocation info.</returns>
-    [SuppressMessage("Design", "SST1472:Too many parameters", Justification = "parameter count is inherent to the model record this factory mirrors")]
-    internal static BindCommandInvocationInfo CreateBindCommandInvocationInfo(
-        string callerFilePath = "/src/Views/MyView.cs",
-        int callerLineNumber = 50,
-        string viewTypeFullName = "global::TestApp.MyView",
-        string viewModelTypeFullName = MyViewModelTypeName,
-        EquatableArray<PropertyPathSegment>? commandPropertyPath = null,
-        EquatableArray<PropertyPathSegment>? controlPropertyPath = null,
-        string commandTypeFullName = "global::System.Windows.Input.ICommand",
-        string controlTypeFullName = "global::TestApp.MyButton",
-        bool hasObservableParameter = false,
-        bool hasExpressionParameter = false,
-        string? parameterTypeFullName = null,
-        bool parameterIsReferenceType = false,
-        EquatableArray<PropertyPathSegment>? parameterPropertyPath = null,
-        string? resolvedEventName = "Click",
-        string? resolvedEventArgsTypeFullName = "global::System.EventArgs",
-        string commandExpressionText = "x => x.Save",
-        string controlExpressionText = "x => x.SaveButton",
-        string? parameterExpressionText = null,
-        bool hasCommandProperty = false,
-        bool hasCommandParameterProperty = false,
-        bool hasEnabledProperty = false)
-    {
-        var cmdPath = commandPropertyPath ?? new EquatableArray<PropertyPathSegment>(
-            [CreatePropertyPathSegment("Save", commandTypeFullName, viewModelTypeFullName)]);
-        var ctrlPath = controlPropertyPath ?? new EquatableArray<PropertyPathSegment>(
-            [CreatePropertyPathSegment("SaveButton", controlTypeFullName, viewTypeFullName)]);
-
-        return new(
-            callerFilePath,
-            callerLineNumber,
-            viewTypeFullName,
-            viewModelTypeFullName,
-            cmdPath,
-            ctrlPath,
-            commandTypeFullName,
-            controlTypeFullName,
-            hasObservableParameter,
-            hasExpressionParameter,
-            parameterTypeFullName,
-            parameterIsReferenceType,
-            parameterPropertyPath,
-            resolvedEventName,
-            resolvedEventArgsTypeFullName,
-            "BindCommand",
-            commandExpressionText,
-            controlExpressionText,
-            parameterExpressionText,
-            hasCommandProperty,
-            hasCommandParameterProperty,
-            hasEnabledProperty);
-    }
-
-    /// <summary>Creates an <see cref="ObservablePropertyInfo"/> with sensible defaults.</summary>
-    /// <param name="propertyName">The property name.</param>
-    /// <param name="propertyTypeFullName">The fully qualified property type.</param>
-    /// <param name="hasPublicGetter">Whether the property has a public getter.</param>
-    /// <param name="isIndexer">Whether the property is an indexer.</param>
-    /// <param name="isDependencyProperty">Whether the property is a dependency property.</param>
-    /// <param name="hasChangeEvent">Whether the declaring type declares a companion change event.</param>
-    /// <returns>A new observable property info.</returns>
-    internal static ObservablePropertyInfo CreateObservablePropertyInfo(
-        string propertyName = "Name",
-        string propertyTypeFullName = StringTypeName,
-        bool hasPublicGetter = true,
-        bool isIndexer = false,
-        bool isDependencyProperty = false,
-        bool hasChangeEvent = false) =>
+    /// <summary>Creates a <see cref="ClassBindingInfo"/>.</summary>
+    /// <param name="options">The type's values.</param>
+    /// <returns>A new class binding info.</returns>
+    internal static ClassBindingInfo CreateClassBindingInfo(ClassBindingOptions options) =>
         new(
-            propertyName,
-            propertyTypeFullName,
-            hasPublicGetter,
-            isIndexer,
-            isDependencyProperty,
-            hasChangeEvent);
+            options.FullyQualifiedName,
+            options.MetadataName,
+            options.ImplementsIReactiveObject,
+            options.ImplementsINPC,
+            options.ImplementsINPChanging,
+            options.InheritsWpfDependencyObject,
+            options.InheritsWinUIDependencyObject,
+            options.InheritsNSObject,
+            options.InheritsWinFormsComponent,
+            options.InheritsAndroidView,
+            options.Properties ?? new EquatableArray<ObservablePropertyInfo>([]));
+
+    /// <summary>Creates a <c>BindCommand</c> of <c>Save</c> to <c>SaveButton</c>.</summary>
+    /// <returns>A new BindCommand invocation info.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static BindCommandInvocationInfo CreateBindCommandInvocationInfo() => CreateBindCommandInvocationInfo(new());
+
+    /// <summary>Creates a <see cref="BindCommandInvocationInfo"/>.</summary>
+    /// <param name="options">The command binding's values.</param>
+    /// <returns>A new BindCommand invocation info.</returns>
+    internal static BindCommandInvocationInfo CreateBindCommandInvocationInfo(BindCommandInvocationOptions options)
+    {
+        var commandPath = options.CommandPropertyPath ?? new EquatableArray<PropertyPathSegment>(
+            [CreatePropertyPathSegment(new PathSegmentOptions { Name = "Save", Type = options.CommandTypeFullName, DeclaringType = options.ViewModelTypeFullName })]);
+        var controlPath = options.ControlPropertyPath ?? new EquatableArray<PropertyPathSegment>(
+            [CreatePropertyPathSegment(new PathSegmentOptions { Name = "SaveButton", Type = options.ControlTypeFullName, DeclaringType = options.ViewTypeFullName })]);
+
+        return new(
+            options.CallerFilePath,
+            options.CallerLineNumber,
+            options.ViewTypeFullName,
+            options.ViewModelTypeFullName,
+            commandPath,
+            controlPath,
+            options.CommandTypeFullName,
+            options.ControlTypeFullName,
+            options.HasObservableParameter,
+            options.HasExpressionParameter,
+            options.ParameterTypeFullName,
+            options.ParameterIsReferenceType,
+            options.ParameterPropertyPath,
+            options.ResolvedEventName,
+            options.ResolvedEventArgsTypeFullName,
+            "BindCommand",
+            options.CommandExpressionText,
+            options.ControlExpressionText,
+            options.ParameterExpressionText,
+            options.HasCommandProperty,
+            options.HasCommandParameterProperty,
+            options.HasEnabledProperty,
+            default);
+    }
+
+    /// <summary>Creates the language facts of a compilation that differs from the defaults only in its three main flags.</summary>
+    /// <param name="supportsCallerArgExpr">Whether dispatch matches on <c>CallerArgumentExpression</c> text.</param>
+    /// <param name="supportsNullable">Whether generated code carries nullable annotations.</param>
+    /// <param name="emitGeneratedCodeMarkers">Whether generated code carries generated-code markers.</param>
+    /// <returns>The language features.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static LanguageFeatures CreateLanguageFeatures(bool supportsCallerArgExpr, bool supportsNullable, bool emitGeneratedCodeMarkers) =>
+        CreateLanguageFeatures(new LanguageFeaturesOptions { SupportsCallerArgExpr = supportsCallerArgExpr, SupportsNullable = supportsNullable, EmitGeneratedCodeMarkers = emitGeneratedCodeMarkers });
+
+    /// <summary>Creates a <see cref="LanguageFeatures"/>.</summary>
+    /// <param name="options">The compilation's language facts.</param>
+    /// <returns>The language features.</returns>
+    internal static LanguageFeatures CreateLanguageFeatures(LanguageFeaturesOptions options) =>
+        new(
+            options.SupportsCallerArgExpr,
+            options.SupportsNullable,
+            options.EmitGeneratedCodeMarkers,
+            options.GeneratedNamespace,
+            options.EmitGeneratedNamespaceImport,
+            options.StubHasExpressionParameters,
+            options.UsesReactiveRuntime,
+            options.RuntimeNamespaceMembers,
+            options.PrimitivesNamespaceMembers,
+            options.SupportsInterceptors,
+            options.SupportsModuleInitializer,
+            options.DeclaresModuleInitializerAttribute,
+            options.SupportsOverloadResolutionPriority,
+            options.GeneratedClassName);
+
+    /// <summary>Creates the facts of a public <c>Name</c> string property.</summary>
+    /// <returns>A new observable property info.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static ObservablePropertyInfo CreateObservablePropertyInfo() => CreateObservablePropertyInfo(new());
+
+    /// <summary>Creates an <see cref="ObservablePropertyInfo"/>.</summary>
+    /// <param name="options">The property's values.</param>
+    /// <returns>A new observable property info.</returns>
+    internal static ObservablePropertyInfo CreateObservablePropertyInfo(ObservablePropertyOptions options) =>
+        new(
+            options.PropertyName,
+            options.PropertyTypeFullName,
+            options.HasPublicGetter,
+            options.IsIndexer,
+            options.IsDependencyProperty,
+            options.HasChangeEvent,
+            true,
+            default,
+            false);
 }

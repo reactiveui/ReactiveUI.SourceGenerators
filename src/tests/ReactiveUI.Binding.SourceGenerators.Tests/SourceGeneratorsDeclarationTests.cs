@@ -413,11 +413,17 @@ public class SourceGeneratorsDeclarationTests
     private static string RuntimeViewTypes(string runtime) =>
         $"namespace {runtime} {{ public interface IViewFor {{ }} public interface IViewFor<T> : IViewFor {{ }} }}";
 
+    /// <summary>Runs the declarations pipeline over a model that references no ReactiveUI, and returns the declarations it wrote.</summary>
+    /// <param name="source">The model, which may use ReactiveUI.SourceGenerators' attributes unqualified.</param>
+    /// <returns>The declarations, or <see cref="None"/> when the pipeline wrote none.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string Declarations(string source) => Declarations(source, string.Empty);
+
     /// <summary>Runs the declarations pipeline over a model, and returns the declarations it wrote.</summary>
     /// <param name="source">The model, which may use ReactiveUI.SourceGenerators' attributes unqualified.</param>
     /// <param name="reactiveUI">Stand-in declarations of the ReactiveUI the consumer references.</param>
     /// <returns>The declarations, or <see cref="None"/> when the pipeline wrote none.</returns>
-    private static string Declarations(string source, string reactiveUI = "")
+    private static string Declarations(string source, string reactiveUI)
     {
         var parseOptions = new CSharpParseOptions(LanguageVersion.CSharp13);
         var compilation = CSharpCompilation.Create(

@@ -102,7 +102,7 @@ internal static class ObservationEmissionExtensions
         {
             var valueType = segment.PropertyTypeFullName;
             ChainRegistrationEmitter.AppendStageOpen(sb, stage, segment, valueType);
-            ChainRegistrationEmitter.AppendChoiceOpen(sb, stage.ParentParameter, segment, plugin.Affinity, isBeforeChange);
+            ChainRegistrationEmitter.AppendChoiceOpen(sb, stage.ParentParameter, segment, plugin.Affinity, isBeforeChange, opening: ChainRegistrationEmitter.TernaryOpening);
             plugin.EmitShallowObservation(sb, stage.ParentParameter, segment, segment.DeclaringTypeFullName, isBeforeChange, false);
             _ = ChainRegistrationEmitter.AppendChoiceClose(sb).EndLine();
             ChainRegistrationEmitter.AppendStageClose(sb, valueType, nullParentBehavior);

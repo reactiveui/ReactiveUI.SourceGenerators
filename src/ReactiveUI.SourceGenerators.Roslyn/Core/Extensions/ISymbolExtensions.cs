@@ -39,7 +39,8 @@ internal static class ISymbolExtensions
         {
             foreach (var attribute in symbol.GetAttributes())
             {
-                if (attribute.AttributeClass?.HasFullyQualifiedMetadataName(name) == true)
+                // C# gives an attribute that does not resolve an error type, never a null class.
+                if (attribute.AttributeClass!.HasFullyQualifiedMetadataName(name))
                 {
                     return true;
                 }
@@ -87,7 +88,8 @@ internal static class ISymbolExtensions
         {
             foreach (var attribute in symbol.GetAttributes())
             {
-                if (attribute.AttributeClass?.HasFullyQualifiedMetadataName(name) != true)
+                // C# gives an attribute that does not resolve an error type, never a null class.
+                if (!attribute.AttributeClass!.HasFullyQualifiedMetadataName(name))
                 {
                     continue;
                 }

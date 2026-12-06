@@ -86,6 +86,7 @@
         <Project Path="tests/ReactiveUI.Binding.Wpf.Tests.Reactive/ReactiveUI.Binding.Wpf.Tests.Reactive.csproj" />
         <Project Path="tests/ReactiveUI.Binding.WinForms.Tests/ReactiveUI.Binding.WinForms.Tests.csproj" />
         <Project Path="tests/ReactiveUI.Binding.WinForms.Tests.Reactive/ReactiveUI.Binding.WinForms.Tests.Reactive.csproj" />
+        <Project Path="tests/ReactiveUI.Binding.Apple.Tests/ReactiveUI.Binding.Apple.Tests.csproj" />
         <Project Path="tests/ReactiveUI.Binding.Maui.Tests/ReactiveUI.Binding.Maui.Tests.csproj" />
         <Project Path="tests/ReactiveUI.Binding.Maui.Tests.Reactive/ReactiveUI.Binding.Maui.Tests.Reactive.csproj" />
         <Project Path="tests/ReactiveUI.Binding.Avalonia.Tests/ReactiveUI.Binding.Avalonia.Tests.csproj" />

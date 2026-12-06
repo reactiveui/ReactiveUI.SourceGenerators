@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using ReactiveUI.Binding.SourceGenerators.Models;
 
@@ -15,6 +16,13 @@ internal static class AppKitObservation
 
     /// <summary>The native NSControl property observation score.</summary>
     private const int ControlAffinity = 20;
+
+    /// <summary>The NSControl values its native text notification covers.</summary>
+    private static readonly HashSet<string> ReportedValues =
+    [
+        with(StringComparer.Ordinal),
+        "AlphaValue", "DoubleValue", "FloatValue", "IntValue", "NintValue", "ObjectValue", "StringValue", "AttributedStringValue",
+    ];
 
     /// <summary>Gets the plugin the registry selects this mechanism through.</summary>
     internal static NativeObservationPlugin Plugin { get; } =
@@ -38,6 +46,6 @@ internal static class AppKitObservation
     /// <summary>Identifies the NSControl values covered by its native text notification.</summary>
     /// <param name="name">The property name.</param>
     /// <returns>True for a supported native value.</returns>
-    internal static bool Reports(string name) => name is
-        "AlphaValue" or "DoubleValue" or "FloatValue" or "IntValue" or "NintValue" or "ObjectValue" or "StringValue" or "AttributedStringValue";
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool Reports(string name) => ReportedValues.Contains(name);
 }

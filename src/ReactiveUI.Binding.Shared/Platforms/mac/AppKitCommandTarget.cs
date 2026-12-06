@@ -52,14 +52,7 @@ public sealed class AppKitCommandTarget : NSObject
     /// <summary>Runs the command with the current parameter when it can execute.</summary>
     /// <param name="sender">The control or menu item that fired the action.</param>
     [Export(ActionSelectorName)]
-    public void Execute(NSObject sender)
-    {
-        var parameter = _parameter();
-        if (_command.CanExecute(parameter))
-        {
-            _command.Execute(parameter);
-        }
-    }
+    public void Execute(NSObject sender) => CommandInvoker.ExecuteWhenAllowed(_command, _parameter());
 
     /// <summary>Reports whether a menu item bound to this target is enabled.</summary>
     /// <param name="item">The menu item being validated.</param>
