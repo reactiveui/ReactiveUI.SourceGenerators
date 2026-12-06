@@ -10,6 +10,9 @@
     <!-- Each macOS SDK asks for the exact Xcode it was built with, and one build selects one Xcode, so the head whose
          SDK differs from the selected Xcode builds with it. These tests use no API newer than either SDK. -->
     <ValidateXcodeVersion>false</ValidateXcodeVersion>
+    <!-- dotnet test starts the app and talks to it over its command line and a pipe. Launching through 'open' hands
+         the app to LaunchServices, which detaches it, so run the executable inside the bundle directly. -->
+    <RunWithOpen>false</RunWithOpen>
   </PropertyGroup>
 
   <!-- The sources compile only for a macOS head, so any OS that builds one (macOS, or Windows as a library) checks them. -->
