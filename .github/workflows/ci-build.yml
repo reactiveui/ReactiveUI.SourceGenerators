@@ -29,6 +29,9 @@ jobs:
       installWorkloads: true
       # ReactiveUI.Binding.Apple.Tests runs the key-value observing and AppKit types, which need a macOS runner.
       includeMacOS: true
+      # The .NET 11 macOS SDK builds apps with Xcode 27.2, which only the xcode-27 image carries.
+      macosRunner: xcode-27
+      xcodeVersion: "27.2"
       sonarProjectKey: ReactiveUI.Binding.SourceGenerators
       sonarOrganization: reactiveui
       sonarExclusions: '**/tests/**,**/benchmarks/**,**/TestResults/**'
