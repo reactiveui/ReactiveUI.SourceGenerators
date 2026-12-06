@@ -2100,6 +2100,7 @@ namespace ReactiveUI.Binding.CommandBinding
         public AppKitCommandTarget(System.Windows.Input.ICommand command, System.Func<object?> parameter) { }
         public bool IsEnabled { get; set; }
         [Foundation.Export("theAction:")]
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
         public void Execute(Foundation.NSObject sender) { }
         [Foundation.Export("validateMenuItem:")]
         [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
