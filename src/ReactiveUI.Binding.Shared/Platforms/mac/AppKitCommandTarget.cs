@@ -52,6 +52,7 @@ public sealed class AppKitCommandTarget : NSObject
     /// <summary>Runs the command with the current parameter when it can execute.</summary>
     /// <param name="sender">The control or menu item that fired the action.</param>
     [Export(ActionSelectorName)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Execute(NSObject sender) => CommandInvoker.ExecuteWhenAllowed(_command, _parameter());
 
     /// <summary>Reports whether a menu item bound to this target is enabled.</summary>

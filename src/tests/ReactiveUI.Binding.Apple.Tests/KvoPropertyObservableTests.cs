@@ -7,7 +7,7 @@ using Foundation;
 namespace ReactiveUI.Binding.Apple.Tests;
 
 /// <summary>Tests for <see cref="KvoPropertyObservable{T}"/> against a real Objective-C object.</summary>
-public class KvoPropertyObservableTests
+public partial class KvoPropertyObservableTests
 {
     /// <summary>The value a test starts with.</summary>
     private const string Initial = "initial";

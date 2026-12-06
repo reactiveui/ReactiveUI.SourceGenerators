@@ -9,7 +9,7 @@ using Foundation;
 namespace ReactiveUI.Binding.Apple.Tests;
 
 /// <summary>Tests for <see cref="AppKitCommandTarget"/>.</summary>
-public class AppKitCommandTargetTests
+public partial class AppKitCommandTargetTests
 {
     /// <summary>The parameter the target hands the command.</summary>
     private const string Parameter = "parameter";

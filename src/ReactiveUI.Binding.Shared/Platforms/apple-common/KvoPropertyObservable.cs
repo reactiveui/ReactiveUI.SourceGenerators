@@ -28,7 +28,7 @@ namespace ReactiveUI.Binding.Observables;
 public sealed class KvoPropertyObservable<T> : IObservable<T>
 {
     /// <summary>The key path of the observed property.</summary>
-    private readonly string _keyPath;
+    private readonly NSString _keyPath;
 
     /// <summary>The observation every subscription goes through.</summary>
     private readonly CallbackPropertyObservable<NSObject, T> _observable;
@@ -45,10 +45,9 @@ public sealed class KvoPropertyObservable<T> : IObservable<T>
         ArgumentExceptionHelper.ThrowIfNull(source);
         ArgumentExceptionHelper.ThrowIfNull(keyPath);
 
-        _keyPath = keyPath;
-        var key = (NSString)keyPath;
+        _keyPath = (NSString)keyPath;
         var options = beforeChange ? NSKeyValueObservingOptions.Old : NSKeyValueObservingOptions.New;
-        _observable = new(source, (target, callback) => new KvoRegistration(target, key, options, callback), getter, distinct);
+        _observable = new(source, (target, callback) => new KvoRegistration(target, _keyPath, options, callback), getter, distinct);
     }
 
     /// <inheritdoc/>
