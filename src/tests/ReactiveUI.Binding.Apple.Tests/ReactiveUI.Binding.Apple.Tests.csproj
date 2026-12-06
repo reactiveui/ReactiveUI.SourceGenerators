@@ -7,6 +7,9 @@
     <IsPackable>false</IsPackable>
     <SupportedOSPlatformVersion Condition="$(TargetFramework.Contains('-macos'))">12.0</SupportedOSPlatformVersion>
     <ApplicationId>org.reactiveui.binding.apple.tests</ApplicationId>
+    <!-- Each macOS SDK asks for the exact Xcode it was built with, and a CI runner carries whichever Xcode it ships.
+         These tests use no API newer than the runner's Xcode, so the app builds with the Xcode that is there. -->
+    <ValidateXcodeVersion>false</ValidateXcodeVersion>
   </PropertyGroup>
 
   <ItemGroup Condition="!$([MSBuild]::IsOsPlatform('OSX'))">
