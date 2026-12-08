@@ -55,6 +55,33 @@ public partial class KvoPropertyObservableTests
         await Assert.That(values.Count).IsEqualTo(expected);
     }
 
+    /// <summary>
+    /// Plain delivery to a subscription that stays open through every set delivers each value set, repeats and empty
+    /// strings included.
+    /// </summary>
+    /// <param name="beforeChange">Whether the observation asks for the value before a change.</param>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task Subscribe_OpenThroughEverySet_DeliversEverySet(bool beforeChange)
+    {
+        string[] sets = ["a", "a", string.Empty, "ab", "ab", "ab", "b", "a", "b", "b", "a", string.Empty, "ab"];
+        using var model = new KvoModel { Text = sets[0] };
+        var values = new List<string>();
+
+        using (Observe(model, distinct: false, beforeChange).Subscribe(new ListObserver(values)))
+        {
+            for (var i = 1; i < sets.Length; i++)
+            {
+                model.Text = sets[i];
+            }
+        }
+
+        await Assert.That(values.Count).IsEqualTo(sets.Length);
+        await Assert.That(Joined(values)).IsEqualTo(string.Join('|', sets));
+    }
+
     /// <summary>Disposing removes the observer once, however many times it is disposed.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]

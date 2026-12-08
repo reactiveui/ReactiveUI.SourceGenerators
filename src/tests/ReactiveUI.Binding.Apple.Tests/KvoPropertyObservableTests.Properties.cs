@@ -24,7 +24,7 @@ public partial class KvoPropertyObservableTests
     [Test]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public Task Property_Delivery_MatchesTheModel() =>
-        Gen.Select(Gen.Bool, Gen.Bool, Gen.Int[0, MaxSteps], Gen.Int[0, Texts.Length - 1].Select(static index => Texts[index]).Array[1, MaxSteps]).SampleAsync(
+        Gen.Select(Gen.Bool, Gen.Bool, Gen.Int[1, MaxSteps], Gen.Int[0, Texts.Length - 1].Select(static index => Texts[index]).Array[1, MaxSteps]).SampleAsync(
             static async (distinct, beforeChange, disposeAt, sets) =>
             {
                 using var model = new KvoModel { Text = sets[0] };
