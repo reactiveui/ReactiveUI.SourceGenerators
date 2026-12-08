@@ -332,7 +332,7 @@ public static class BindCommandExamples
         await uploaded;
 
         Console.WriteLine(browser.Objects.Count);
-        Console.WriteLine(browser.Objects[SpringCampaignPosition].Key);
+        Console.WriteLine(browser.Objects[SpringCampaignPosition].Name);
 
         // Output:
         // False

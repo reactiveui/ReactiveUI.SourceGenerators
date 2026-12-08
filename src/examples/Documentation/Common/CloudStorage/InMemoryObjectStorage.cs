@@ -106,7 +106,7 @@ public sealed class InMemoryObjectStorage : IObjectStorage
         List<StorageObject> matches = [];
         foreach (StorageObject stored in ObjectsOf(bucket))
         {
-            if (stored.Key.StartsWith(prefix, StringComparison.Ordinal))
+            if (stored.Name.StartsWith(prefix, StringComparison.Ordinal))
             {
                 matches.Add(stored.Clone());
             }
@@ -128,7 +128,7 @@ public sealed class InMemoryObjectStorage : IObjectStorage
     {
         await EnterAsync().ConfigureAwait(false);
 
-        if (ObjectsOf(bucket).RemoveAll(existing => existing.Key == key) == 0)
+        if (ObjectsOf(bucket).RemoveAll(existing => existing.Name == key) == 0)
         {
             throw new StorageException(StorageFailure.NoSuchKey, $"The key '{key}' does not exist in bucket '{bucket}'.");
         }
@@ -162,11 +162,11 @@ public sealed class InMemoryObjectStorage : IObjectStorage
             yield return new(sent, sizeBytes);
         }
 
-        StorageObject uploaded = new() { Key = key, Size = sizeBytes, LastModified = new(2026, 3, 3, 9, 0, 0, TimeSpan.Zero), ContentType = contentType, ETag = NextETag() };
+        StorageObject uploaded = new() { Name = key, Size = sizeBytes, LastModified = new(2026, 3, 3, 9, 0, 0, TimeSpan.Zero), ContentType = contentType, ETag = NextETag() };
 
-        _ = stored.RemoveAll(existing => existing.Key == key);
+        _ = stored.RemoveAll(existing => existing.Name == key);
         stored.Add(uploaded);
-        stored.Sort(static (left, right) => string.CompareOrdinal(left.Key, right.Key));
+        stored.Sort(static (left, right) => string.CompareOrdinal(left.Name, right.Name));
     }
 
     /// <summary>Waits for <see cref="Latency"/>, then refuses the request when the link is down or the service is throttling.</summary>
@@ -238,10 +238,10 @@ public sealed class InMemoryObjectStorage : IObjectStorage
 
     /// <summary>Adds an object without waiting.</summary>
     /// <param name="bucket">The name of the bucket.</param>
-    /// <param name="key">The key of the object.</param>
+    /// <param name="name">The full name of the object inside the bucket.</param>
     /// <param name="size">The size of the object in bytes.</param>
     /// <param name="contentType">The media type of the object.</param>
     /// <param name="lastModified">When the object was written.</param>
-    private void Seed(string bucket, string key, long size, string contentType, DateTimeOffset lastModified) =>
-        _objects[bucket].Add(new() { Key = key, Size = size, LastModified = lastModified, ContentType = contentType, ETag = NextETag() });
+    private void Seed(string bucket, string name, long size, string contentType, DateTimeOffset lastModified) =>
+        _objects[bucket].Add(new() { Name = name, Size = size, LastModified = lastModified, ContentType = contentType, ETag = NextETag() });
 }

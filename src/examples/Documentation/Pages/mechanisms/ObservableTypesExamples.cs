@@ -125,17 +125,17 @@ public static class ObservableTypesExamples
     }
 
     /// <summary>Observes a property whose owner raises no notification: its value once, and then nothing, without completing.</summary>
-    public static void ObserveStorageObjectKey()
+    public static void ObserveStorageObjectName()
     {
-        StorageObject file = new() { Key = "photos/2026/launch.png" };
-        UnchangingPropertyObservable<string> key = new(file.Key);
+        StorageObject file = new() { Name = "photos/2026/launch.png" };
+        UnchangingPropertyObservable<string> name = new(file.Name);
 
-        using (key.Subscribe(
+        using (name.Subscribe(
             Console.WriteLine,
             static error => Console.WriteLine($"Failed: {error.Message}"),
             static () => Console.WriteLine("Completed")))
         {
-            file.Key = "photos/2026/renamed.png";
+            file.Name = "photos/2026/renamed.png";
         }
 
         // Output:
@@ -242,13 +242,13 @@ public static class ObservableTypesExamples
     }
 
     /// <summary>Observes a property whose owner raises no notification, through an observer object.</summary>
-    public static void ObserveStorageObjectKeyThroughAnObserver()
+    public static void ObserveStorageObjectNameThroughAnObserver()
     {
-        StorageObject file = new() { Key = "photos/2026/launch.png" };
-        UnchangingPropertyObservable<string> key = new(file.Key);
+        StorageObject file = new() { Name = "photos/2026/launch.png" };
+        UnchangingPropertyObservable<string> name = new(file.Name);
         IObserver<string> observer = Witness.Create<string>(Console.WriteLine);
 
-        using IDisposable subscription = key.Subscribe(observer);
+        using IDisposable subscription = name.Subscribe(observer);
 
         // Output:
         // photos/2026/launch.png

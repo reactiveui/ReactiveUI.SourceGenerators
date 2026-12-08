@@ -9,11 +9,11 @@ namespace ReactiveUI.Binding.Documentation.CloudStorage;
 /// implement <c>INotifyPropertyChanged</c> and raises no event when a property changes, so nothing tells an observer
 /// that a property changed.
 /// </summary>
-[System.Diagnostics.DebuggerDisplay("StorageObject: {Key} ({Size} bytes)")]
+[System.Diagnostics.DebuggerDisplay("StorageObject: {Name} ({Size} bytes)")]
 public sealed class StorageObject
 {
     /// <summary>Gets or sets the full name of the object inside its bucket, such as <c>photos/2026/launch.png</c>.</summary>
-    public string Key { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
 
     /// <summary>Gets or sets the size of the object in bytes.</summary>
     public long Size { get; set; }
@@ -29,5 +29,5 @@ public sealed class StorageObject
 
     /// <summary>Creates an independent copy, as the service returns a new object for each response.</summary>
     /// <returns>A copy with the same values.</returns>
-    public StorageObject Clone() => new() { Key = Key, Size = Size, LastModified = LastModified, ContentType = ContentType, ETag = ETag };
+    public StorageObject Clone() => new() { Name = Name, Size = Size, LastModified = LastModified, ContentType = ContentType, ETag = ETag };
 }

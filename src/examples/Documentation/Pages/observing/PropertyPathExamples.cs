@@ -64,8 +64,8 @@ public static class PropertyPathExamples
     /// <summary>The index of the team offsite photo in the objects of the media bucket.</summary>
     private const int TeamOffsiteIndex = 3;
 
-    /// <summary>The key the launch banner has after it is renamed.</summary>
-    private const string RenamedLaunchBannerKey = "photos/2026/launch-banner-v2.png";
+    /// <summary>The name the launch banner has after it is renamed.</summary>
+    private const string RenamedLaunchBannerName = "photos/2026/launch-banner-v2.png";
 
     /// <summary>Observes the login of the assignee of the selected issue: a path of three properties.</summary>
     /// <returns>A task that completes when the example has run.</returns>
@@ -275,9 +275,9 @@ public static class PropertyPathExamples
     }
 
     /// <summary>
-    /// Observes the selected storage object and reads its key on each delivery. <see cref="StorageObject"/> raises
+    /// Observes the selected storage object and reads its name on each delivery. <see cref="StorageObject"/> raises
     /// no notification, so the observation follows the selection only: a change to the object itself is not
-    /// reported. A path such as <c>x.SelectedObject!.Key</c> would stop following at the object, which the analyzer
+    /// reported. A path such as <c>x.SelectedObject!.Name</c> would stop following at the object, which the analyzer
     /// reports as RXUIBIND010, so the path ends at the selection.
     /// </summary>
     /// <returns>A task that completes when the example has run.</returns>
@@ -287,7 +287,7 @@ public static class PropertyPathExamples
         StorageObject launchBanner = browser.Objects[LaunchBannerIndex];
         StorageObject teamOffsite = browser.Objects[TeamOffsiteIndex];
 
-        List<string> keys = [];
+        List<string> names = [];
 
         browser.SelectedObject = launchBanner;
 
@@ -295,20 +295,20 @@ public static class PropertyPathExamples
         {
             if (selected is not null)
             {
-                keys.Add(selected.Key);
+                names.Add(selected.Name);
             }
         }))
         {
             // A plain setter raises nothing, so the subscriber is not told.
-            launchBanner.Key = RenamedLaunchBannerKey;
+            launchBanner.Name = RenamedLaunchBannerName;
 
             browser.SelectedObject = teamOffsite;
 
-            // Selecting the object again reads the key it has now.
+            // Selecting the object again reads the name it has now.
             browser.SelectedObject = launchBanner;
         }
 
-        Console.WriteLine(string.Join(", ", keys));
+        Console.WriteLine(string.Join(", ", names));
 
         // Output:
         // photos/2026/launch-banner.png, photos/2026/team-offsite.jpg, photos/2026/launch-banner-v2.png
