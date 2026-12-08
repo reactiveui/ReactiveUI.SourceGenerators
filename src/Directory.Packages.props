@@ -18,13 +18,13 @@
   </Choose>
 
   <PropertyGroup>
-    <RoslynCommonAnalyzersVersion>5.2.0</RoslynCommonAnalyzersVersion>
-    <ReactiveUIPrimitivesVersion>10.4.0</ReactiveUIPrimitivesVersion>
+    <RoslynCommonAnalyzersVersion>5.5.4</RoslynCommonAnalyzersVersion>
+    <ReactiveUIPrimitivesVersion>10.4.1</ReactiveUIPrimitivesVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- Testing Framework. The tests run on Microsoft Testing Platform, so do not add Microsoft.NET.Test.Sdk. -->
-    <PackageVersion Include="TUnit" Version="1.90.3"/>
+    <PackageVersion Include="TUnit" Version="1.90.6"/>
 
     <!-- Property-based tests. -->
     <PackageVersion Include="CsCheck" Version="5.0.2"/>
