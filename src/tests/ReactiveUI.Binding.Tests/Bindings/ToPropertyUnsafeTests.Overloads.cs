@@ -18,8 +18,8 @@ public sealed partial class ToPropertyUnsafeTests
     /// <summary>The value the converting selector test delivers.</summary>
     private const int Delivered = 3;
 
-    /// <summary>No scheduler: notifications are raised on the producing thread.</summary>
-    private static readonly ISequencer? NoScheduler;
+    /// <summary>Gets a null scheduler: notifications are raised on the producing thread.</summary>
+    private static ISequencer? NoScheduler => null;
 
     /// <summary>Every selector overload delivers the source's value.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>

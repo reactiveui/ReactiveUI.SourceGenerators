@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using ReactiveUI.Binding.Fallback;
 using ReactiveUI.Binding.Tests.TestModels;
@@ -236,7 +237,7 @@ public class GeneratedConversionTests
         /// <inheritdoc/>
         public bool TryConvert(int from, object? conversionHint, [MaybeNullWhen(true)] out string? result)
         {
-            result = from >= 0 ? FormattableString.Invariant($"typed:{from}") : null;
+            result = from >= 0 ? string.Create(CultureInfo.InvariantCulture, $"typed:{from}") : null;
             return result is not null;
         }
 
