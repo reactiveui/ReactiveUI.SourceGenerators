@@ -43,4 +43,7 @@ internal sealed record BindToInvocationInfo(
 
     /// <summary>Gets the native mutation of an existing target collection.</summary>
     public SetMethodInfo? SetMethod { get; init; }
+
+    /// <summary>Gets a value indicating whether the source observable can emit a null reference.</summary>
+    public bool HasNullableSourceValue { get; init; }
 }

@@ -93,6 +93,7 @@ internal static class BindToExtractor
             Host = scope.Call,
             Conversion = ConversionPluginRegistry.Select(sourceValueType, targetValueType, semanticModel.Compilation),
             SetMethod = SetMethodPluginRegistry.Select(sourceValueType, targetValueType),
+            HasNullableSourceValue = sourceValueType.IsReferenceType && sourceValueType.NullableAnnotation == NullableAnnotation.Annotated,
         };
     }
 
