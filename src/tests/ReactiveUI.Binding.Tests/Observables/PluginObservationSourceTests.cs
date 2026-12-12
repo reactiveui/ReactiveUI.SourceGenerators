@@ -178,7 +178,7 @@ public class PluginObservationSourceTests
             ObservationAffinityChecker.Refresh();
 
             var fixture = new ObservedFixture { Name = InitialName };
-            var observer = new TestModels.RecordingObserver<string>();
+            var observer = new TestModels.RecordingObserver<string>(onNext: null);
 
             using var subscription = ChooseDeferred(
                 distinct,

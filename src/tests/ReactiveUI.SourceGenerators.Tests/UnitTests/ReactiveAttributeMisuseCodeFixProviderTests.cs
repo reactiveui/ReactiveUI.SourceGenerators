@@ -54,6 +54,44 @@ public sealed class ReactiveAttributeMisuseCodeFixProviderTests
         await Assert.That(fixedSource.Contains("public partial required string? PartialRequiredPropertyTest", StringComparison.Ordinal)).IsFalse();
     }
 
+    /// <summary>Verifies the fix makes a non-partial containing type partial, after its accessibility.</summary>
+    /// <returns>A task that represents the asynchronous test operation.</returns>
+    [Test]
+    public async Task WhenContainingTypeNotPartialThenTypeBecomesPartial()
+    {
+        const string source = """
+            namespace TestNs;
+
+            public sealed class TestVM
+            {
+                [Reactive]
+                public partial bool IsVisible { get; set; }
+            }
+            """;
+
+        var fixedSource = await ApplyFix(source);
+
+        await Assert.That(fixedSource.Contains("public partial sealed class TestVM", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(fixedSource.Contains("public partial bool IsVisible", StringComparison.Ordinal)).IsTrue();
+    }
+
+    /// <summary>Verifies the fix makes a property outside any type partial and leaves the rest alone.</summary>
+    /// <returns>A task that represents the asynchronous test operation.</returns>
+    [Test]
+    public async Task WhenPropertyOutsideATypeThenOnlyThePropertyBecomesPartial()
+    {
+        const string source = """
+            namespace TestNs;
+
+            [Reactive]
+            public bool IsVisible { get; set; }
+            """;
+
+        var fixedSource = await ApplyFix(source);
+
+        await Assert.That(fixedSource.Contains("public partial bool IsVisible", StringComparison.Ordinal)).IsTrue();
+    }
+
     /// <summary>Verifies no code fix is registered when the diagnostic location is outside a property declaration.</summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>
     [Test]

@@ -37,7 +37,7 @@ public class AnalyzerBenchmarks
     private readonly ControlHostAnalyzer _controlHostAnalyzer = new();
 
     /// <summary>Reports the diagnostics the suppressors silence.</summary>
-    private readonly SuppressibleDiagnosticSource _source = new();
+    private readonly DiagnosticAnalyzer _source = SuppressibleDiagnosticSource.Instance;
 
     /// <summary>The mock consumer compilation, built once per parameter set.</summary>
     private Compilation _compilation = null!;

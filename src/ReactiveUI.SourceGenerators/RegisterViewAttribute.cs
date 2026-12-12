@@ -7,7 +7,11 @@ using System.Diagnostics;
 
 namespace ReactiveUI.SourceGenerators;
 
-/// <summary>Registers a view with <c>GeneratedViewRegistrations.RegisterGeneratedViews</c> without runtime assembly scanning.</summary>
+/// <summary>Registers a view with the view locator without runtime assembly scanning.</summary>
+/// <remarks>
+/// From C# 9, when the view locator accepts generated lookups, each assembly registers its views as it loads. Otherwise
+/// call the assembly's own <c>RegisterGeneratedViewsFrom{Assembly}</c> extension method on the ReactiveUI builder.
+/// </remarks>
 [Conditional(KeepAttributes.Symbol)]
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]
 [DebuggerDisplay("RegisterViewAttribute: Contract = {Contract}, IsSingleton = {IsSingleton}")]

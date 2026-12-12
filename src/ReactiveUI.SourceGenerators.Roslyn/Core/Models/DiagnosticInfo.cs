@@ -24,11 +24,11 @@ internal sealed record DiagnosticInfo(
     /// <param name="symbol">The source <see cref="ISymbol"/> to attach the diagnostics to.</param>
     /// <param name="args">The optional arguments for the formatted message to include.</param>
     /// <returns>A new <see cref="DiagnosticInfo"/> instance with the specified parameters.</returns>
-    internal static DiagnosticInfo Create(DiagnosticDescriptor descriptor, ISymbol symbol, params object[] args)
+    internal static DiagnosticInfo Create(DiagnosticDescriptor descriptor, ISymbol symbol, params string[] args)
     {
         var location = symbol.Locations[0];
 
-        return new(descriptor, location.SourceTree, location.SourceSpan, CreateArguments(args));
+        return new(descriptor, location.SourceTree, location.SourceSpan, new(args));
     }
 
     /// <summary>Creates a new <see cref="DiagnosticInfo"/> instance with the specified parameters.</summary>
@@ -36,11 +36,11 @@ internal sealed record DiagnosticInfo(
     /// <param name="node">The source <see cref="SyntaxNode"/> to attach the diagnostics to.</param>
     /// <param name="args">The optional arguments for the formatted message to include.</param>
     /// <returns>A new <see cref="DiagnosticInfo"/> instance with the specified parameters.</returns>
-    internal static DiagnosticInfo Create(DiagnosticDescriptor descriptor, SyntaxNode node, params object[] args)
+    internal static DiagnosticInfo Create(DiagnosticDescriptor descriptor, SyntaxNode node, params string[] args)
     {
         var location = node.GetLocation();
 
-        return new(descriptor, location.SourceTree, location.SourceSpan, CreateArguments(args));
+        return new(descriptor, location.SourceTree, location.SourceSpan, new(args));
     }
 
     /// <summary>Creates a new <see cref="Diagnostic"/> instance with the state from this model.</summary>
@@ -49,18 +49,4 @@ internal sealed record DiagnosticInfo(
         SyntaxTree is not null
             ? Diagnostic.Create(Descriptor, Location.Create(SyntaxTree, TextSpan), Arguments.ToArray())
             : Diagnostic.Create(Descriptor, null, Arguments.ToArray());
-
-    /// <summary>Converts diagnostic arguments into an equatable array.</summary>
-    /// <param name="args">The diagnostic arguments.</param>
-    /// <returns>The string representation of every argument.</returns>
-    private static EquatableArray<string> CreateArguments(object[] args)
-    {
-        using var arguments = ArrayBuilder<string>.Rent();
-        foreach (var argument in args)
-        {
-            arguments.Add(argument.ToString() ?? string.Empty);
-        }
-
-        return arguments.ToEquatableArray();
-    }
 }

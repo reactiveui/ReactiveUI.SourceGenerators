@@ -85,7 +85,7 @@ public partial class InitialBindingSignalTests
 
             return Disposable.Create(disposals, static counter => counter.Value++);
         });
-        var observer = new RecordingObserver<bool>();
+        var observer = new RecordingObserver<bool>(onNext: null);
         using var subscription = new InitialBindingSignal(source).Subscribe(observer);
 
         await Assert.That(observer.Values).Count().IsEqualTo(1);
@@ -113,7 +113,7 @@ public partial class InitialBindingSignalTests
     public async Task Dispose_LateNotifications_AreIgnored()
     {
         var source = new ManualObservable<bool>();
-        var observer = new RecordingObserver<bool>();
+        var observer = new RecordingObserver<bool>(onNext: null);
         var subscription = new InitialBindingSignal(source).Subscribe(observer);
         subscription.Dispose();
         subscription.Dispose();

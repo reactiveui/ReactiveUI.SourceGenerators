@@ -4,6 +4,7 @@
 
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -15,10 +16,31 @@ using ReactiveUI.SourceGenerators.Models;
 
 namespace ReactiveUI.SourceGenerators;
 
-/// <summary>Generates a compile-time <c>RegisterGeneratedViews</c> extension method for all views marked with <c>[RegisterView]</c>.</summary>
+/// <summary>Registers the views marked with <c>[RegisterView]</c> in one assembly without runtime reflection.</summary>
+/// <remarks>
+/// Every assembly that uses the attribute gets its own registration, so an application can reference any number of
+/// them. From C# 9, on a framework that has <c>ModuleInitializerAttribute</c>, a module initializer hands the views to
+/// ReactiveUI.Binding's <c>DefaultViewLocator</c> and nothing has to be called. Otherwise the assembly gets a builder
+/// extension method whose name carries the assembly's name, such as <c>RegisterGeneratedViewsFromMyApp</c>.
+/// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class RegisterViewGenerator : IIncrementalGenerator
 {
+    /// <summary>The namespace that holds each assembly's module initializer, followed by the assembly's own segments.</summary>
+    internal const string ModuleInitializerNamespacePrefix = "ReactiveUI.SourceGenerators.Generated";
+
+    /// <summary>The start of the builder extension method's name, followed by the assembly identifier.</summary>
+    internal const string BuilderMethodPrefix = "RegisterGeneratedViewsFrom";
+
+    /// <summary>The start of the builder extension class's name, followed by the assembly identifier.</summary>
+    internal const string BuilderClassPrefix = "GeneratedViewRegistrations_";
+
+    /// <summary>The name used for an assembly that has none.</summary>
+    private const string AnonymousAssemblyName = "Anonymous";
+
+    /// <summary>The metadata name of the attribute that marks a module initializer.</summary>
+    private const string ModuleInitializerAttributeMetadataName = "System.Runtime.CompilerServices.ModuleInitializerAttribute";
+
     /// <summary>The fully qualified generator name written to generated-code attributes.</summary>
     private static readonly string GeneratorName = typeof(RegisterViewGenerator).FullName!;
 
@@ -53,19 +75,120 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
             .Select(static (pair, _) => MergeAndSort(pair.Left, pair.Right))
             .WithTrackingName(TrackingNames.RegisteredViews);
 
+        // The compilation changes on every edit, and reading the target means several type lookups. Most projects mark
+        // no view, so the target is read only when there is something to register.
+        var target = allViews.Combine(context.CompilationProvider).Select(static (input, token) =>
+        {
+            token.ThrowIfCancellationRequested();
+            return input.Left.IsEmpty ? (RegisterViewTarget?)null : GetTarget(input.Right);
+        });
+
         context.RegisterSourceOutput(
-            allViews.Combine(context.ReactiveUiIntegration()),
+            allViews.Combine(target),
             static (spc, input) =>
             {
-                if (input.Left.IsEmpty)
+                if (input.Right is not { } registration)
                 {
                     return;
                 }
 
                 spc.AddSource(
                     "GeneratedViewRegistrations.g.cs",
-                    GenerateSource(input.Left, input.Right));
+                    registration.RegistersOnModuleLoad
+                        ? GenerateModuleInitializerSource(input.Left, registration)
+                        : GenerateBuilderSource(input.Left, registration));
             });
+    }
+
+    /// <summary>Decides how a compilation's views are registered and names the assembly's own generated members.</summary>
+    /// <param name="compilation">The compilation, which is C#: the generator runs only in the C# compiler.</param>
+    /// <returns>The registration target.</returns>
+    internal static RegisterViewTarget GetTarget(Compilation compilation)
+    {
+        var assemblyName = string.IsNullOrWhiteSpace(compilation.AssemblyName) ? AnonymousAssemblyName : compilation.AssemblyName!;
+        return new(
+            compilation.GetReactiveUiIntegration(),
+            CanRegisterOnModuleLoad(compilation),
+            ((CSharpCompilation)compilation).LanguageVersion >= LanguageVersion.CSharp8,
+            ToNamespaceSegments(assemblyName),
+            ToIdentifier(assemblyName));
+    }
+
+    /// <summary>Determines whether a module initializer can hand the views to the view locator.</summary>
+    /// <param name="compilation">The compilation.</param>
+    /// <returns>
+    /// <see langword="true"/> from C# 9 when <c>ModuleInitializerAttribute</c> is accessible and the view locator takes
+    /// generated dispatch functions.
+    /// </returns>
+    /// <remarks>
+    /// .NET 5 and later declare the attribute. On .NET Framework it exists only when the project declares a polyfill,
+    /// so those projects use the builder extension method instead.
+    /// </remarks>
+    internal static bool CanRegisterOnModuleLoad(Compilation compilation)
+    {
+        if (compilation is not CSharpCompilation { LanguageVersion: >= LanguageVersion.CSharp9 }
+            || compilation.GetTypeByMetadataName(ModuleInitializerAttributeMetadataName) is not { } attribute
+            || !compilation.IsSymbolAccessibleWithin(attribute, compilation.Assembly))
+        {
+            return false;
+        }
+
+        return compilation.GetTypeByMetadataName($"{ViewApiRules.GetViewNamespace(compilation)}.DefaultViewLocator") is { } locator
+            && !locator.GetMembers("SetGeneratedViewDispatch").IsEmpty
+            && !locator.GetMembers("GetRegisteredView").IsEmpty;
+    }
+
+    /// <summary>Renders an assembly name as namespace segments.</summary>
+    /// <param name="assemblyName">The assembly name.</param>
+    /// <returns>Dot-separated identifier segments.</returns>
+    /// <remarks>Dots stay separators, so <c>My.App</c> and <c>My_App</c> get different namespaces.</remarks>
+    internal static string ToNamespaceSegments(string assemblyName)
+    {
+        var segments = assemblyName.Split('.');
+        var builder = new PooledStringBuilder(assemblyName.Length + segments.Length);
+        for (var i = 0; i < segments.Length; i++)
+        {
+            if (i > 0)
+            {
+                _ = builder.Append('.');
+            }
+
+            AppendIdentifierCharacters(builder, segments[i], escapeKeyword: true);
+        }
+
+        return builder.ToStringAndReturn();
+    }
+
+    /// <summary>Renders an assembly name as the part of one identifier that follows a fixed prefix.</summary>
+    /// <param name="assemblyName">The assembly name.</param>
+    /// <returns>The name with every character that cannot appear in an identifier replaced by an underscore.</returns>
+    /// <remarks>
+    /// The result always follows <see cref="BuilderMethodPrefix"/> or <see cref="BuilderClassPrefix"/>, so it may start
+    /// with a digit and never needs keyword escaping.
+    /// </remarks>
+    internal static string ToIdentifier(string assemblyName)
+    {
+        var builder = new PooledStringBuilder(assemblyName.Length);
+        AppendIdentifierCharacters(builder, assemblyName, escapeKeyword: false);
+        return builder.ToStringAndReturn();
+    }
+
+    /// <summary>Appends a name with every character that cannot appear in an identifier replaced by an underscore.</summary>
+    /// <param name="builder">The builder to append to.</param>
+    /// <param name="name">The name.</param>
+    /// <param name="escapeKeyword">Whether the result stands alone, so it must not be empty, start with a digit or be a keyword.</param>
+    private static void AppendIdentifierCharacters(PooledStringBuilder builder, string name, bool escapeKeyword)
+    {
+        if (escapeKeyword
+            && (name.Length == 0 || (!char.IsLetter(name[0]) && name[0] != '_') || SyntaxFacts.GetKeywordKind(name) != SyntaxKind.None))
+        {
+            _ = builder.Append('_');
+        }
+
+        foreach (var character in name)
+        {
+            _ = builder.Append(char.IsLetterOrDigit(character) || character == '_' ? character : '_');
+        }
     }
 
     /// <summary>Extracts view registration entries from an attributed view class.</summary>
@@ -143,11 +266,11 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
 
     /// <summary>Gets the view model type name from <c>RegisterViewAttribute&lt;TViewModel&gt;</c>.</summary>
     /// <param name="attribute">The attribute data.</param>
-    /// <returns>The fully qualified view model type name, or <see langword="null"/>.</returns>
-    private static string? GetGenericViewModelTypeName(AttributeData attribute) =>
-        attribute.AttributeClass is { TypeArguments.Length: 1 } attrClass
-            ? attrClass.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)
-            : null;
+    /// <returns>The fully qualified view model type name.</returns>
+    /// <remarks>The attribute was matched by its generic metadata name, so its class exists and has one type argument.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string GetGenericViewModelTypeName(AttributeData attribute) =>
+        attribute.AttributeClass!.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
 
     /// <summary>Infers the view model type name from an implemented <c>IViewFor&lt;T&gt;</c> interface or <c>[IViewFor&lt;T&gt;]</c> attribute.</summary>
     /// <param name="classSymbol">The view class symbol.</param>
@@ -210,33 +333,147 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
         return builder.ToEquatableArray();
     }
 
-    /// <summary>Generates the <c>GeneratedViewRegistrations</c> static extension class.</summary>
+    /// <summary>Generates the module initializer that hands this assembly's views to the view locator.</summary>
     /// <param name="views">The collected view registrations.</param>
-    /// <param name="integration">The detected ReactiveUI integration.</param>
+    /// <param name="target">The registration target.</param>
     /// <returns>The generated C# source.</returns>
-    private static string GenerateSource(EquatableArray<RegisteredViewInfo> views, ReactiveUiIntegration integration)
+    /// <remarks>
+    /// The class is internal and sits in a namespace named after the assembly, so no other assembly declares the same
+    /// type, even one granted <c>InternalsVisibleTo</c>. Each view asks the service locator first, so a view registered
+    /// there replaces the generated one.
+    /// </remarks>
+    private static string GenerateModuleInitializerSource(EquatableArray<RegisteredViewInfo> views, in RegisterViewTarget target)
     {
-        var builderNamespace = $"{integration.DeclarationNamespace}.Builder";
-        var builderInterface = $"{integration.Namespace}.Builder.IReactiveUIBuilder";
+        var viewNamespace = target.Integration.ViewNamespace;
+        var locator = $"{viewNamespace}.DefaultViewLocator";
 
         var writer = SourceWriter.Rent();
         _ = writer.AutoGenerated()
             .DisableWarningsEnableNullable()
             .BlankLine();
 
+        var depth = writer.OpenNamespace($"{ModuleInitializerNamespacePrefix}.{target.AssemblyNamespace}");
+        _ = writer.Summary("Hands the views marked with [RegisterView] in this assembly to the view locator when the assembly loads.")
+            .Line(GeneratedCodeAttribute)
+            .Line(SourceWriterExtensions.ExcludeFromCodeCoverageAttribute)
+            .Line("internal static class GeneratedViewRegistrations")
+            .OpenBlock();
+
+        var span = views.AsSpan();
+        for (var i = 0; i < span.Length; i++)
+        {
+            if (span[i].IsSingleton)
+            {
+                _ = writer.Append("private static ").Append(span[i].ViewTypeName).Append("? __singletonView_").Append(i).EndStatement()
+                    .BlankLine();
+            }
+        }
+
+        _ = writer.Summary("Registers the view dispatch function with the view locator.")
+            .Line("[global::System.Runtime.CompilerServices.ModuleInitializer]")
+            .Line("internal static void RegisterViews()")
+            .OpenBlock()
+            .Append(locator).Line(".SetGeneratedViewDispatch(ResolveView);")
+            .CloseBlock()
+            .BlankLine()
+            .Summary("Resolves the view registered for a view model and contract.")
+            .Append("private static ").Append(viewNamespace).Line(".IViewFor? ResolveView(object instance, string contract)")
+            .OpenBlock();
+
+        for (var i = 0; i < span.Length; i++)
+        {
+            AppendResolverBranch(writer, span[i], i, locator);
+        }
+
+        _ = writer.Line("return null;")
+            .CloseBlock()
+            .CloseBlock()
+            .CloseBlocks(depth)
+            .RestoreNullableAndWarnings();
+
+        return writer.ToStringAndReturn();
+    }
+
+    /// <summary>Writes the branch of the dispatch function that resolves one view.</summary>
+    /// <param name="writer">The writer, inside the dispatch function's body; left at the same level.</param>
+    /// <param name="view">The view registration.</param>
+    /// <param name="index">The registration's index, which names its singleton field.</param>
+    /// <param name="locator">The fully qualified view locator type.</param>
+    private static void AppendResolverBranch(SourceWriter writer, RegisteredViewInfo view, int index, string locator)
+    {
+        // A view with no contract answers only a request with no contract, so a contract no view claims falls
+        // through to the locator's other lookups.
+        _ = writer.Append("if (instance is ").Append(view.ViewModelTypeName).Append(" && ");
+        _ = view.Contract is null
+            ? writer.Line("contract.Length == 0)")
+            : writer.Append("contract == ").Append(SymbolDisplay.FormatLiteral(view.Contract, quote: true)).Line(")");
+        _ = writer.OpenBlock()
+            .Append("var view = ").Append(locator).Append(".GetRegisteredView<").Append(view.ViewModelTypeName).Line(">(contract);")
+            .Line("if (view != null)")
+            .OpenBlock()
+            .Line("return view;")
+            .CloseBlock()
+            .BlankLine();
+
+        if (view.IsSingleton)
+        {
+            _ = writer.Append("if (__singletonView_").Append(index).Line(" == null)")
+                .OpenBlock()
+                .Append("global::System.Threading.Interlocked.CompareExchange(ref __singletonView_").Append(index)
+                .Append(", new ").Append(view.ViewTypeName).Line("(), null);")
+                .CloseBlock()
+                .BlankLine()
+                .Append("return __singletonView_").Append(index).EndStatement();
+        }
+        else
+        {
+            _ = writer.Append("return new ").Append(view.ViewTypeName).Line("();");
+        }
+
+        _ = writer.CloseBlock()
+            .BlankLine();
+    }
+
+    /// <summary>Generates the builder extension method that registers this assembly's views.</summary>
+    /// <param name="views">The collected view registrations.</param>
+    /// <param name="target">The registration target.</param>
+    /// <returns>The generated C# source.</returns>
+    /// <remarks>
+    /// The class and method names carry the assembly's name. The class sits in the builder's namespace so the method is
+    /// found without a <c>using</c>, and an application calls one method per assembly without an ambiguous call.
+    /// </remarks>
+    private static string GenerateBuilderSource(EquatableArray<RegisteredViewInfo> views, in RegisterViewTarget target)
+    {
+        var integration = target.Integration;
+        var builderNamespace = $"{integration.DeclarationNamespace}.Builder";
+        var builderInterface = $"{integration.Namespace}.Builder.IReactiveUIBuilder";
+
+        // The builder is the route below C# 9, which reaches C# 7.3: no #nullable there.
+        var writer = SourceWriter.Rent();
+        _ = writer.AutoGenerated()
+            .DisableWarningsEnableNullable(target.SupportsNullable)
+            .BlankLine();
+
         var depth = writer.OpenNamespace(builderNamespace);
         _ = writer.Summary("Compile-time view registration extensions generated for types marked with [RegisterView].")
             .Line(GeneratedCodeAttribute)
             .Line(SourceWriterExtensions.ExcludeFromCodeCoverageAttribute)
-            .Line("public static class GeneratedViewRegistrations")
+            .Append("public static class ").Append(BuilderClassPrefix).Line(target.AssemblyIdentifier)
             .OpenBlock()
             .Summary("Registers all views marked with [RegisterView] in this assembly without runtime reflection.")
-            .Append("public static ").Append(builderInterface).Append(" RegisterGeneratedViews(this ").Append(builderInterface).Line(" builder)")
+            .Append("public static ").Append(builderInterface).Append(' ').Append(BuilderMethodPrefix).Append(target.AssemblyIdentifier)
+            .Append("(this ").Append(builderInterface).Line(" builder)")
             .OpenBlock()
-            .Line("if (builder is null) { throw new global::System.ArgumentNullException(nameof(builder)); }");
+            .Line("if (builder is null)")
+            .OpenBlock()
+            .Line("throw new global::System.ArgumentNullException(nameof(builder));")
+            .CloseBlock()
+            .BlankLine();
 
-        foreach (var view in views)
+        var span = views.AsSpan();
+        for (var i = 0; i < span.Length; i++)
         {
+            var view = span[i];
             if (view.Contract is null)
             {
                 var methodName = view.IsSingleton ? "RegisterSingletonView" : "RegisterView";
@@ -245,20 +482,23 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
             }
             else
             {
+                // The lambdas capture nothing, so the compiler caches them without the C# 9 'static' modifier, and the
+                // builder method is the route taken below C# 9.
                 var registerMethod = view.IsSingleton ? "RegisterLazySingleton" : "Register";
-                _ = writer.Append("builder.WithRegistration(static resolver => resolver.")
+                _ = writer.Append("builder.WithRegistration(resolver => resolver.")
                     .Append(registerMethod)
                     .Append('<').Append(integration.ViewNamespace).Append(".IViewFor<").Append(view.ViewModelTypeName).Append(">>(")
-                    .Append("static () => new ").Append(view.ViewTypeName).Append("(), ")
+                    .Append("() => new ").Append(view.ViewTypeName).Append("(), ")
                     .Append(SymbolDisplay.FormatLiteral(view.Contract, quote: true)).Line("));");
             }
         }
 
-        _ = writer.Line("return builder;")
+        _ = writer.BlankLine()
+            .Line("return builder;")
             .CloseBlock()
             .CloseBlock()
             .CloseBlocks(depth)
-            .RestoreNullableAndWarnings();
+            .RestoreNullableAndWarnings(target.SupportsNullable);
 
         return writer.ToStringAndReturn();
     }

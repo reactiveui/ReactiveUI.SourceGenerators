@@ -27,12 +27,6 @@ namespace ReactiveUI.Binding.SourceGenerators.Models;
 /// <param name="Interceptor">
 /// Where this call site is, for a build that claims call sites outright rather than competing for them.
 /// </param>
-/// <param name="SourceViewThreadInvoker">The invoker class a write to the source carries, or null for none.</param>
-/// <param name="TargetViewThreadInvoker">The invoker class a write to the target carries, or null for none.</param>
-/// <param name="Host">
-/// The class the call's generated code is declared in, when only that class can name the call's types. Null when
-/// generated code can name them from its own class.
-/// </param>
 internal sealed record BindingInvocationInfo(
     string CallerFilePath,
     int CallerLineNumber,
@@ -49,11 +43,20 @@ internal sealed record BindingInvocationInfo(
     string SourceExpressionText,
     string TargetExpressionText,
     bool HasConverterOverride,
-    InterceptorLocation Interceptor = default,
-    string? SourceViewThreadInvoker = null,
-    string? TargetViewThreadInvoker = null,
-    HostedCall? Host = null) : IClaimableCallSite
+    InterceptorLocation Interceptor) : IClaimableCallSite
 {
+    /// <summary>Gets or initializes the invoker class a write to the source carries, or null for none.</summary>
+    public string? SourceViewThreadInvoker { get; init; }
+
+    /// <summary>Gets or initializes the invoker class a write to the target carries, or null for none.</summary>
+    public string? TargetViewThreadInvoker { get; init; }
+
+    /// <summary>
+    /// Gets or initializes the class the call's generated code is declared in, when only that class can name the
+    /// call's types. Null when generated code can name them from its own class.
+    /// </summary>
+    public HostedCall? Host { get; init; }
+
     /// <summary>Gets the typed mechanism converting source values to the target.</summary>
     public ConversionInfo? ForwardConversion { get; init; }
 

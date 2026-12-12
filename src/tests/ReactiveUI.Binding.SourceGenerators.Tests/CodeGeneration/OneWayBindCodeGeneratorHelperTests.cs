@@ -35,8 +35,8 @@ public class OneWayBindCodeGeneratorHelperTests
     public async Task GroupByTypeSignature_SameSignature_GroupedTogether()
     {
         const int ExpectedInvocationCount = 2;
-        var inv1 = ModelFactory.CreateBindingInvocationInfo(callerLineNumber: 10, methodName: OneWayBindName);
-        var inv2 = ModelFactory.CreateBindingInvocationInfo(callerLineNumber: 20, methodName: OneWayBindName);
+        var inv1 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { CallerLineNumber = ModelFactory.FirstCallerLine, MethodName = OneWayBindName });
+        var inv2 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { CallerLineNumber = ModelFactory.SecondCallerLine, MethodName = OneWayBindName });
         var invocations = new[] { inv1, inv2 };
 
         var groups = BindingEmitterHelpers.GroupByTypeSignature(invocations);
@@ -51,12 +51,8 @@ public class OneWayBindCodeGeneratorHelperTests
     public async Task GroupByTypeSignature_DifferentTargetTypes_SeparateGroups()
     {
         const int ExpectedGroupCount = 2;
-        var inv1 = ModelFactory.CreateBindingInvocationInfo(
-            targetTypeFullName: "global::TestApp.ViewA",
-            methodName: OneWayBindName);
-        var inv2 = ModelFactory.CreateBindingInvocationInfo(
-            targetTypeFullName: "global::TestApp.ViewB",
-            methodName: OneWayBindName);
+        var inv1 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { TargetTypeFullName = "global::TestApp.ViewA", MethodName = OneWayBindName });
+        var inv2 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { TargetTypeFullName = "global::TestApp.ViewB", MethodName = OneWayBindName });
         var invocations = new[] { inv1, inv2 };
 
         var groups = BindingEmitterHelpers.GroupByTypeSignature(invocations);
@@ -169,9 +165,7 @@ public class OneWayBindCodeGeneratorHelperTests
     [Test]
     public async Task FormatMethodReturnType_ReturnsTargetPropertyType()
     {
-        var inv = ModelFactory.CreateBindingInvocationInfo(
-            targetPropertyTypeFullName: Int32TypeName,
-            methodName: OneWayBindName);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { TargetPropertyTypeFullName = Int32TypeName, MethodName = OneWayBindName });
 
         var result = OneWayBindCodeGenerator.FormatMethodReturnType(inv);
 
@@ -184,10 +178,7 @@ public class OneWayBindCodeGeneratorHelperTests
     [Test]
     public async Task FormatExtraMethodParams_NoConversionNoScheduler_ReturnsEmpty()
     {
-        var inv = ModelFactory.CreateBindingInvocationInfo(
-            hasConversion: false,
-            hasScheduler: false,
-            methodName: OneWayBindName);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasConversion = false, HasScheduler = false, MethodName = OneWayBindName });
 
         var result = OneWayBindCodeGenerator.FormatExtraMethodParams(inv);
 
@@ -199,7 +190,7 @@ public class OneWayBindCodeGeneratorHelperTests
     [Test]
     public async Task FormatExtraMethodParams_WithConversion_IncludesFuncSelector()
     {
-        var inv = ModelFactory.CreateBindingInvocationInfo(hasConversion: true, methodName: OneWayBindName);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasConversion = true, MethodName = OneWayBindName });
 
         var result = OneWayBindCodeGenerator.FormatExtraMethodParams(inv);
 
@@ -213,7 +204,7 @@ public class OneWayBindCodeGeneratorHelperTests
     public async Task GenerateConcreteOverload_CallerArgExpr_GeneratesExpressionDispatch()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(methodName: OneWayBindName);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { MethodName = OneWayBindName });
         var group = new BindingTypeGroup(
             "global::TestApp.MyViewModel",
             "global::TestApp.MyView",
@@ -236,8 +227,8 @@ public class OneWayBindCodeGeneratorHelperTests
     public async Task GenerateOneWayBindMethod_StandardInvocation_GeneratesReactiveBinding()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(methodName: OneWayBindName);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { MethodName = OneWayBindName });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         OneWayBindCodeGenerator.GenerateOneWayBindMethod(sb, inv, classInfo, null, "TEST00000000TEST");
 

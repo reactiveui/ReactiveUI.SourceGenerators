@@ -64,7 +64,7 @@ public sealed class ViewApiIntegrationTests
     [Test]
     public async Task ViewApiNamesTheInterfaceAndLocatorInFull()
     {
-        var binding = new ReactiveUiIntegration(ReactiveUiApi.Primitives);
+        var binding = new ReactiveUiIntegration(ReactiveUiApi.Primitives, ViewApi: ReactiveUiViewApi.Binding, HasObservedProperty: false);
         var bindingReactive = binding with { ViewApi = ReactiveUiViewApi.BindingReactive };
 
         await Assert.That(binding.ViewNamespace).IsEqualTo("global::ReactiveUI.Binding");

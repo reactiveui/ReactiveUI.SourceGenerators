@@ -16,11 +16,6 @@ namespace ReactiveUI.Binding.SourceGenerators.Models;
 /// <param name="HasConverterOverride">Whether the invocation supplies an explicit <c>IBindingTypeConverter</c> argument.</param>
 /// <param name="TargetExpressionText">The original expression text of the target lambda argument.</param>
 /// <param name="Interceptor">The call site's location, for a build that intercepts call sites.</param>
-/// <param name="TargetViewThreadInvoker">The invoker class a write to the target carries, or null for none.</param>
-/// <param name="Host">
-/// The class the call's generated code is declared in, when only that class can name the call's types. Null when
-/// generated code can name them from its own class.
-/// </param>
 internal sealed record BindToInvocationInfo(
     string CallerFilePath,
     int CallerLineNumber,
@@ -32,13 +27,23 @@ internal sealed record BindToInvocationInfo(
     bool HasConversionHint,
     bool HasConverterOverride,
     string TargetExpressionText,
-    InterceptorLocation Interceptor = default,
-    string? TargetViewThreadInvoker = null,
-    HostedCall? Host = null) : IClaimableCallSite
+    InterceptorLocation Interceptor) : IClaimableCallSite
 {
+    /// <summary>Gets or initializes the invoker class a write to the target carries, or null for none.</summary>
+    public string? TargetViewThreadInvoker { get; init; }
+
+    /// <summary>
+    /// Gets or initializes the class the call's generated code is declared in, when only that class can name the
+    /// call's types. Null when generated code can name them from its own class.
+    /// </summary>
+    public HostedCall? Host { get; init; }
+
     /// <summary>Gets the typed mechanism converting stream values to the target.</summary>
     public ConversionInfo? Conversion { get; init; }
 
     /// <summary>Gets the native mutation of an existing target collection.</summary>
     public SetMethodInfo? SetMethod { get; init; }
+
+    /// <summary>Gets a value indicating whether the source observable can emit a null reference.</summary>
+    public bool HasNullableSourceValue { get; init; }
 }

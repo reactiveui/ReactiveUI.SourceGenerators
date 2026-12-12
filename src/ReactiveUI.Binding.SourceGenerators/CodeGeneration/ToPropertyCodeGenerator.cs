@@ -134,7 +134,11 @@ internal static class ToPropertyCodeGenerator
         for (var i = 0; i < order.Count; i++)
         {
             var key = order[i];
-            result.Add(new(key.SourceTypeFullName, key.ValueTypeFullName, key.Shape, [.. groupMap[key]], key.OpenOwnerConstraint));
+            result.Add(new(
+                key.SourceTypeFullName,
+                key.ValueTypeFullName,
+                key.Shape,
+                [.. groupMap[key]]) { OpenOwnerConstraint = key.OpenOwnerConstraint });
         }
 
         return result;
@@ -708,7 +712,6 @@ internal static class ToPropertyCodeGenerator
     /// <param name="ValueTypeFullName">The fully qualified value type.</param>
     /// <param name="Shape">The stub overload shape.</param>
     /// <param name="Invocations">The call sites.</param>
-    /// <param name="OpenOwnerConstraint">The interface an owner built from the caller's type parameters is constrained to, or null.</param>
     /// <remarks>
     /// Call sites that infer <c>string</c> and <c>string?</c> share one group, since overloads differing only by a
     /// nullable annotation would collide. The group is written with the annotated name when every call site in it
@@ -718,9 +721,11 @@ internal static class ToPropertyCodeGenerator
         string SourceTypeFullName,
         string ValueTypeFullName,
         ToPropertyOverloadShape Shape,
-        ToPropertyInvocationInfo[] Invocations,
-        string? OpenOwnerConstraint = null)
+        ToPropertyInvocationInfo[] Invocations)
     {
+        /// <summary>Gets or initializes the interface an owner built from the caller's type parameters is constrained to, or null.</summary>
+        public string? OpenOwnerConstraint { get; init; }
+
         /// <summary>Gets the value type as the generated members declare it.</summary>
         public string ValueTypeDisplay { get; } = AgreedDisplay(ValueTypeFullName, Invocations);
 

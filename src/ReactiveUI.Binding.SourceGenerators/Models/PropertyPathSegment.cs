@@ -30,12 +30,6 @@ namespace ReactiveUI.Binding.SourceGenerators.Models;
 /// inference dominate it.
 /// </para>
 /// </param>
-/// <param name="ReadCastTypeFullName">
-/// The type the read is cast to, or <see langword="null"/> when the property already has the type the chain
-/// carries. A view is free to expose its view model as a base or an interface, and the stage below is typed as
-/// the view model itself, so the read has to narrow to it. Observables are covariant, which converts the other
-/// way, so nothing downstream can do this for us.
-/// </param>
 /// <param name="IsField">
 /// Whether the link is a field, such as a control named in XAML. A field raises no notification, so the link is
 /// read once and never resolves an observation mechanism.
@@ -50,10 +44,17 @@ internal sealed record PropertyPathSegment(
     string DeclaringTypeFullName,
     bool IsReferenceType,
     ClassBindingInfo? DeclaringTypeInfo,
-    string? ReadCastTypeFullName = null,
-    bool IsField = false,
-    bool IsNullableReference = false)
+    bool IsField,
+    bool IsNullableReference)
 {
+    /// <summary>
+    /// Gets or initializes the type the read is cast to, or <see langword="null"/> when the property already has
+    /// the type the chain carries. A view is free to expose its view model as a base or an interface, and the stage
+    /// below is typed as the view model itself, so the read has to narrow to it. Observables are covariant, which
+    /// converts the other way, so nothing downstream can do this for us.
+    /// </summary>
+    public string? ReadCastTypeFullName { get; init; }
+
     /// <summary>Gets the property's name as it is written in source, with <c>@</c> in front of a keyword.</summary>
     /// <remarks>The symbol's name has no <c>@</c>, so a property named <c>event</c> or <c>class</c> would not parse as a member access.</remarks>
     internal string Identifier => SyntaxFacts.GetKeywordKind(PropertyName) == SyntaxKind.None ? PropertyName : $"@{PropertyName}";

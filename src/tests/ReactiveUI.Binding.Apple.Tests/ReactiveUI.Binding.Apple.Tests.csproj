@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The key-value observing and AppKit types exist only inside an Apple runtime, so these tests target the macOS
+         heads and run on the macOS leg. Elsewhere the project builds as an empty library (see Directory.Build.targets). -->
+    <TargetFrameworks>$(BindingTestTargets)</TargetFrameworks>
+    <!-- Windows compiles the macOS heads as a library when asked with -p:CompileAppleTests=true, to check them there. -->
+    <TargetFrameworks Condition="$([MSBuild]::IsOsPlatform('OSX')) or '$(CompileAppleTests)' == 'true'">net10.0-macos;net11.0-macos</TargetFrameworks>
+    <IsPackable>false</IsPackable>
+    <ApplicationId>org.reactiveui.binding.apple.tests</ApplicationId>
+    <!-- Each macOS SDK asks for the exact Xcode it was built with, and one build selects one Xcode, so the head whose
+         SDK differs from the selected Xcode builds with it. These tests use no API newer than either SDK. -->
+    <ValidateXcodeVersion>false</ValidateXcodeVersion>
+    <!-- dotnet test starts the app and talks to it over its command line and a pipe. Launching through 'open' hands
+         the app to LaunchServices, which detaches it, so run the executable inside the bundle directly. -->
+    <RunWithOpen>false</RunWithOpen>
+  </PropertyGroup>
+
+  <!-- The sources compile only for a macOS head, so any OS that builds one (macOS, or Windows as a library) checks them. -->
+  <ItemGroup Condition="!$(TargetFramework.Contains('-macos'))">
+    <Compile Remove="**\*.cs"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="ReactiveUI.Binding"/>
+    <Using Include="ReactiveUI.Binding.CommandBinding"/>
+    <Using Include="ReactiveUI.Binding.Observables"/>
+    <Using Include="TUnit.Core"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit"/>
+    <PackageReference Include="CsCheck"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ReactiveUI.Binding\ReactiveUI.Binding.csproj"/>
+  </ItemGroup>
+</Project>

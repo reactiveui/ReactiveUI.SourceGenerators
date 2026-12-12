@@ -277,6 +277,18 @@ public sealed class SymbolExtensionTests
         await Assert.That(GetFieldSymbol(source, "PrivateProtectedField").GetAccessibilityString()).IsEqualTo("private protected");
     }
 
+    /// <summary>A symbol with no declared accessibility, such as a parameter, has no accessibility keyword.</summary>
+    /// <returns>A task to monitor the async.</returns>
+    [Test]
+    public async Task ParameterHasNoAccessibilityString()
+    {
+        var method = (IMethodSymbol)CreateCompilation("namespace T; public class C { public void M(int value) { } }")
+            .GetTypeByMetadataName("T.C")!
+            .GetMembers("M")[0];
+
+        await Assert.That(method.Parameters[0].GetAccessibilityString).Throws<InvalidOperationException>();
+    }
+
     /// <summary>HasOrInheritsFromFullyQualifiedMetadataName returns true for the type itself.</summary>
     /// <returns>A task to monitor the async.</returns>
     [Test]

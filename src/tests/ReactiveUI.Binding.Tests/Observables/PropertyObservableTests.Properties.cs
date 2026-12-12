@@ -35,7 +35,7 @@ public partial class PropertyObservableTests
                 {
                     var value = alternate ? "next" : "other";
                     source.Name = value;
-                    source.RaisePropertyChanged(name);
+                    source.RaisePropertyChanged(name, beforeRaise: null);
                     if ((string.IsNullOrEmpty(name) || name == nameof(ManualTestViewModel.Name))
                         && (!distinct || expected[^1] != value))
                     {
@@ -45,7 +45,7 @@ public partial class PropertyObservableTests
             }
 
             source.Name = "after disposal";
-            source.RaisePropertyChanged(null);
+            source.RaisePropertyChanged(null, beforeRaise: null);
             await Assert.That(actual.SequenceEqual(expected)).IsTrue();
         });
 
@@ -58,10 +58,10 @@ public partial class PropertyObservableTests
         {
             var source = new ManualTestViewModel();
             var expression = System.Linq.Expressions.Expression.Constant(source);
-            var observer = new RecordingObserver<IObservedChange<object, object?>>();
+            var observer = new RecordingObserver<IObservedChange<object, object?>>(onNext: null);
             var signal = new NotifyPropertyChangedObservable(source, expression, nameof(ManualTestViewModel.Name), false);
             var subscription = signal.Subscribe(observer);
-            source.RaisePropertyChanged(name);
+            source.RaisePropertyChanged(name, beforeRaise: null);
             source.RaisePropertyChanged(name, subscription.Dispose);
             subscription.Dispose();
 

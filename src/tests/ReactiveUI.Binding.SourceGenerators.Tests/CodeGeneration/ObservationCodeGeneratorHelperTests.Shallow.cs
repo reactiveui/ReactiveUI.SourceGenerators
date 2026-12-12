@@ -21,7 +21,7 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var inv = ModelFactory.CreateInvocationInfo();
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
 
         ObservationCodeGenerator.GenerateSinglePropertyObservation(
             sb,
@@ -46,8 +46,8 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task GenerateSinglePropertyObservation_ReactiveObjectBeforeChange_GeneratesPropertyChangingHandler()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateInvocationInfo(isBeforeChange: true);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { IsBeforeChange = true });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
 
         ObservationCodeGenerator.GenerateSinglePropertyObservation(
             sb,
@@ -69,7 +69,7 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var inv = ModelFactory.CreateInvocationInfo();
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateSinglePropertyObservation(
             sb,
@@ -90,8 +90,8 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task GenerateSinglePropertyObservation_INPChangingBeforeChange_GeneratesPropertyChangingHandler()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateInvocationInfo(isBeforeChange: true);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPChanging: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { IsBeforeChange = true });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPChanging = true });
 
         ObservationCodeGenerator.GenerateSinglePropertyObservation(
             sb,
@@ -135,7 +135,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>(
             [ModelFactory.CreatePropertyPathSegment()]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateShallowPathObservation(sb, path, classInfo, false);
 
@@ -152,7 +152,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>(
             [ModelFactory.CreatePropertyPathSegment()]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, classInfo, false, PropObs0Local);
 
@@ -169,7 +169,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>(
             [ModelFactory.CreatePropertyPathSegment()]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPChanging: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPChanging = true });
 
         ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, classInfo, true, PropObs0Local);
 
@@ -204,7 +204,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>(
             [ModelFactory.CreatePropertyPathSegment()]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPChanging: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPChanging = true });
 
         ObservationCodeGenerator.GenerateShallowPathObservation(sb, path, classInfo, true);
 
@@ -223,15 +223,17 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task GenerateShallowPathObservation_InheritedPlainProperty_DoesNotTakeTheDependencyPropertyPath()
     {
         var sb = new SourceWriter();
-        var declaringType = ModelFactory.CreateClassBindingInfo(
-            inheritsWpfDependencyObject: true,
-            properties: new EquatableArray<ObservablePropertyInfo>(
-                [ModelFactory.CreateObservablePropertyInfo(InheritedPropertyName)]));
+        var declaringType = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions
+        {
+            InheritsWpfDependencyObject = true,
+            Properties = new EquatableArray<ObservablePropertyInfo>(
+                [ModelFactory.CreateObservablePropertyInfo(new ObservablePropertyOptions { PropertyName = InheritedPropertyName })]),
+        });
         var path = new EquatableArray<PropertyPathSegment>(
-            [ModelFactory.CreatePropertyPathSegment(InheritedPropertyName, declaringTypeInfo: declaringType)]);
+            [ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = InheritedPropertyName, DeclaringTypeInfo = declaringType })]);
 
         // The bound type declares nothing of its own, so it can say only that it is a dependency object.
-        var boundType = ModelFactory.CreateClassBindingInfo(inheritsWpfDependencyObject: true);
+        var boundType = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { InheritsWpfDependencyObject = true });
 
         ObservationCodeGenerator.GenerateShallowPathObservation(sb, path, boundType, false);
 
@@ -244,13 +246,15 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task GenerateShallowPathObservation_InheritedDependencyProperty_TakesTheDependencyPropertyPath()
     {
         var sb = new SourceWriter();
-        var declaringType = ModelFactory.CreateClassBindingInfo(
-            inheritsWpfDependencyObject: true,
-            properties: new EquatableArray<ObservablePropertyInfo>(
-                [ModelFactory.CreateObservablePropertyInfo(InheritedPropertyName, isDependencyProperty: true)]));
+        var declaringType = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions
+        {
+            InheritsWpfDependencyObject = true,
+            Properties = new EquatableArray<ObservablePropertyInfo>(
+                [ModelFactory.CreateObservablePropertyInfo(new ObservablePropertyOptions { PropertyName = InheritedPropertyName, IsDependencyProperty = true })]),
+        });
         var path = new EquatableArray<PropertyPathSegment>(
-            [ModelFactory.CreatePropertyPathSegment(InheritedPropertyName, declaringTypeInfo: declaringType)]);
-        var boundType = ModelFactory.CreateClassBindingInfo(inheritsWpfDependencyObject: true);
+            [ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = InheritedPropertyName, DeclaringTypeInfo = declaringType })]);
+        var boundType = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { InheritsWpfDependencyObject = true });
 
         ObservationCodeGenerator.GenerateShallowPathObservation(sb, path, boundType, false);
 
@@ -302,7 +306,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>(
             [ModelFactory.CreatePropertyPathSegment()]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
 
         ObservationCodeGenerator.GenerateShallowPathObservation(sb, path, classInfo, false);
 
@@ -318,7 +322,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>(
             [ModelFactory.CreatePropertyPathSegment()]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
 
         ObservationCodeGenerator.GenerateShallowPathObservation(sb, path, classInfo, true);
 
@@ -349,7 +353,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>(
             [ModelFactory.CreatePropertyPathSegment()]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
 
         ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, classInfo, false, Obs0Local);
 
@@ -365,7 +369,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>(
             [ModelFactory.CreatePropertyPathSegment()]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
 
         ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, classInfo, true, Obs0Local);
 

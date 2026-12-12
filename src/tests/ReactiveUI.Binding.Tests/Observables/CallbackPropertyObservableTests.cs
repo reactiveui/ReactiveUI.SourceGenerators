@@ -23,7 +23,7 @@ public class CallbackPropertyObservableTests
     public async Task Subscribe_DeliversTheCurrentValueThenEachNotifiedChange()
     {
         var control = new NotifyingControl { Value = FirstValue };
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         using var subscription = Observe(control, distinct: false).Subscribe(observer);
         control.Value = SecondValue;
@@ -38,7 +38,7 @@ public class CallbackPropertyObservableTests
     public async Task Subscribe_Distinct_DropsAnUnchangedValue()
     {
         var control = new NotifyingControl { Value = FirstValue };
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         using var subscription = Observe(control, distinct: true).Subscribe(observer);
         control.Notify();
@@ -54,7 +54,7 @@ public class CallbackPropertyObservableTests
     public async Task Subscribe_NotDistinct_DeliversAnUnchangedValue()
     {
         var control = new NotifyingControl { Value = FirstValue };
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         using var subscription = Observe(control, distinct: false).Subscribe(observer);
         control.Notify();
@@ -68,7 +68,7 @@ public class CallbackPropertyObservableTests
     public async Task Dispose_DetachesOnceAndStopsDelivery()
     {
         var control = new NotifyingControl { Value = FirstValue };
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         var subscription = Observe(control, distinct: false).Subscribe(observer);
         var callback = control.Callback!;
@@ -98,7 +98,7 @@ public class CallbackPropertyObservableTests
 
         using (Assert.Multiple())
         {
-            await Assert.That(() => _ = observable.Subscribe(new RecordingObserver<string>())).Throws<InvalidOperationException>();
+            await Assert.That(() => _ = observable.Subscribe(new RecordingObserver<string>(onNext: null))).Throws<InvalidOperationException>();
             await Assert.That(control.Detachments).IsEqualTo(1);
         }
     }

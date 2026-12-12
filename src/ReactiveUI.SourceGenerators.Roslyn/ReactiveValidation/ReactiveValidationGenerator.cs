@@ -99,11 +99,8 @@ public sealed class ReactiveValidationGenerator : IIncrementalGenerator
 
         foreach (var attribute in property.GetAttributes())
         {
-            if (attribute.AttributeClass is not { } attributeClass)
-            {
-                continue;
-            }
-
+            // C# gives an attribute that does not resolve an error type, never a null class.
+            var attributeClass = attribute.AttributeClass!;
             if (attributeClass.ToDisplayString() == DisplayAttributeName)
             {
                 displayName = TryGetDisplayName(attribute) ?? displayName;

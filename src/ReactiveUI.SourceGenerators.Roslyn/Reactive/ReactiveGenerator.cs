@@ -75,11 +75,7 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
             context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 AttributeDefinitions.ReactiveAttributeType,
-                static (node, _) => node is VariableDeclaratorSyntax
-                {
-                    Parent.Parent: FieldDeclarationSyntax { AttributeLists.Count: > 0 },
-                    Parent.Parent.Parent: ClassDeclarationSyntax or RecordDeclarationSyntax,
-                },
+                static (node, _) => node.IsFieldOfClassOrRecord(),
                 static (context, token) => GetVariableInfo(context, token))
             .Where(static x => x is not null)
             .Select(static (x, _) => x!)
@@ -145,10 +141,12 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
     private static Result<PropertyInfo?>? GetPropertyInfo(in GeneratorAttributeSyntaxContext context, CancellationToken token)
     {
         using var builder = ArrayBuilder<DiagnosticInfo>.Rent();
-        var symbol = context.TargetSymbol;
+
+        // The predicate passes only property declarations.
+        var propertySymbol = (IPropertySymbol)context.TargetSymbol;
         var attributeData = context.Attributes[0];
 
-        if (symbol is not IPropertySymbol propertySymbol || !propertySymbol.IsPartialDefinition || propertySymbol.IsStatic)
+        if (!propertySymbol.IsPartialDefinition || propertySymbol.IsStatic)
         {
             return default;
         }
@@ -158,7 +156,7 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
             builder.Add(
                     InvalidReactiveObjectError,
                     propertySymbol,
-                    propertySymbol.ContainingType,
+                    propertySymbol.ContainingType.ToString(),
                     propertySymbol.Name);
             return new(default, builder.ToEquatableArray());
         }
@@ -253,22 +251,15 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
     /// <summary>Formats symbol XML documentation for insertion into generated source.</summary>
     /// <param name="symbol">The documented symbol.</param>
     /// <param name="token">The cancellation token.</param>
-    /// <returns>The formatted documentation, or an empty string.</returns>
+    /// <returns>The formatted documentation.</returns>
     private static string GetXmlDocumentation(ISymbol symbol, CancellationToken token)
     {
-        var xmlDocumentation = symbol.GetDocumentationCommentXml(cancellationToken: token) ?? string.Empty;
-        if (xmlDocumentation.Length == 0)
-        {
-            return string.Empty;
-        }
-
+        // Only called for a declaration with a documentation comment, which exists only when the build parses them, so
+        // the member's XML is always there.
+        var xmlDocumentation = symbol.GetDocumentationCommentXml(cancellationToken: token)!;
         var lines = xmlDocumentation.Split('\n');
-        if (lines.Length < 3)
-        {
-            return string.Empty;
-        }
 
-        // The first and the last two lines are the <member> envelope around the documentation.
+        // The first and the last two lines are the <member> envelope around the documentation, which is always written.
         const int XmlMemberEnvelopeLineCount = 2;
         var builder = PooledBuilder.Rent(xmlDocumentation.Length);
         for (var index = 1; index < lines.Length - XmlMemberEnvelopeLineCount; index++)
@@ -296,18 +287,15 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
         using var builder = ArrayBuilder<DiagnosticInfo>.Rent();
         var attributeData = context.Attributes[0];
 
-        if (context.TargetSymbol is not IFieldSymbol fieldSymbol || !fieldSymbol.IsTargetTypeValid())
+        // The predicate passes only a field's variable, whose symbol is the field.
+        var fieldSymbol = (IFieldSymbol)context.TargetSymbol;
+        if (!fieldSymbol.IsTargetTypeValid())
         {
-            if (context.TargetSymbol is not IFieldSymbol invalidFieldSymbol)
-            {
-                return default;
-            }
-
             builder.Add(
                     InvalidReactiveObjectError,
-                    invalidFieldSymbol,
-                    invalidFieldSymbol.ContainingType,
-                    invalidFieldSymbol.Name);
+                    fieldSymbol,
+                    fieldSymbol.ContainingType.ToString(),
+                    fieldSymbol.Name);
             return new(default, builder.ToEquatableArray());
         }
 
@@ -332,7 +320,7 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
         var propertyName = fieldSymbol.GetGeneratedPropertyName();
         if (fieldSymbol.Name == propertyName)
         {
-            builder.Add(ReactivePropertyNameCollisionError, fieldSymbol, fieldSymbol.ContainingType, fieldSymbol.Name);
+            builder.Add(ReactivePropertyNameCollisionError, fieldSymbol, fieldSymbol.ContainingType.ToString(), fieldSymbol.Name);
             return null;
         }
 
@@ -502,24 +490,20 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
     {
         using var builder = ArrayBuilder<string>.Rent();
 
-        // Read in place rather than through an iterator: the names arrive as the params array's elements.
+        // The attribute's one constructor takes a params array, which arrives as a single array constant. An attribute
+        // whose arguments do not bind has no constructor arguments.
         foreach (var argument in attributeData.ConstructorArguments)
         {
-            if (argument.Kind != TypedConstantKind.Array)
-            {
-                AddAlsoNotifyValue(builder, argument.Value as string, propertyName);
-                continue;
-            }
-
             foreach (var item in argument.Values)
             {
                 AddAlsoNotifyValue(builder, item.Value as string, propertyName);
             }
         }
 
-        if (builder.Count == 0 && attributeData.ApplicationSyntaxReference?.GetSyntax(token) is AttributeSyntax attributeSyntax)
+        // The attribute was written in source, so it has attribute syntax to read the names from instead.
+        if (builder.Count == 0)
         {
-            AddAlsoNotifySyntaxArguments(builder, attributeSyntax, propertyName, semanticModel, token);
+            AddAlsoNotifySyntaxArguments(builder, (AttributeSyntax)attributeData.ApplicationSyntaxReference!.GetSyntax(token), propertyName, semanticModel, token);
         }
 
         return builder.ToEquatableArray();

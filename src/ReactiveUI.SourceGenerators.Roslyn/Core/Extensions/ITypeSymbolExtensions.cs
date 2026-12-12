@@ -246,45 +246,23 @@ internal static class ITypeSymbolExtensions
     }
 
     /// <summary>Matches the start of a name against the metadata name a symbol would build, without building it.</summary>
-    /// <param name="current">The symbol, walked outermost namespace first.</param>
+    /// <param name="symbol">The type or namespace, whose containers are matched first.</param>
     /// <param name="name">The name to compare with.</param>
     /// <param name="position">The number of characters of <paramref name="name"/> matched so far.</param>
     /// <returns><see langword="false"/> at the first character that differs; otherwise <see langword="true"/>.</returns>
-    /// <remarks>Mirrors <see cref="AppendFullyQualifiedMetadataName"/>, character for character.</remarks>
-    private static bool MatchMetadataName(ISymbol? current, string name, ref int position) => current switch
+    /// <remarks>
+    /// Mirrors <see cref="AppendFullyQualifiedMetadataName"/>, character for character. A symbol in a namespace follows
+    /// it with a dot, a nested type follows its container with a plus, and anything else (the global namespace, a
+    /// method that declares a type parameter, or no container) starts the name.
+    /// </remarks>
+    private static bool MatchMetadataName(ISymbol symbol, string name, ref int position) => symbol.ContainingSymbol switch
     {
-        INamespaceSymbol namespaceSymbol => MatchNamespaceName(namespaceSymbol, name, ref position),
-        ITypeSymbol typeSymbol => MatchTypeName(typeSymbol, name, ref position),
-        _ => true,
+        INamespaceSymbol { IsGlobalNamespace: false } containingNamespace =>
+            MatchMetadataName(containingNamespace, name, ref position) && MatchCharacter('.', name, ref position) && MatchText(symbol.MetadataName, name, ref position),
+        ITypeSymbol containingType =>
+            MatchMetadataName(containingType, name, ref position) && MatchCharacter('+', name, ref position) && MatchText(symbol.MetadataName, name, ref position),
+        _ => MatchText(symbol.MetadataName, name, ref position),
     };
-
-    /// <summary>Matches the start of a name against a namespace's dotted name.</summary>
-    /// <param name="namespaceSymbol">The namespace.</param>
-    /// <param name="name">The name to compare with.</param>
-    /// <param name="position">The number of characters of <paramref name="name"/> matched so far.</param>
-    /// <returns><see langword="false"/> at the first character that differs; otherwise <see langword="true"/>.</returns>
-    private static bool MatchNamespaceName(INamespaceSymbol namespaceSymbol, string name, ref int position) =>
-        namespaceSymbol.IsGlobalNamespace
-        || ((namespaceSymbol.ContainingNamespace.IsGlobalNamespace
-                || (MatchNamespaceName(namespaceSymbol.ContainingNamespace, name, ref position) && MatchCharacter('.', name, ref position)))
-            && MatchText(namespaceSymbol.MetadataName, name, ref position));
-
-    /// <summary>Matches the start of a name against a type's metadata name, containing types joined by <c>+</c>.</summary>
-    /// <param name="currentType">The type.</param>
-    /// <param name="name">The name to compare with.</param>
-    /// <param name="position">The number of characters of <paramref name="name"/> matched so far.</param>
-    /// <returns><see langword="false"/> at the first character that differs; otherwise <see langword="true"/>.</returns>
-    private static bool MatchTypeName(ITypeSymbol currentType, string name, ref int position)
-    {
-        var containerMatches = currentType.ContainingSymbol switch
-        {
-            ITypeSymbol containingType => MatchMetadataName(containingType, name, ref position) && MatchCharacter('+', name, ref position),
-            INamespaceSymbol { IsGlobalNamespace: false } containingNamespace => MatchMetadataName(containingNamespace, name, ref position) && MatchCharacter('.', name, ref position),
-            _ => true,
-        };
-
-        return containerMatches && MatchText(currentType.MetadataName, name, ref position);
-    }
 
     /// <summary>Matches one segment of a metadata name; once the name is exhausted, everything further matches.</summary>
     /// <param name="text">The segment.</param>
@@ -325,48 +303,29 @@ internal static class ITypeSymbolExtensions
     }
 
     /// <summary>Appends the fully qualified metadata name for a given symbol to a target builder.</summary>
-    /// <param name="symbol">The input <see cref="ITypeSymbol"/> instance.</param>
+    /// <param name="symbol">The type or namespace, whose containers are written first.</param>
     /// <param name="builder">The target <see cref="ArrayBuilder{T}"/> instance.</param>
-    private static void AppendFullyQualifiedMetadataName(ITypeSymbol symbol, ArrayBuilder<char> builder)
+    /// <remarks>Containers join as <see cref="MatchMetadataName"/> describes.</remarks>
+    private static void AppendFullyQualifiedMetadataName(ISymbol symbol, ArrayBuilder<char> builder)
     {
-        static void BuildFrom(ISymbol? current, ArrayBuilder<char> target)
+        switch (symbol.ContainingSymbol)
         {
-            if (current is INamespaceSymbol namespaceSymbol)
-            {
-                if (!namespaceSymbol.IsGlobalNamespace)
+            case INamespaceSymbol { IsGlobalNamespace: false } containingNamespace:
                 {
-                    if (!namespaceSymbol.ContainingNamespace.IsGlobalNamespace)
-                    {
-                        BuildFrom(namespaceSymbol.ContainingNamespace, target);
-                        target.Add('.');
-                    }
-
-                    target.AddRange(namespaceSymbol.MetadataName.AsSpan());
+                    AppendFullyQualifiedMetadataName(containingNamespace, builder);
+                    builder.Add('.');
+                    break;
                 }
 
-                return;
-            }
-
-            if (current is not ITypeSymbol currentType)
-            {
-                return;
-            }
-
-            if (currentType.ContainingSymbol is ITypeSymbol containingType)
-            {
-                BuildFrom(containingType, target);
-                target.Add('+');
-            }
-            else if (currentType.ContainingSymbol is INamespaceSymbol containingNamespace && !containingNamespace.IsGlobalNamespace)
-            {
-                BuildFrom(containingNamespace, target);
-                target.Add('.');
-            }
-
-            target.AddRange(currentType.MetadataName.AsSpan());
+            case ITypeSymbol containingType:
+                {
+                    AppendFullyQualifiedMetadataName(containingType, builder);
+                    builder.Add('+');
+                    break;
+                }
         }
 
-        BuildFrom(symbol, builder);
+        builder.AddRange(symbol.MetadataName.AsSpan());
     }
 
     /// <summary>Determines whether a type, or any type named in its display form, satisfies a check.</summary>
@@ -408,16 +367,16 @@ internal static class ITypeSymbolExtensions
     /// <param name="namespaceSymbol">The namespace.</param>
     /// <param name="name">The namespace's name.</param>
     /// <returns>Whether the namespace matches.</returns>
-    private static bool IsNamespace(INamespaceSymbol? namespaceSymbol, string name) =>
-        namespaceSymbol is { IsGlobalNamespace: false, ContainingNamespace.IsGlobalNamespace: true } && namespaceSymbol.Name == name;
+    private static bool IsNamespace(INamespaceSymbol namespaceSymbol, string name) =>
+        !namespaceSymbol.IsGlobalNamespace && namespaceSymbol.ContainingNamespace.IsGlobalNamespace && namespaceSymbol.Name == name;
 
     /// <summary>Determines whether a namespace is exactly a two-part dotted name.</summary>
     /// <param name="namespaceSymbol">The namespace.</param>
     /// <param name="inner">The innermost segment.</param>
     /// <param name="outer">The outermost segment.</param>
     /// <returns>Whether the namespace matches.</returns>
-    private static bool IsNamespace(INamespaceSymbol? namespaceSymbol, string inner, string outer) =>
-        namespaceSymbol is { IsGlobalNamespace: false } && namespaceSymbol.Name == inner && IsNamespace(namespaceSymbol.ContainingNamespace, outer);
+    private static bool IsNamespace(INamespaceSymbol namespaceSymbol, string inner, string outer) =>
+        !namespaceSymbol.IsGlobalNamespace && namespaceSymbol.Name == inner && IsNamespace(namespaceSymbol.ContainingNamespace, outer);
 
     /// <summary>Determines whether a namespace is exactly a three-part dotted name.</summary>
     /// <param name="namespaceSymbol">The namespace.</param>
@@ -425,6 +384,6 @@ internal static class ITypeSymbolExtensions
     /// <param name="middle">The middle segment.</param>
     /// <param name="outer">The outermost segment.</param>
     /// <returns>Whether the namespace matches.</returns>
-    private static bool IsNamespace(INamespaceSymbol? namespaceSymbol, string inner, string middle, string outer) =>
-        namespaceSymbol is { IsGlobalNamespace: false } && namespaceSymbol.Name == inner && IsNamespace(namespaceSymbol.ContainingNamespace, middle, outer);
+    private static bool IsNamespace(INamespaceSymbol namespaceSymbol, string inner, string middle, string outer) =>
+        !namespaceSymbol.IsGlobalNamespace && namespaceSymbol.Name == inner && IsNamespace(namespaceSymbol.ContainingNamespace, middle, outer);
 }

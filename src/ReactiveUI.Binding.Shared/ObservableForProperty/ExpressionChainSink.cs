@@ -225,7 +225,7 @@ public sealed class ExpressionChainSink<TSender, TValue> : IObservable<IObserved
         /// <param name="parentMissing">Whether the leaf's parent was null.</param>
         /// <param name="value">The leaf value when the parent is present.</param>
         /// <param name="fromKicker">Whether this is the read that follows attaching a link subscription.</param>
-        private void Emit(bool parentMissing, object? value, bool fromKicker = false)
+        private void Emit(bool parentMissing, object? value, bool fromKicker)
         {
             if (_skipNext)
             {
@@ -344,7 +344,7 @@ public sealed class ExpressionChainSink<TSender, TValue> : IObservable<IObserved
                     _subscription.Disposable = null;
                     if (_isLeaf)
                     {
-                        _sink.Emit(parentMissing: true, null);
+                        _sink.Emit(parentMissing: true, null, fromKicker: false);
                     }
                     else
                     {
@@ -385,7 +385,7 @@ public sealed class ExpressionChainSink<TSender, TValue> : IObservable<IObserved
                         return;
                     }
 
-                    Push(ReadValue(change.Sender));
+                    Push(ReadValue(change.Sender), fromKicker: false);
                 }
             }
 
@@ -404,7 +404,7 @@ public sealed class ExpressionChainSink<TSender, TValue> : IObservable<IObserved
             /// <summary>Forwards this link's value to the next level, or emits it at the leaf.</summary>
             /// <param name="value">The value this link produced.</param>
             /// <param name="fromKicker">Whether this is the read that follows attaching the subscription.</param>
-            private void Push(object? value, bool fromKicker = false)
+            private void Push(object? value, bool fromKicker)
             {
                 if (_isLeaf)
                 {

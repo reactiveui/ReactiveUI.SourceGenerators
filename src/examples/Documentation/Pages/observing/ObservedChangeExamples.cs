@@ -28,6 +28,9 @@ public static class ObservedChangeExamples
     /// <summary>The title of the checkout issue.</summary>
     private const string CheckoutTitle = "Checkout button unresponsive on Safari";
 
+    /// <summary>The account name of the person the checkout issue is assigned to.</summary>
+    private const string PriyaLogin = "priya-nair";
+
     /// <summary>Reads the sender and the value of each change to a to-do title.</summary>
     public static void ReadSenderAndValueOfEachChange()
     {
@@ -93,7 +96,7 @@ public static class ObservedChangeExamples
     /// <summary>Names the property a change describes, including every step of a path.</summary>
     public static void NameThePropertyOfAChange()
     {
-        Issue issue = new Issue { Number = CheckoutNumber, Title = CheckoutTitle, Assignee = new User { Login = "priya-nair" } };
+        Issue issue = new Issue { Number = CheckoutNumber, Title = CheckoutTitle, Assignee = new User { Login = PriyaLogin } };
         Expression<Func<Issue, string>> title = x => x.Title;
         Expression<Func<Issue, string>> assigneeLogin = x => x.Assignee!.Login;
 

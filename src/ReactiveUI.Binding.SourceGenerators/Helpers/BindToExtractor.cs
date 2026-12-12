@@ -87,12 +87,13 @@ internal static class BindToExtractor
             hasConversionHint,
             hasConverterOverride,
             targetExpressionText,
-            InterceptableLocationReader.Read(semanticModel, invocation, ct),
-            ViewThreadPluginRegistry.InvokerFor(targetType, semanticModel.Compilation),
-            scope.Call)
+            InterceptableLocationReader.Read(semanticModel, invocation, ct))
         {
+            TargetViewThreadInvoker = ViewThreadPluginRegistry.InvokerFor(targetType, semanticModel.Compilation),
+            Host = scope.Call,
             Conversion = ConversionPluginRegistry.Select(sourceValueType, targetValueType, semanticModel.Compilation),
             SetMethod = SetMethodPluginRegistry.Select(sourceValueType, targetValueType),
+            HasNullableSourceValue = sourceValueType.IsReferenceType && sourceValueType.NullableAnnotation == NullableAnnotation.Annotated,
         };
     }
 

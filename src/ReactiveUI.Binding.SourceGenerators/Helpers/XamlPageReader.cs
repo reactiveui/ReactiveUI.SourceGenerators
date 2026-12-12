@@ -116,7 +116,7 @@ internal static class XamlPageReader
             Collect(child, readsName, defaultAccessibility, elements);
         }
 
-        return new(className, new([.. elements]), ReadRoot(root));
+        return new(className, new([.. elements])) { Root = ReadRoot(root) };
     }
 
     /// <summary>Maps an <c>x:FieldModifier</c> value to accessibility keywords.</summary>

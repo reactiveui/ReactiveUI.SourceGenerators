@@ -60,8 +60,8 @@ public class CallSiteHostingTests
     [Arguments("class", "notnull", "class, IA, IB")]
     public async Task TypeParameterConstraints_With_KeepsTheStrongerKind(string? first, string? second, string expected)
     {
-        var combined = new CallSiteHosting.TypeParameterConstraints(first, ["IA"], false)
-            .With(new(second, ["IA", "IB"], false));
+        var combined = new CallSiteHosting.TypeParameterConstraints(first, ["IA"], false, HasClassType: false)
+            .With(new(second, ["IA", "IB"], false, HasClassType: false));
 
         await Assert.That(combined.Format()).IsEqualTo(expected);
     }
@@ -74,7 +74,7 @@ public class CallSiteHostingTests
     [Arguments(true, false)]
     [Arguments(false, true)]
     public async Task TypeParameterConstraints_With_KeepsAConstructorConstraintFromEither(bool first, bool second) =>
-        await Assert.That(new CallSiteHosting.TypeParameterConstraints(ClassKind, [], first).With(new(ClassKind, [], second)).Format())
+        await Assert.That(new CallSiteHosting.TypeParameterConstraints(ClassKind, [], first, HasClassType: false).With(new(ClassKind, [], second, HasClassType: false)).Format())
             .IsEqualTo("class, new()");
 
     /// <summary>A constructor constraint is written last, and not at all beside a value-type kind, which C# refuses.</summary>
@@ -86,7 +86,7 @@ public class CallSiteHostingTests
     [Arguments("struct", "struct")]
     [Arguments("unmanaged", "unmanaged")]
     public async Task TypeParameterConstraints_Format_PlacesTheConstructorConstraint(string kind, string expected) =>
-        await Assert.That(new CallSiteHosting.TypeParameterConstraints(kind, [], true).Format()).IsEqualTo(expected);
+        await Assert.That(new CallSiteHosting.TypeParameterConstraints(kind, [], true, HasClassType: false).Format()).IsEqualTo(expected);
 
     /// <summary>A class type constraint already makes the type parameter a reference type, so the class constraint is left out (CS0450).</summary>
     /// <param name="stubKind">The kind constraint the called method's own type parameter declares.</param>
@@ -96,10 +96,23 @@ public class CallSiteHostingTests
     [Arguments("class?")]
     public async Task TypeParameterConstraints_Format_ClassTypeConstraintReplacesTheClassKind(string stubKind)
     {
-        var combined = new CallSiteHosting.TypeParameterConstraints(stubKind, [], false)
+        var combined = new CallSiteHosting.TypeParameterConstraints(stubKind, [], false, HasClassType: false)
             .With(new(null, ["ViewModel"], false, HasClassType: true));
 
         await Assert.That(combined.Format()).IsEqualTo("ViewModel");
+    }
+
+    /// <summary>A class type constraint from either side is kept when the two are combined.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task TypeParameterConstraints_With_KeepsAClassTypeConstraintFromTheFirstSide()
+    {
+        const string BaseClass = "ViewModelBase";
+        var combined = new CallSiteHosting.TypeParameterConstraints(ClassKind, [BaseClass], false, HasClassType: true)
+            .With(new(ClassKind, [], false, HasClassType: false));
+
+        await Assert.That(combined.HasClassType).IsTrue();
+        await Assert.That(combined.Format()).IsEqualTo(BaseClass);
     }
 
     /// <summary>An interface constraint leaves the class constraint in place.</summary>
@@ -107,8 +120,8 @@ public class CallSiteHostingTests
     [Test]
     public async Task TypeParameterConstraints_Format_InterfaceConstraintKeepsTheClassKind()
     {
-        var combined = new CallSiteHosting.TypeParameterConstraints(ClassKind, [], false)
-            .With(new(null, ["IViewModel"], false));
+        var combined = new CallSiteHosting.TypeParameterConstraints(ClassKind, [], false, HasClassType: false)
+            .With(new(null, ["IViewModel"], false, HasClassType: false));
 
         await Assert.That(combined.Format()).IsEqualTo("class, IViewModel");
     }
@@ -117,7 +130,7 @@ public class CallSiteHostingTests
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]
     public async Task TypeParameterConstraints_Format_WithoutConstraints_ReturnsNull() =>
-        await Assert.That(new CallSiteHosting.TypeParameterConstraints(null, [], false).Format()).IsNull();
+        await Assert.That(new CallSiteHosting.TypeParameterConstraints(null, [], false, HasClassType: false).Format()).IsNull();
 
     /// <summary>Every kind of constraint is repeated, and a type parameter with none gets no clause.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>

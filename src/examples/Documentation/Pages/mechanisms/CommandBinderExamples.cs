@@ -161,7 +161,7 @@ public static class CommandBinderExamples
     public static async Task BindButtonWithParameterStream(StorageBrowserViewModel browser, StorageBrowserView view, Signal<UploadRequest> uploads)
     {
         IAwaitSignal<IReadOnlyList<StorageObject>> stored = browser.WhenChanged(static x => x.Objects)
-            .Where(static objects => objects.Any(static item => item.Key == ScreenshotName)).Take(1).GetAwaiter();
+            .Where(static objects => objects.Any(static item => item.Name == ScreenshotName)).Take(1).GetAwaiter();
 
         using (view.BindCommand(browser, static x => x.UploadCommand, static v => v.UploadButton, uploads))
         {
@@ -316,7 +316,7 @@ public static class CommandBinderExamples
 
         int objectCount = browser.Objects.Count;
         IAwaitSignal<IReadOnlyList<StorageObject>> stored = browser.WhenChanged(static x => x.Objects)
-            .Where(static objects => objects.Any(static item => item.Key == ThirdScreenshotName))
+            .Where(static objects => objects.Any(static item => item.Name == ThirdScreenshotName))
             .Take(1)
             .GetAwaiter();
 
@@ -333,7 +333,7 @@ public static class CommandBinderExamples
         }
 
         Console.WriteLine($"One file uploaded: {browser.Objects.Count == objectCount + 1}");
-        Console.WriteLine($"The first file was dropped: {!browser.Objects.Any(static item => item.Key == SecondScreenshotName)}");
+        Console.WriteLine($"The first file was dropped: {!browser.Objects.Any(static item => item.Name == SecondScreenshotName)}");
 
         // Output:
         // No command yet, nothing uploaded: True

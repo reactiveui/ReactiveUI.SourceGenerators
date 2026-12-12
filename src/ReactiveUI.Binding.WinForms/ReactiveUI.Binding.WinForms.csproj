@@ -51,7 +51,6 @@
     <Compile Include="$(MSBuildThisFileDirectory)..\ReactiveUI.Binding.Shared\Polyfills\IsExternalInit.cs" Link="Shared\Binding\Polyfills\IsExternalInit.cs"/>
     <Compile Include="$(MSBuildThisFileDirectory)..\ReactiveUI.Binding.Shared\Polyfills\NotNullAttribute.cs" Link="Shared\Binding\Polyfills\NotNullAttribute.cs"/>
     <Compile Include="$(MSBuildThisFileDirectory)..\ReactiveUI.Binding.Shared\Polyfills\CallerArgumentExpressionAttribute.cs" Link="Shared\Binding\Polyfills\CallerArgumentExpressionAttribute.cs"/>
-    <Compile Include="$(MSBuildThisFileDirectory)..\ReactiveUI.Binding.Shared\Polyfills\DoesNotReturnIfAttribute.cs" Link="Shared\Binding\Polyfills\DoesNotReturnIfAttribute.cs"/>
   </ItemGroup>
 
 </Project>

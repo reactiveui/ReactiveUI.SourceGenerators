@@ -41,6 +41,9 @@ public static class PropertyValuesExamples
     /// <summary>The account name of the person the issue is assigned to.</summary>
     private const string PriyaLogin = "priya-nair";
 
+    /// <summary>The account name of the person who reported the issue.</summary>
+    private const string MariaLogin = "maria-santos";
+
     /// <summary>The display name of the person the issue is assigned to.</summary>
     private const string PriyaName = "Priya Nair";
 
@@ -96,7 +99,7 @@ public static class PropertyValuesExamples
     private static readonly User _priya = new() { Login = PriyaLogin, DisplayName = PriyaName };
 
     /// <summary>The person who reported the issue.</summary>
-    private static readonly User _maria = new() { Login = "maria-santos", DisplayName = "Maria Santos" };
+    private static readonly User _maria = new() { Login = MariaLogin, DisplayName = "Maria Santos" };
 
     /// <summary>The payee of the transfer.</summary>
     private static readonly Payee _landlord = new(PayeeId, "Harbour Realty", "062-000 1234 5678", PayeeLimit);

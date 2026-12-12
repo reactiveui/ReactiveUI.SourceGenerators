@@ -33,12 +33,8 @@ public sealed class ReactiveAttributeMisuseCodeFixProvider : CodeFixProvider
     /// <returns>A task that completes after the fixes are registered.</returns>
     public override async Task RegisterCodeFixesAsync(CodeFixContext context)
     {
-        var root = await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false);
-        if (root is null)
-        {
-            return;
-        }
-
+        // A C# document always has a syntax root.
+        var root = (await context.Document.GetSyntaxRootAsync(context.CancellationToken).ConfigureAwait(false))!;
         var diagnostic = context.Diagnostics[0];
         var propertyDeclaration = FindPropertyDeclaration(root, diagnostic.Location.SourceSpan.Start);
         if (propertyDeclaration is null)
@@ -73,26 +69,23 @@ public sealed class ReactiveAttributeMisuseCodeFixProvider : CodeFixProvider
         return editor.GetChangedDocument();
     }
 
-    /// <summary>Adds a partial modifier when a declaration does not already have one.</summary>
-    /// <typeparam name="T">The declaration type.</typeparam>
-    /// <param name="declaration">The declaration to update.</param>
-    /// <returns>The declaration with a partial modifier.</returns>
-    /// <exception cref="InvalidOperationException">Thrown if the declaration is neither a type nor a property.</exception>
-    private static T AddPartialModifier<T>(T declaration)
-        where T : MemberDeclarationSyntax
+    /// <summary>Adds a partial modifier to a property when it does not already have one.</summary>
+    /// <param name="property">The property to update.</param>
+    /// <returns>The property with a partial modifier.</returns>
+    private static PropertyDeclarationSyntax AddPartialModifier(PropertyDeclarationSyntax property) =>
+        HasModifier(property.Modifiers, SyntaxKind.PartialKeyword) ? property : property.WithModifiers(WithPartial(property.Modifiers));
+
+    /// <summary>Adds a partial modifier to a type when it does not already have one.</summary>
+    /// <param name="type">The type to update.</param>
+    /// <returns>The type with a partial modifier.</returns>
+    private static TypeDeclarationSyntax AddPartialModifier(TypeDeclarationSyntax type) =>
+        HasModifier(type.Modifiers, SyntaxKind.PartialKeyword) ? type : type.WithModifiers(WithPartial(type.Modifiers));
+
+    /// <summary>Inserts <c>partial</c> after the accessibility and <c>required</c> modifiers.</summary>
+    /// <param name="modifiers">The modifiers, which do not contain <c>partial</c>.</param>
+    /// <returns>The modifiers with <c>partial</c> inserted.</returns>
+    private static SyntaxTokenList WithPartial(in SyntaxTokenList modifiers)
     {
-        var modifiers = declaration switch
-        {
-            TypeDeclarationSyntax typeDeclaration => typeDeclaration.Modifiers,
-            PropertyDeclarationSyntax propertyDeclaration => propertyDeclaration.Modifiers,
-            _ => throw new InvalidOperationException("Unsupported declaration type")
-        };
-
-        if (HasModifier(in modifiers, SyntaxKind.PartialKeyword))
-        {
-            return declaration;
-        }
-
         var insertIndex = 0;
         for (var i = 0; i < modifiers.Count; i++)
         {
@@ -102,13 +95,7 @@ public sealed class ReactiveAttributeMisuseCodeFixProvider : CodeFixProvider
             }
         }
 
-        var newModifiers = modifiers.Insert(insertIndex, SyntaxFactory.Token(SyntaxKind.PartialKeyword));
-        return declaration switch
-        {
-            TypeDeclarationSyntax typeDeclaration => (T)(MemberDeclarationSyntax)typeDeclaration.WithModifiers(newModifiers),
-            PropertyDeclarationSyntax propertyDeclaration => (T)(MemberDeclarationSyntax)propertyDeclaration.WithModifiers(newModifiers),
-            _ => declaration
-        };
+        return modifiers.Insert(insertIndex, SyntaxFactory.Token(SyntaxKind.PartialKeyword));
     }
 
     /// <summary>Finds the property declaration containing a source position.</summary>

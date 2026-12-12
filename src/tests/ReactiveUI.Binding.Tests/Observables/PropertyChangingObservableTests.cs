@@ -225,10 +225,10 @@ public partial class PropertyChangingObservableTests
 
         _ = observable.Subscribe(new AnonymousObserver<string>(results.Add, static _ => { }, static () => { }));
 
-        vm.RaisePropertyChanging(string.Empty);
+        vm.RaisePropertyChanging(string.Empty, beforeRaise: null);
         await Assert.That(results).Count().IsEqualTo(ExpectedTwoEmissions);
 
-        vm.RaisePropertyChanging(null);
+        vm.RaisePropertyChanging(null, beforeRaise: null);
         await Assert.That(results).Count().IsEqualTo(ExpectedThreeEmissions);
     }
 
@@ -277,7 +277,7 @@ public partial class PropertyChangingObservableTests
         subscription.Dispose();
 
         // Fire event after dispose - should be safely ignored
-        vm.RaisePropertyChanging("Name");
+        vm.RaisePropertyChanging("Name", beforeRaise: null);
 
         // Only the initial value should have been emitted
         await Assert.That(results).Count().IsEqualTo(1);
@@ -370,7 +370,7 @@ public partial class PropertyChangingObservableTests
         /// <param name="propertyName">The name of the property that is changing.</param>
         /// <param name="beforeRaise">An action to run after capturing the event handlers.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void RaisePropertyChanging(string? propertyName, Action? beforeRaise = null)
+        public void RaisePropertyChanging(string? propertyName, Action? beforeRaise)
         {
             var handlers = PropertyChanging;
             beforeRaise?.Invoke();

@@ -59,6 +59,12 @@ public class ToPropertyAnalyzerTests
     public async Task IsDirectMemberSelector_ParenthesizedLambda_ReturnsTrue() =>
         await Assert.That(ToPropertyAnalyzer.IsDirectMemberSelector(Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ParseExpression("(x) => x.Name"))).IsTrue();
 
+    /// <summary>A lambda with two parameters is not a property selector.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task IsDirectMemberSelector_TwoParameters_ReturnsFalse() =>
+        await Assert.That(ToPropertyAnalyzer.IsDirectMemberSelector(Microsoft.CodeAnalysis.CSharp.SyntaxFactory.ParseExpression("(x, y) => x.Name"))).IsFalse();
+
     /// <summary>A selector held in a variable names no property the generator can read.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]

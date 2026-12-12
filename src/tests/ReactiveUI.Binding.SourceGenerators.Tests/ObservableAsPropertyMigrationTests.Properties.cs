@@ -87,7 +87,7 @@ public partial class ObservableAsPropertyMigrationTests
 
         var rewritten = await CodeFixRunner.FixAllAsync(source, Language, cancellationToken)
             ?? throw new InvalidOperationException("Fix-all did not migrate any properties.");
-        var leftover = await CodeFixRunner.AnalyzeAsync(rewritten, Language, cancellationToken: cancellationToken);
+        var leftover = await CodeFixRunner.AnalyzeAsync(rewritten, Language, runtime: CodeFixRunner.Runtime.Lean, cancellationToken: cancellationToken);
         var unchanged = leftover.Select(diagnostic => rewritten.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length));
         await Assert.That(unchanged).IsEquivalentTo([unrewritable, "Watch", "EmptyName", "ReservedName"]);
 

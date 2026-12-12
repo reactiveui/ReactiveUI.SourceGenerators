@@ -58,6 +58,9 @@ public static class WhenChangedExamples
     /// <summary>The account name of the person the issue is assigned to.</summary>
     private const string PriyaLogin = "priya-nair";
 
+    /// <summary>The account name of the person who reported the issue.</summary>
+    private const string MariaLogin = "maria-santos";
+
     /// <summary>The display name of the person the issue is assigned to.</summary>
     private const string PriyaName = "Priya Nair";
 
@@ -137,7 +140,7 @@ public static class WhenChangedExamples
     private static readonly User _priya = new() { Login = PriyaLogin, DisplayName = PriyaName };
 
     /// <summary>The person who reported the issue.</summary>
-    private static readonly User _maria = new() { Login = "maria-santos", DisplayName = "Maria Santos" };
+    private static readonly User _maria = new() { Login = MariaLogin, DisplayName = "Maria Santos" };
 
     /// <summary>The person the issue is reassigned to.</summary>
     private static readonly User _tomas = new() { Login = TomasLogin, DisplayName = "Tomas Berg" };

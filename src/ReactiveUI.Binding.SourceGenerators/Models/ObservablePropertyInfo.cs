@@ -32,6 +32,6 @@ internal sealed record ObservablePropertyInfo(
     bool IsIndexer,
     bool IsDependencyProperty,
     bool HasChangeEvent,
-    bool IsDeclaredByType = true,
-    EquatableArray<PlatformObservationInfo> PlatformObservations = default,
-    bool SymbolsInspected = false);
+    bool IsDeclaredByType,
+    EquatableArray<PlatformObservationInfo> PlatformObservations,
+    bool SymbolsInspected);

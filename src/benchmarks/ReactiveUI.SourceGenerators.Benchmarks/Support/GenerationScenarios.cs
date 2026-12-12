@@ -44,9 +44,17 @@ internal static class GenerationScenarios
                 () => CountGenerated(GeneratorHarness.CreateDriver(corpus).RunGenerators(compilation))));
         }
 
-        scenarios.Add(CreateIncremental("Incremental-UnrelatedEdit", "Noise0.cs", UnrelatedEditTarget, "public override string ToString() => Customer ?? \"none\";"));
-        scenarios.Add(CreateIncremental("Incremental-ReactiveClassEdit", "Reactive0.cs", RelatedEditTarget, "public string FullName => LastName + \", \" + FirstName;"));
-        scenarios.Add(CreateIncremental("Incremental-ReactiveModelEdit", "Reactive0.cs", ModelEditTarget, "private int _ageInYears;"));
+        scenarios.Add(CreateIncremental("Incremental-UnrelatedEdit", "Noise0.cs", UnrelatedEditTarget, "public override string ToString() => Customer ?? \"none\";", GeneratorHarness.AllCorpus));
+        scenarios.Add(CreateIncremental("Incremental-ReactiveClassEdit", "Reactive0.cs", RelatedEditTarget, "public string FullName => LastName + \", \" + FirstName;", GeneratorHarness.AllCorpus));
+        scenarios.Add(CreateIncremental("Incremental-ReactiveModelEdit", "Reactive0.cs", ModelEditTarget, "private int _ageInYears;", GeneratorHarness.AllCorpus));
+
+        // One generator alone, so the trace holds only what one keystroke costs it.
+        scenarios.Add(CreateIncremental(
+            "Incremental-RegisterView-UnrelatedEdit",
+            "Noise0.cs",
+            UnrelatedEditTarget,
+            "public override string ToString() => Customer ?? \"none\";",
+            GeneratorCatalog.RegisterViewCorpus));
         return scenarios;
     }
 
@@ -55,12 +63,13 @@ internal static class GenerationScenarios
     /// <param name="treeName">The file name of the tree to edit.</param>
     /// <param name="find">The text to replace in that tree.</param>
     /// <param name="replace">The replacement.</param>
+    /// <param name="corpus">The corpus, which also picks the generators the driver runs.</param>
     /// <returns>The scenario.</returns>
     /// <remarks>
     /// The warm driver is never replaced, so every operation reruns from the same cached state against the same edit,
     /// which is what one keystroke costs in the IDE.
     /// </remarks>
-    private static AllocationScenario CreateIncremental(string name, string treeName, string find, string replace)
+    private static AllocationScenario CreateIncremental(string name, string treeName, string find, string replace, string corpus)
     {
         GeneratorDriver warm = null!;
         Compilation edited = null!;
@@ -69,8 +78,8 @@ internal static class GenerationScenarios
             IncrementalOperations,
             () =>
             {
-                var compilation = GeneratorHarness.BuildCompilation(GeneratorHarness.AllCorpus, Copies);
-                warm = GeneratorHarness.CreateDriver(GeneratorHarness.AllCorpus).RunGenerators(compilation);
+                var compilation = GeneratorHarness.BuildCompilation(corpus, Copies);
+                warm = GeneratorHarness.CreateDriver(corpus).RunGenerators(compilation);
                 var tree = compilation.SyntaxTrees.Single(t => Path.GetFileName(t.FilePath) == treeName);
                 var text = tree.GetText().ToString();
                 if (!text.Contains(find, StringComparison.Ordinal))

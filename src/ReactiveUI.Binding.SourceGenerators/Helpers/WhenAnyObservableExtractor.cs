@@ -80,8 +80,7 @@ internal static class WhenAnyObservableExtractor
             hasSelector,
             new([.. expressionTexts]),
             InterceptableLocationReader.Read(semanticModel, invocation, ct),
-            genericResult,
-            scope.Call);
+            genericResult) { Host = scope.Call };
     }
 
     /// <summary>

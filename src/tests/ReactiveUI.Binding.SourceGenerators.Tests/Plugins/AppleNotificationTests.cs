@@ -108,4 +108,42 @@ public class AppleNotificationTests
 
         await Assert.That(result).IsNull();
     }
+
+    /// <summary>A control whose <c>Value</c> has no <c>ValueChanged</c> event offers no native observation.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task UIKitValue_ControlWithoutValueChanged_ReturnsNull()
+    {
+        var compilation = TestHelper.CreateCompilation("""
+            namespace UIKit
+            {
+                public class UIControl { }
+                public class UISlider : UIControl { public float Value { get; set; } }
+            }
+            """);
+        var slider = compilation.GetTypeByMetadataName("UIKit.UISlider")!;
+
+        var result = UIKitValueObservation.Inspect(slider, (IPropertySymbol)slider.GetMembers("Value")[0]);
+
+        await Assert.That(result).IsNull();
+    }
+
+    /// <summary>An AppKit control whose text-change notification cannot be named offers no native observation.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task AppKit_ControlWithoutTextNotification_ReturnsNull()
+    {
+        var compilation = TestHelper.CreateCompilation("""
+            namespace AppKit
+            {
+                public class NSControl { }
+                public class NSTextField : NSControl { public string StringValue { get; set; } }
+            }
+            """);
+        var field = compilation.GetTypeByMetadataName("AppKit.NSTextField")!;
+
+        var result = AppKitObservation.Inspect(field, field.GetMembers().OfType<IPropertySymbol>().Single());
+
+        await Assert.That(result).IsNull();
+    }
 }

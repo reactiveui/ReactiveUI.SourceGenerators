@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using ReactiveUI.Binding.Fallback;
 using ReactiveUI.Binding.Tests.TestModels;
@@ -58,7 +59,7 @@ public class GeneratedConversionTests
     public async Task Convert_WithNoConverter_RunsTheGeneratedConversion()
     {
         var source = new ManualObservable<int>();
-        var observer = new RecordingObserver<Unregistered>();
+        var observer = new RecordingObserver<Unregistered>(onNext: null);
 
         using var subscription = GeneratedConversion.Convert(
             source,
@@ -81,7 +82,7 @@ public class GeneratedConversionTests
     public async Task Convert_WithATypedOverride_UsesTheOverride()
     {
         var source = new ManualObservable<int>();
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         using var subscription = GeneratedConversion.Convert(
             source,
@@ -105,7 +106,7 @@ public class GeneratedConversionTests
     public async Task Convert_WithAnUntypedOverride_UsesTheOverride()
     {
         var source = new ManualObservable<int>();
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
         var converter = new StubBindingTypeConverter(
             typeof(int),
             typeof(string),
@@ -132,7 +133,7 @@ public class GeneratedConversionTests
     {
         RegisterConverter();
         var source = new ManualObservable<RegisteredFrom>();
-        var observer = new RecordingObserver<RegisteredTo>();
+        var observer = new RecordingObserver<RegisteredTo>(onNext: null);
 
         using var subscription = GeneratedConversion.Convert<RegisteredFrom, RegisteredTo>(
             source,
@@ -158,7 +159,7 @@ public class GeneratedConversionTests
     {
         RegisterConverter();
         var source = new ManualObservable<RegisteredFrom>();
-        var observer = new RecordingObserver<RegisteredTo>();
+        var observer = new RecordingObserver<RegisteredTo>(onNext: null);
         Func<RegisteredFrom, RegisteredTo>? fallback = hasFallback ? static value => new($"assigned:{value.Text}") : null;
 
         using var subscription = GeneratedConversion.Convert(
@@ -182,7 +183,7 @@ public class GeneratedConversionTests
     {
         RegisterConverter();
         var source = new ManualObservable<RegisteredFrom>();
-        var observer = new RecordingObserver<RegisteredTo>();
+        var observer = new RecordingObserver<RegisteredTo>(onNext: null);
 
         using var subscription = GeneratedConversion.Convert<RegisteredFrom, RegisteredTo>(
             source,
@@ -236,7 +237,7 @@ public class GeneratedConversionTests
         /// <inheritdoc/>
         public bool TryConvert(int from, object? conversionHint, [MaybeNullWhen(true)] out string? result)
         {
-            result = from >= 0 ? FormattableString.Invariant($"typed:{from}") : null;
+            result = from >= 0 ? string.Create(CultureInfo.InvariantCulture, $"typed:{from}") : null;
             return result is not null;
         }
 

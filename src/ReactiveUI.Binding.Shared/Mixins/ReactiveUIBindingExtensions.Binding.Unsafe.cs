@@ -323,6 +323,34 @@ public static partial class ReactiveUIBindingExtensions
     /// <param name="viewModelProperty">The view model property path.</param>
     /// <param name="viewProperty">The view property path.</param>
     /// <param name="signalViewUpdate">The update stream, or null to observe both properties' own notifications.</param>
+    /// <returns>The binding; its change stream reports each write with the side it came from, and disposing it disconnects both directions.</returns>
+    /// <remarks>
+    /// The update stream drives the view to view model direction (<see cref="TriggerUpdate.ViewToViewModel"/>).
+    /// The view model value is written to the view first, once both sides are wired.
+    /// </remarks>
+    [RequiresUnreferencedCode(DynamicChainRequiresUnreferencedCode)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IReactiveBinding<TView, BindingChange> BindUnsafe<TViewModel, TView, TVMProp, TVProp, TDontCare>(
+        this TView view,
+        TViewModel? viewModel,
+        Expression<Func<TViewModel, TVMProp>> viewModelProperty,
+        Expression<Func<TView, TVProp>> viewProperty,
+        IObservable<TDontCare>? signalViewUpdate)
+        where TViewModel : class
+        where TView : class, IViewFor =>
+        BindUnsafe(view, viewModel, viewModelProperty, viewProperty, signalViewUpdate, TriggerUpdate.ViewToViewModel);
+
+    /// <summary>Binds a view model property and a view property in both directions, with an update stream driving one direction.</summary>
+    /// <typeparam name="TViewModel">The view model type.</typeparam>
+    /// <typeparam name="TView">The view type.</typeparam>
+    /// <typeparam name="TVMProp">The view model property type.</typeparam>
+    /// <typeparam name="TVProp">The view property type.</typeparam>
+    /// <typeparam name="TDontCare">The ignored signal payload.</typeparam>
+    /// <param name="view">The view to bind.</param>
+    /// <param name="viewModel">The view model to bind.</param>
+    /// <param name="viewModelProperty">The view model property path.</param>
+    /// <param name="viewProperty">The view property path.</param>
+    /// <param name="signalViewUpdate">The update stream, or null to observe both properties' own notifications.</param>
     /// <param name="triggerUpdate">The direction the update stream drives; see <see cref="TriggerUpdate"/>.</param>
     /// <returns>The binding; its change stream reports each write with the side it came from, and disposing it disconnects both directions.</returns>
     /// <remarks>
@@ -330,7 +358,6 @@ public static partial class ReactiveUIBindingExtensions
     /// Each signal then reads both sides at delivery on the view's owning thread, converts with the registered converters,
     /// and drops the write when the converted value equals the destination or cannot be converted.
     /// </remarks>
-    [SuppressMessage("Design", "SST2309", Justification = "The compatibility overload requires ViewToViewModel as its optional enum default.")]
     [RequiresUnreferencedCode(DynamicChainRequiresUnreferencedCode)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IReactiveBinding<TView, BindingChange> BindUnsafe<TViewModel, TView, TVMProp, TVProp, TDontCare>(
@@ -339,10 +366,50 @@ public static partial class ReactiveUIBindingExtensions
         Expression<Func<TViewModel, TVMProp>> viewModelProperty,
         Expression<Func<TView, TVProp>> viewProperty,
         IObservable<TDontCare>? signalViewUpdate,
-        TriggerUpdate triggerUpdate = TriggerUpdate.ViewToViewModel)
+        TriggerUpdate triggerUpdate)
         where TViewModel : class
         where TView : class, IViewFor =>
         RuntimeBindingFallback.Bind(view, viewModel, viewModelProperty, viewProperty, signalViewUpdate, triggerUpdate);
+
+    /// <summary>Binds a view model property and a view property in both directions with explicit conversions, with an update stream driving one direction.</summary>
+    /// <typeparam name="TViewModel">The view model type.</typeparam>
+    /// <typeparam name="TView">The view type.</typeparam>
+    /// <typeparam name="TVMProp">The view model property type.</typeparam>
+    /// <typeparam name="TVProp">The view property type.</typeparam>
+    /// <typeparam name="TDontCare">The ignored signal payload.</typeparam>
+    /// <param name="view">The view to bind.</param>
+    /// <param name="viewModel">The view model to bind.</param>
+    /// <param name="viewModelProperty">The view model property path.</param>
+    /// <param name="viewProperty">The view property path.</param>
+    /// <param name="viewModelToViewConverter">Converts a value written to the view.</param>
+    /// <param name="viewToViewModelConverter">Converts a value written to the view model.</param>
+    /// <param name="signalViewUpdate">The update stream, or null to observe both properties' own notifications.</param>
+    /// <returns>The binding; its change stream reports each write with the side it came from, and disposing it disconnects both directions.</returns>
+    /// <remarks>
+    /// The update stream drives the view to view model direction (<see cref="TriggerUpdate.ViewToViewModel"/>).
+    /// The view model value is written to the view first, once both sides are wired.
+    /// </remarks>
+    [RequiresUnreferencedCode(DynamicChainRequiresUnreferencedCode)]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static IReactiveBinding<TView, BindingChange> BindUnsafe<TViewModel, TView, TVMProp, TVProp, TDontCare>(
+        this TView view,
+        TViewModel? viewModel,
+        Expression<Func<TViewModel, TVMProp>> viewModelProperty,
+        Expression<Func<TView, TVProp>> viewProperty,
+        Func<TVMProp, TVProp> viewModelToViewConverter,
+        Func<TVProp, TVMProp> viewToViewModelConverter,
+        IObservable<TDontCare>? signalViewUpdate)
+        where TViewModel : class
+        where TView : class, IViewFor =>
+        BindUnsafe(
+            view,
+            viewModel,
+            viewModelProperty,
+            viewProperty,
+            viewModelToViewConverter,
+            viewToViewModelConverter,
+            signalViewUpdate,
+            TriggerUpdate.ViewToViewModel);
 
     /// <summary>Binds a view model property and a view property in both directions with explicit conversions, with an update stream driving one direction.</summary>
     /// <typeparam name="TViewModel">The view model type.</typeparam>
@@ -363,7 +430,6 @@ public static partial class ReactiveUIBindingExtensions
     /// The view model value is written to the view first, once both sides are wired.
     /// Each signal then reads both sides at delivery on the view's owning thread and drops the write when the converted value equals the destination.
     /// </remarks>
-    [SuppressMessage("Design", "SST2309", Justification = "The compatibility overload requires ViewToViewModel as its optional enum default.")]
     [RequiresUnreferencedCode(DynamicChainRequiresUnreferencedCode)]
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static IReactiveBinding<TView, BindingChange> BindUnsafe<TViewModel, TView, TVMProp, TVProp, TDontCare>(
@@ -374,7 +440,7 @@ public static partial class ReactiveUIBindingExtensions
         Func<TVMProp, TVProp> viewModelToViewConverter,
         Func<TVProp, TVMProp> viewToViewModelConverter,
         IObservable<TDontCare>? signalViewUpdate,
-        TriggerUpdate triggerUpdate = TriggerUpdate.ViewToViewModel)
+        TriggerUpdate triggerUpdate)
         where TViewModel : class
         where TView : class, IViewFor =>
         RuntimeBindingFallback.Bind(

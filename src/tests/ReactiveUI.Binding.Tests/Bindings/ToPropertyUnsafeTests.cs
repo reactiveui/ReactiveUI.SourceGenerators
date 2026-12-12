@@ -9,7 +9,7 @@ using System.Runtime.CompilerServices;
 namespace ReactiveUI.Binding.Tests.Bindings;
 
 /// <summary>Tests for <c>ToPropertyUnsafe</c>, which finds the property and its notifications by reflection.</summary>
-public sealed class ToPropertyUnsafeTests
+public sealed partial class ToPropertyUnsafeTests
 {
     /// <summary>The first value a test pushes.</summary>
     private const string First = "first";

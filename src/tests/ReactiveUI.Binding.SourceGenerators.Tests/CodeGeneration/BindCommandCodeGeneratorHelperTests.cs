@@ -52,9 +52,7 @@ public class BindCommandCodeGeneratorHelperTests
     [Test]
     public async Task CommandPropertyPlugin_CanHandle_WithCommandAndParameterProperties_ReturnsTrue()
     {
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasCommandProperty: true,
-            hasCommandParameterProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { HasCommandProperty = true, HasCommandParameterProperty = true });
 
         var plugin = new CommandPropertyBindingPlugin();
         var result = plugin.CanHandle(inv);
@@ -70,7 +68,7 @@ public class BindCommandCodeGeneratorHelperTests
     [Test]
     public async Task CommandPropertyPlugin_CanHandle_WithoutParameterProperty_ReturnsFalse()
     {
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(hasCommandProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { HasCommandProperty = true });
 
         var plugin = new CommandPropertyBindingPlugin();
         var result = plugin.CanHandle(inv);
@@ -97,12 +95,14 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task CommandPropertyPlugin_EmitBinding_ObservableParam_EmitsVolatilePattern()
     {
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasObservableParameter: true,
-            parameterTypeFullName: StringTypeName,
-            parameterIsReferenceType: true,
-            hasCommandProperty: true,
-            hasCommandParameterProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions
+        {
+            HasObservableParameter = true,
+            ParameterTypeFullName = StringTypeName,
+            ParameterIsReferenceType = true,
+            HasCommandProperty = true,
+            HasCommandParameterProperty = true,
+        });
 
         var plugin = new CommandPropertyBindingPlugin();
         plugin.EmitBinding(sb, inv, ViewSaveButtonName, false);
@@ -123,12 +123,14 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task CommandPropertyPlugin_EmitBinding_ValueTypeObservableParam_RecordsWithAPlainWrite()
     {
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasObservableParameter: true,
-            parameterTypeFullName: "global::System.Guid",
-            parameterIsReferenceType: false,
-            hasCommandProperty: true,
-            hasCommandParameterProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions
+        {
+            HasObservableParameter = true,
+            ParameterTypeFullName = "global::System.Guid",
+            ParameterIsReferenceType = false,
+            HasCommandProperty = true,
+            HasCommandParameterProperty = true,
+        });
 
         var plugin = new CommandPropertyBindingPlugin();
         plugin.EmitBinding(sb, inv, ViewSaveButtonName, true);
@@ -149,14 +151,16 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task CommandPropertyPlugin_EmitBinding_ExpressionParam_FollowsTheParameterStream()
     {
         var paramPath = new EquatableArray<PropertyPathSegment>(
-            [ModelFactory.CreatePropertyPathSegment(ParamName)]);
+            [ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = ParamName })]);
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasExpressionParameter: true,
-            parameterTypeFullName: StringTypeName,
-            parameterPropertyPath: paramPath,
-            hasCommandProperty: true,
-            hasCommandParameterProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions
+        {
+            HasExpressionParameter = true,
+            ParameterTypeFullName = StringTypeName,
+            ParameterPropertyPath = paramPath,
+            HasCommandProperty = true,
+            HasCommandParameterProperty = true,
+        });
 
         var plugin = new CommandPropertyBindingPlugin();
         plugin.EmitBinding(sb, inv, ViewSaveButtonName, false);
@@ -173,9 +177,7 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task CommandPropertyPlugin_EmitBinding_NoParam_AssignsOnlyTheCommand()
     {
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasCommandProperty: true,
-            hasCommandParameterProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { HasCommandProperty = true, HasCommandParameterProperty = true });
 
         var plugin = new CommandPropertyBindingPlugin();
         plugin.EmitBinding(sb, inv, ViewSaveButtonName, false);
@@ -195,9 +197,7 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task CommandPropertyPlugin_EmitBinding_RestoresTheControlOnDispose()
     {
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasCommandProperty: true,
-            hasCommandParameterProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { HasCommandProperty = true, HasCommandParameterProperty = true });
 
         var plugin = new CommandPropertyBindingPlugin();
         plugin.EmitBinding(sb, inv, ViewSaveButtonName, false);
@@ -214,9 +214,7 @@ public class BindCommandCodeGeneratorHelperTests
     [Test]
     public async Task EventEnabledPlugin_CanHandle_WithEventAndEnabled_ReturnsTrue()
     {
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            resolvedEventName: ClickName,
-            hasEnabledProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ResolvedEventName = ClickName, HasEnabledProperty = true });
 
         var plugin = new EventEnabledBindingPlugin();
         var result = plugin.CanHandle(inv);
@@ -229,9 +227,7 @@ public class BindCommandCodeGeneratorHelperTests
     [Test]
     public async Task EventEnabledPlugin_CanHandle_WithoutEvent_ReturnsFalse()
     {
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            resolvedEventName: null,
-            hasEnabledProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ResolvedEventName = null, HasEnabledProperty = true });
 
         var plugin = new EventEnabledBindingPlugin();
         var result = plugin.CanHandle(inv);
@@ -258,12 +254,14 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task EventEnabledPlugin_EmitBinding_ObservableParam_EmitsCanExecuteSync()
     {
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasObservableParameter: true,
-            parameterTypeFullName: StringTypeName,
-            parameterIsReferenceType: true,
-            resolvedEventName: ClickName,
-            hasEnabledProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions
+        {
+            HasObservableParameter = true,
+            ParameterTypeFullName = StringTypeName,
+            ParameterIsReferenceType = true,
+            ResolvedEventName = ClickName,
+            HasEnabledProperty = true,
+        });
 
         var plugin = new EventEnabledBindingPlugin();
         plugin.EmitBinding(sb, inv, ViewSaveButtonName, false);
@@ -283,14 +281,16 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task EventEnabledPlugin_EmitBinding_ExpressionParam_ReadsObservedParameter()
     {
         var paramPath = new EquatableArray<PropertyPathSegment>(
-            [ModelFactory.CreatePropertyPathSegment(ParamName)]);
+            [ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = ParamName })]);
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasExpressionParameter: true,
-            parameterTypeFullName: StringTypeName,
-            parameterPropertyPath: paramPath,
-            resolvedEventName: ClickName,
-            hasEnabledProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions
+        {
+            HasExpressionParameter = true,
+            ParameterTypeFullName = StringTypeName,
+            ParameterPropertyPath = paramPath,
+            ResolvedEventName = ClickName,
+            HasEnabledProperty = true,
+        });
 
         var plugin = new EventEnabledBindingPlugin();
         plugin.EmitBinding(sb, inv, ViewSaveButtonName, false);
@@ -307,9 +307,7 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task EventEnabledPlugin_EmitBinding_NoParam_EmitsNullParam()
     {
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            resolvedEventName: ClickName,
-            hasEnabledProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ResolvedEventName = ClickName, HasEnabledProperty = true });
 
         var plugin = new EventEnabledBindingPlugin();
         plugin.EmitBinding(sb, inv, ViewSaveButtonName, false);
@@ -326,10 +324,7 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task EventEnabledPlugin_EmitBinding_NullEventArgsType_UsesFallback()
     {
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            resolvedEventName: ClickName,
-            resolvedEventArgsTypeFullName: null,
-            hasEnabledProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ResolvedEventName = ClickName, ResolvedEventArgsTypeFullName = null, HasEnabledProperty = true });
 
         var plugin = new EventEnabledBindingPlugin();
         plugin.EmitBinding(sb, inv, ViewSaveButtonName, false);
@@ -356,7 +351,7 @@ public class BindCommandCodeGeneratorHelperTests
     [Test]
     public async Task DefaultEventPlugin_CanHandle_WithoutEvent_ReturnsFalse()
     {
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(resolvedEventName: null);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ResolvedEventName = null });
 
         var plugin = new DefaultEventBindingPlugin();
         var result = plugin.CanHandle(inv);
@@ -370,9 +365,7 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task DefaultEventPlugin_EmitBinding_NullEventArgsType_UsesFallback()
     {
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            resolvedEventName: ClickName,
-            resolvedEventArgsTypeFullName: null);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ResolvedEventName = ClickName, ResolvedEventArgsTypeFullName = null });
 
         var plugin = new DefaultEventBindingPlugin();
         plugin.EmitBinding(sb, inv, ViewSaveButtonName, false);
@@ -387,9 +380,11 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task DefaultEventPlugin_EmitBinding_WithEventArgsType_UsesSpecificType()
     {
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            resolvedEventName: ClickName,
-            resolvedEventArgsTypeFullName: "global::System.Windows.RoutedEventArgs");
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions
+        {
+            ResolvedEventName = ClickName,
+            ResolvedEventArgsTypeFullName = "global::System.Windows.RoutedEventArgs",
+        });
 
         var plugin = new DefaultEventBindingPlugin();
         plugin.EmitBinding(sb, inv, ViewSaveButtonName, false);
@@ -404,8 +399,8 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task GroupByTypeSignature_SameSignature_GroupedTogether()
     {
         const int ExpectedInvocationCount = 2;
-        var inv1 = ModelFactory.CreateBindCommandInvocationInfo(callerLineNumber: 10);
-        var inv2 = ModelFactory.CreateBindCommandInvocationInfo(callerLineNumber: 20);
+        var inv1 = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { CallerLineNumber = ModelFactory.FirstCallerLine });
+        var inv2 = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { CallerLineNumber = ModelFactory.SecondCallerLine });
         var invocations = new[] { inv1, inv2 };
 
         var groups = BindCommandCodeGenerator.GroupByTypeSignature(invocations);
@@ -420,8 +415,8 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task GroupByTypeSignature_DifferentViewTypes_SeparateGroups()
     {
         const int ExpectedGroupCount = 2;
-        var inv1 = ModelFactory.CreateBindCommandInvocationInfo(viewTypeFullName: "global::TestApp.ViewA");
-        var inv2 = ModelFactory.CreateBindCommandInvocationInfo(viewTypeFullName: "global::TestApp.ViewB");
+        var inv1 = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ViewTypeFullName = "global::TestApp.ViewA" });
+        var inv2 = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ViewTypeFullName = "global::TestApp.ViewB" });
         var invocations = new[] { inv1, inv2 };
 
         var groups = BindCommandCodeGenerator.GroupByTypeSignature(invocations);
@@ -483,9 +478,7 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task GenerateCallerArgExprOverload_WithObservableParam_IncludesWithParameter()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasObservableParameter: true,
-            parameterTypeFullName: StringTypeName);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { HasObservableParameter = true, ParameterTypeFullName = StringTypeName });
         var group = new BindCommandCodeGenerator.BindCommandTypeGroup(
             inv.ViewTypeFullName,
             inv.ViewModelTypeFullName,
@@ -509,9 +502,7 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task GenerateCallerArgExprOverload_WithExpressionParam_IncludesWithParameterExpr()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasExpressionParameter: true,
-            parameterTypeFullName: StringTypeName);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { HasExpressionParameter = true, ParameterTypeFullName = StringTypeName });
         var group = new BindCommandCodeGenerator.BindCommandTypeGroup(
             inv.ViewTypeFullName,
             inv.ViewModelTypeFullName,
@@ -535,9 +526,7 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task GenerateCallerFilePathOverload_WithObservableParam_IncludesWithParameter()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasObservableParameter: true,
-            parameterTypeFullName: StringTypeName);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { HasObservableParameter = true, ParameterTypeFullName = StringTypeName });
         var group = new BindCommandCodeGenerator.BindCommandTypeGroup(
             inv.ViewTypeFullName,
             inv.ViewModelTypeFullName,
@@ -560,9 +549,7 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task GenerateCallerFilePathOverload_WithExpressionParam_IncludesWithParameter()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasExpressionParameter: true,
-            parameterTypeFullName: StringTypeName);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { HasExpressionParameter = true, ParameterTypeFullName = StringTypeName });
         var group = new BindCommandCodeGenerator.BindCommandTypeGroup(
             inv.ViewTypeFullName,
             inv.ViewModelTypeFullName,
@@ -585,10 +572,8 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task GenerateBindCommandMethod_CommandPropertyPlugin_EmitsCommandBinding()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasCommandProperty: true,
-            hasCommandParameterProperty: true);
-        var viewModelClassInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { HasCommandProperty = true, HasCommandParameterProperty = true });
+        var viewModelClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         BindCommandCodeGenerator.GenerateBindCommandMethod(sb, inv, viewModelClassInfo, null, TESTSUFFIXName, false);
 
@@ -603,11 +588,8 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task GenerateBindCommandMethod_EventEnabledPlugin_EmitsEnabledSync()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            resolvedEventName: ClickName,
-            hasCommandProperty: false,
-            hasEnabledProperty: true);
-        var viewModelClassInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ResolvedEventName = ClickName, HasCommandProperty = false, HasEnabledProperty = true });
+        var viewModelClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         BindCommandCodeGenerator.GenerateBindCommandMethod(sb, inv, viewModelClassInfo, null, TESTSUFFIXName, false);
 
@@ -624,9 +606,8 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task GenerateBindCommandMethod_NoPlugin_EmitsThrow()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            resolvedEventName: null);
-        var viewModelClassInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ResolvedEventName = null });
+        var viewModelClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         BindCommandCodeGenerator.GenerateBindCommandMethod(sb, inv, viewModelClassInfo, null, TESTSUFFIXName, false);
 
@@ -642,9 +623,7 @@ public class BindCommandCodeGeneratorHelperTests
     {
         const int GeneratedAffinity = 5;
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasObservableParameter: true,
-            parameterTypeFullName: StringTypeName);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { HasObservableParameter = true, ParameterTypeFullName = StringTypeName });
 
         BindCommandCodeGenerator.EmitCommandAffinityCheck(sb, inv, ViewSaveButtonName, GeneratedAffinity, true);
 
@@ -674,12 +653,14 @@ public class BindCommandCodeGeneratorHelperTests
     {
         const int GeneratedAffinity = 3;
         var paramPath = new EquatableArray<PropertyPathSegment>(
-            [ModelFactory.CreatePropertyPathSegment(ParamName)]);
+            [ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = ParamName })]);
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasExpressionParameter: true,
-            parameterTypeFullName: StringTypeName,
-            parameterPropertyPath: paramPath);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions
+        {
+            HasExpressionParameter = true,
+            ParameterTypeFullName = StringTypeName,
+            ParameterPropertyPath = paramPath,
+        });
 
         BindCommandCodeGenerator.EmitCommandAffinityCheck(sb, inv, ViewSaveButtonName, GeneratedAffinity, true);
 
@@ -711,7 +692,7 @@ public class BindCommandCodeGeneratorHelperTests
         var result = BindCommandCodeGenerator.Generate(
             [],
             [],
-            new(true, true, true));
+            ModelFactory.CreateLanguageFeatures(true, true, true));
 
         await Assert.That(result).IsNull();
     }
@@ -722,10 +703,8 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task GenerateBindCommandMethod_WithObservableParam_IncludesObservableParam()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasObservableParameter: true,
-            parameterTypeFullName: StringTypeName);
-        var viewModelClassInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { HasObservableParameter = true, ParameterTypeFullName = StringTypeName });
+        var viewModelClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         BindCommandCodeGenerator.GenerateBindCommandMethod(sb, inv, viewModelClassInfo, null, TESTSUFFIXName, false);
 
@@ -744,12 +723,14 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task GenerateBindCommandMethod_WithExpressionParam_ObservesTheParameterProperty()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasExpressionParameter: true,
-            parameterTypeFullName: StringTypeName,
-            parameterPropertyPath: new EquatableArray<PropertyPathSegment>(
-                [ModelFactory.CreatePropertyPathSegment(ParamName)]));
-        var viewModelClassInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions
+        {
+            HasExpressionParameter = true,
+            ParameterTypeFullName = StringTypeName,
+            ParameterPropertyPath = new EquatableArray<PropertyPathSegment>(
+                [ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = ParamName })]),
+        });
+        var viewModelClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         BindCommandCodeGenerator.GenerateBindCommandMethod(sb, inv, viewModelClassInfo, null, TESTSUFFIXName, false);
 
@@ -768,11 +749,13 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task GenerateBindCommandMethod_ExpressionParamWithNoResolvedType_ObservesItAsObject()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasExpressionParameter: true,
-            parameterTypeFullName: null,
-            parameterPropertyPath: new EquatableArray<PropertyPathSegment>(
-                [ModelFactory.CreatePropertyPathSegment(ParamName)]));
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions
+        {
+            HasExpressionParameter = true,
+            ParameterTypeFullName = null,
+            ParameterPropertyPath = new EquatableArray<PropertyPathSegment>(
+                [ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = ParamName })]),
+        });
 
         BindCommandCodeGenerator.GenerateBindCommandMethod(sb, inv, null, null, TESTSUFFIXName, false);
 
@@ -825,9 +808,7 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task EventEnabledPlugin_EmitBinding_SupportsNullable_EmitsNullableSender()
     {
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            resolvedEventName: ClickName,
-            hasEnabledProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions { ResolvedEventName = ClickName, HasEnabledProperty = true });
 
         new EventEnabledBindingPlugin().EmitBinding(sb, inv, ViewSaveButtonName, true);
 
@@ -844,12 +825,14 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task CommandPropertyPlugin_EmitBinding_SupportsNullable_ReferenceParam_EmitsNullableLatestParam()
     {
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasObservableParameter: true,
-            parameterTypeFullName: StringTypeName,
-            parameterIsReferenceType: true,
-            hasCommandProperty: true,
-            hasCommandParameterProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions
+        {
+            HasObservableParameter = true,
+            ParameterTypeFullName = StringTypeName,
+            ParameterIsReferenceType = true,
+            HasCommandProperty = true,
+            HasCommandParameterProperty = true,
+        });
 
         new CommandPropertyBindingPlugin().EmitBinding(sb, inv, ViewSaveButtonName, true);
 
@@ -866,12 +849,14 @@ public class BindCommandCodeGeneratorHelperTests
     public async Task CommandPropertyPlugin_EmitBinding_SupportsNullable_ValueParam_KeepsNonNullableLatestParam()
     {
         var sb = WorkerBody();
-        var inv = ModelFactory.CreateBindCommandInvocationInfo(
-            hasObservableParameter: true,
-            parameterTypeFullName: "global::System.Int32",
-            parameterIsReferenceType: false,
-            hasCommandProperty: true,
-            hasCommandParameterProperty: true);
+        var inv = ModelFactory.CreateBindCommandInvocationInfo(new BindCommandInvocationOptions
+        {
+            HasObservableParameter = true,
+            ParameterTypeFullName = "global::System.Int32",
+            ParameterIsReferenceType = false,
+            HasCommandProperty = true,
+            HasCommandParameterProperty = true,
+        });
 
         new CommandPropertyBindingPlugin().EmitBinding(sb, inv, ViewSaveButtonName, true);
 
@@ -924,7 +909,7 @@ public class BindCommandCodeGeneratorHelperTests
         var result = BindCommandCodeGenerator.Generate(
             [ModelFactory.CreateBindCommandInvocationInfo()],
             [],
-            new(true, true, true));
+            ModelFactory.CreateLanguageFeatures(true, true, true));
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!).Contains("#nullable enable");
@@ -938,7 +923,7 @@ public class BindCommandCodeGeneratorHelperTests
         var result = BindCommandCodeGenerator.Generate(
             [ModelFactory.CreateBindCommandInvocationInfo()],
             [],
-            new(true, false, true));
+            ModelFactory.CreateLanguageFeatures(true, false, true));
 
         await Assert.That(result).IsNotNull();
         await Assert.That(result!).DoesNotContain("#nullable enable");

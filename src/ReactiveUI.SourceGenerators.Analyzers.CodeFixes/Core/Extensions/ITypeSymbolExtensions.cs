@@ -83,42 +83,33 @@ internal static class ITypeSymbolExtensions
     /// <summary>Appends a symbol's fully qualified metadata name to a target builder.</summary>
     /// <param name="symbol">The symbol whose metadata name will be appended.</param>
     /// <param name="builder">The target builder.</param>
-    private static void AppendFullyQualifiedMetadataName(ITypeSymbol symbol, StringBuilder builder)
+    /// <remarks>
+    /// Called for named types, whose containers are namespaces and types. A type or namespace in the global namespace
+    /// starts the name, one in another namespace follows it with a dot, and a nested type follows its container with a plus.
+    /// </remarks>
+    private static void AppendFullyQualifiedMetadataName(ISymbol symbol, StringBuilder builder)
     {
-        static void BuildFrom(ISymbol? current, StringBuilder target)
+        switch (symbol.ContainingSymbol)
         {
-            switch (current)
-            {
-                case INamespaceSymbol { ContainingNamespace.IsGlobalNamespace: false }:
-                    {
-                        BuildFrom(current.ContainingNamespace, target);
-                        _ = target.Append('.').Append(current.MetadataName);
-                        break;
-                    }
+            case INamespaceSymbol { IsGlobalNamespace: true }:
+                {
+                    _ = builder.Append(symbol.MetadataName);
+                    return;
+                }
 
-                case INamespaceSymbol { IsGlobalNamespace: false }:
-                case ITypeSymbol { ContainingSymbol: INamespaceSymbol namespaceSymbol } when namespaceSymbol.IsGlobalNamespace:
-                    {
-                        _ = target.Append(current.MetadataName);
-                        break;
-                    }
+            case INamespaceSymbol containingNamespace:
+                {
+                    AppendFullyQualifiedMetadataName(containingNamespace, builder);
+                    _ = builder.Append('.').Append(symbol.MetadataName);
+                    return;
+                }
 
-                case ITypeSymbol { ContainingSymbol: INamespaceSymbol namespaceSymbol }:
-                    {
-                        BuildFrom(namespaceSymbol, target);
-                        _ = target.Append('.').Append(current.MetadataName);
-                        break;
-                    }
-
-                case ITypeSymbol { ContainingSymbol: ITypeSymbol typeSymbol }:
-                    {
-                        BuildFrom(typeSymbol, target);
-                        _ = target.Append('+').Append(current.MetadataName);
-                        break;
-                    }
-            }
+            default:
+                {
+                    AppendFullyQualifiedMetadataName(symbol.ContainingSymbol, builder);
+                    _ = builder.Append('+').Append(symbol.MetadataName);
+                    return;
+                }
         }
-
-        BuildFrom(symbol, builder);
     }
 }

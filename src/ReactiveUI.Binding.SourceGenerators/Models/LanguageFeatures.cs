@@ -88,17 +88,17 @@ internal readonly record struct LanguageFeatures(
     bool SupportsCallerArgExpr,
     bool SupportsNullable,
     bool EmitGeneratedCodeMarkers,
-    string GeneratedNamespace = Constants.SharedGeneratedNamespace,
-    bool EmitGeneratedNamespaceImport = false,
-    bool StubHasExpressionParameters = false,
-    bool UsesReactiveRuntime = false,
-    EquatableArray<string> RuntimeNamespaceMembers = default,
-    EquatableArray<string> PrimitivesNamespaceMembers = default,
-    bool SupportsInterceptors = false,
-    bool SupportsModuleInitializer = false,
-    bool DeclaresModuleInitializerAttribute = false,
-    bool SupportsOverloadResolutionPriority = false,
-    string GeneratedClassName = Constants.GeneratedExtensionClassName)
+    string GeneratedNamespace,
+    bool EmitGeneratedNamespaceImport,
+    bool StubHasExpressionParameters,
+    bool UsesReactiveRuntime,
+    EquatableArray<string> RuntimeNamespaceMembers,
+    EquatableArray<string> PrimitivesNamespaceMembers,
+    bool SupportsInterceptors,
+    bool SupportsModuleInitializer,
+    bool DeclaresModuleInitializerAttribute,
+    bool SupportsOverloadResolutionPriority,
+    string GeneratedClassName)
 {
     /// <summary>Gets a value indicating whether call sites a dispatch cannot tell apart collapse to one.</summary>
     /// <remarks>

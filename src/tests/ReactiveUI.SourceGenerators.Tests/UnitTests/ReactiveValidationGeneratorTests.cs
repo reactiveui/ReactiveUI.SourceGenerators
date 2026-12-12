@@ -64,6 +64,88 @@ public sealed class ReactiveValidationGeneratorTests
         await Assert.That(generatedSource!).DoesNotContain("this.Unvalidated");
     }
 
+    /// <summary>
+    /// Verifies only instance <c>ReactiveProperty&lt;T&gt;</c> properties with a validation attribute are wired, and a
+    /// <c>[Display]</c> without a name leaves the property's own name.
+    /// </summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task WiresOnlyValidatedInstanceReactiveProperties()
+    {
+        const string source = """
+            using System;
+            using System.ComponentModel.DataAnnotations;
+            using ReactiveUI;
+            using ReactiveUI.SourceGenerators;
+
+            namespace Local
+            {
+                public sealed class ReactiveProperty<T, U> { }
+            }
+
+            namespace TestNs
+            {
+                [ReactiveValidation]
+                public partial class FormViewModel
+                {
+                    [Display(Description = "Shown in a tooltip")]
+                    [StringLength(5, MinimumLength = 1, ErrorMessage = "Too long")]
+                    [Obsolete]
+                    public ReactiveProperty<string> Code { get; } = new();
+
+                    [Required]
+                    public static ReactiveProperty<string> Shared { get; } = new();
+
+                    [Required]
+                    public string[] Names { get; } = [];
+
+                    [Required]
+                    public string Plain { get; } = string.Empty;
+
+                    [Required]
+                    public Local.ReactiveProperty<int, int> Pair { get; } = new();
+                }
+            }
+            """;
+
+        var (generatedSource, errors) = RunGenerator(source);
+
+        await Assert.That(errors).IsEmpty();
+        await Assert.That(generatedSource!).Contains("AddValidation(this.Code, \"Code\", ");
+        await Assert.That(generatedSource!).Contains(
+            "new global::System.ComponentModel.DataAnnotations.StringLengthAttribute(5) { MinimumLength = 1, ErrorMessage = \"Too long\" }");
+        await Assert.That(generatedSource!).DoesNotContain("ObsoleteAttribute");
+        await Assert.That(generatedSource!).DoesNotContain("this.Shared");
+        await Assert.That(generatedSource!).DoesNotContain("this.Names");
+        await Assert.That(generatedSource!).DoesNotContain("this.Plain");
+        await Assert.That(generatedSource!).DoesNotContain("this.Pair");
+    }
+
+    /// <summary>Verifies a class that is not partial gets no validation wiring.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task IgnoresNonPartialClass()
+    {
+        const string source = """
+            using System.ComponentModel.DataAnnotations;
+            using ReactiveUI;
+            using ReactiveUI.SourceGenerators;
+
+            namespace TestNs;
+
+            [ReactiveValidation]
+            public class FormViewModel
+            {
+                [Required]
+                public ReactiveProperty<string> Code { get; } = new();
+            }
+            """;
+
+        var (generatedSource, _) = RunGenerator(source);
+
+        await Assert.That(generatedSource).IsNull();
+    }
+
     /// <summary>Runs <see cref="ReactiveValidationGenerator"/> against the given source with AOT-safe <c>ReactivePropertyMixins</c> stubs.</summary>
     /// <param name="source">The C# source text.</param>
     /// <returns>The generated source text (or null) and any error diagnostics.</returns>
@@ -90,7 +172,15 @@ public sealed class ReactiveValidationGeneratorTests
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var runResult = driver.GetRunResult();
-        var generated = !runResult.GeneratedTrees.IsEmpty ? runResult.GeneratedTrees[0].ToString() : null;
+        string? generated = null;
+        foreach (var tree in runResult.GeneratedTrees)
+        {
+            if (tree.FilePath.EndsWith(".ReactiveValidation.g.cs", StringComparison.Ordinal))
+            {
+                generated = tree.ToString();
+            }
+        }
+
         var errors = outputCompilation.GetDiagnostics()
             .Where(static d => d.Severity == DiagnosticSeverity.Error)
             .ToImmutableArray();

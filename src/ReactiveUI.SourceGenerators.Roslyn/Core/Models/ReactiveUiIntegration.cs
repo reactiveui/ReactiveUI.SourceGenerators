@@ -10,8 +10,8 @@ namespace ReactiveUI.SourceGenerators.Models;
 /// <param name="HasObservedProperty">Whether the view API's assembly has ReactiveUI.Binding's <c>ObservedProperty</c>.</param>
 internal readonly record struct ReactiveUiIntegration(
     ReactiveUiApi Api,
-    ReactiveUiViewApi ViewApi = ReactiveUiViewApi.Binding,
-    bool HasObservedProperty = false)
+    ReactiveUiViewApi ViewApi,
+    bool HasObservedProperty)
 {
     /// <summary>Gets ReactiveUI.Binding's <c>ObservedProperty</c> in the view API's flavour.</summary>
     /// <remarks>Only meaningful when <see cref="HasObservedProperty"/> is set.</remarks>

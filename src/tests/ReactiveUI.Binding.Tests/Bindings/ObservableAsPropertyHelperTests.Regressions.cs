@@ -30,7 +30,7 @@ public sealed partial class ObservableAsPropertyHelperTests
     public async Task Deferred_DisposedBeforeFirstRead_ReturnsInitialValueWithoutSubscribing()
     {
         var subscriptions = 0;
-        var source = new CountingObservable<int>(() => subscriptions++);
+        var source = new CountingObservable<int>(() => subscriptions++, emitOnSubscribe: default);
         var fixture = new ObservableAsPropertyHelper<int>(source, static _ => { }, SuppliedValue, true);
 
         fixture.Dispose();
@@ -164,7 +164,7 @@ public sealed partial class ObservableAsPropertyHelperTests
     /// <typeparam name="TValue">The value type.</typeparam>
     /// <param name="onSubscribe">Runs on every subscription.</param>
     /// <param name="emitOnSubscribe">A value to emit synchronously during subscription, or none.</param>
-    private sealed class CountingObservable<TValue>(Action onSubscribe, TValue? emitOnSubscribe = default) : IObservable<TValue>
+    private sealed class CountingObservable<TValue>(Action onSubscribe, TValue? emitOnSubscribe) : IObservable<TValue>
     {
         /// <inheritdoc/>
         public IDisposable Subscribe(IObserver<TValue> observer)

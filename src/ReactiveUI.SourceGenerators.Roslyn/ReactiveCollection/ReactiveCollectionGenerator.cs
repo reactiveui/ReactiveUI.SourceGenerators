@@ -46,14 +46,7 @@ public sealed class ReactiveCollectionGenerator : IIncrementalGenerator
             context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 AttributeDefinitions.ReactiveCollectionAttributeType,
-                static (node, _) => node is VariableDeclaratorSyntax
-                {
-                    Parent.Parent: FieldDeclarationSyntax
-                    {
-                        Parent: ClassDeclarationSyntax or RecordDeclarationSyntax,
-                        AttributeLists.Count: > 0,
-                    },
-                },
+                static (node, _) => node.IsFieldOfClassOrRecord(),
                 static (context, token) => GetVariableInfo(context, token))
             .Where(static x => x is not null)
             .Select(static (x, _) => x!)
@@ -78,13 +71,10 @@ public sealed class ReactiveCollectionGenerator : IIncrementalGenerator
     private static Result<ReactiveCollectionFieldInfo?>? GetVariableInfo(in GeneratorAttributeSyntaxContext context, CancellationToken token)
     {
         using var builder = ArrayBuilder<DiagnosticInfo>.Rent();
-        var symbol = context.TargetSymbol;
-        token.ThrowIfCancellationRequested();
 
-        if (symbol is not IFieldSymbol fieldSymbol)
-        {
-            return default;
-        }
+        // The predicate passes only a field's variable, whose symbol is the field.
+        var fieldSymbol = (IFieldSymbol)context.TargetSymbol;
+        token.ThrowIfCancellationRequested();
 
         // Validate the target type
         if (!fieldSymbol.IsTargetTypeValid())
@@ -92,7 +82,7 @@ public sealed class ReactiveCollectionGenerator : IIncrementalGenerator
             builder.Add(
                     InvalidReactiveObjectError,
                     fieldSymbol,
-                    fieldSymbol.ContainingType,
+                    fieldSymbol.ContainingType.ToString(),
                     fieldSymbol.Name);
             return new(default, builder.ToEquatableArray());
         }
@@ -123,7 +113,7 @@ public sealed class ReactiveCollectionGenerator : IIncrementalGenerator
             builder.Add(
                 ReactivePropertyNameCollisionError,
                 fieldSymbol,
-                fieldSymbol.ContainingType,
+                fieldSymbol.ContainingType.ToString(),
                 fieldSymbol.Name);
             return new(default, builder.ToEquatableArray());
         }
@@ -202,11 +192,10 @@ public sealed class ReactiveCollectionGenerator : IIncrementalGenerator
     /// <summary>Gets the first declared field initializer.</summary>
     /// <param name="fieldDeclaration">The source field declaration.</param>
     /// <returns>The initializer text, when present.</returns>
-    private static string? GetInitializer(FieldDeclarationSyntax fieldDeclaration)
-    {
-        var variables = fieldDeclaration.Declaration.Variables;
-        return variables.Count > 0 ? variables[0].Initializer?.ToFullString() : null;
-    }
+    /// <remarks>A field declaration always declares at least one variable.</remarks>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static string? GetInitializer(FieldDeclarationSyntax fieldDeclaration) =>
+        fieldDeclaration.Declaration.Variables[0].Initializer?.ToFullString();
 
     /// <summary>Generates the partial declaration holding one type's reactive collection properties.</summary>
     /// <param name="properties">The properties the type declares, all sharing one <see cref="TargetInfo"/>.</param>

@@ -151,7 +151,8 @@ internal static class AttributeDataExtensions
                             continue;
                         }
 
-                        var ignoreAttribute = attributeData.AttributeClass?.GetFullyQualifiedMetadataName();
+                        // C# gives an attribute that does not resolve an error type, never a null class.
+                        var ignoreAttribute = attributeData.AttributeClass!.GetFullyQualifiedMetadataName();
                         if (attributeInfo.TypeName.Contains(ignoreAttribute))
                         {
                             continue;
@@ -238,55 +239,7 @@ internal static class AttributeDataExtensions
     /// <summary>Gets the raw value represented by a typed constant.</summary>
     /// <param name="typedConstant">The typed constant to inspect.</param>
     /// <returns>The raw value, if available.</returns>
-    private static object? TryGetRawValue(in TypedConstant typedConstant)
-    {
-        if (typedConstant.Kind == TypedConstantKind.Error)
-        {
-            return null;
-        }
-
-        return typedConstant.Type?.TypeKind == TypeKind.Enum
-            ? GetEnumRawValue(typedConstant)
-            : typedConstant.Value;
-    }
-
-    /// <summary>Gets the raw value represented by an enum typed constant.</summary>
-    /// <param name="typedConstant">The enum typed constant to inspect.</param>
-    /// <returns>The raw enum value, if available.</returns>
-    private static object? GetEnumRawValue(in TypedConstant typedConstant)
-    {
-        if (typedConstant.Value is IFieldSymbol fieldSymbol)
-        {
-            return fieldSymbol.ConstantValue;
-        }
-
-        return typedConstant.Value
-            ?? (typedConstant.Type is INamedTypeSymbol enumType
-                ? GetEnumMemberValue(enumType, typedConstant.ToCSharpString())
-                : null);
-    }
-
-    /// <summary>Gets the constant value of an enum member rendered in C# source.</summary>
-    /// <param name="enumType">The enum type containing the member.</param>
-    /// <param name="csharpValue">The rendered enum value.</param>
-    /// <returns>The enum member constant value, if it can be resolved.</returns>
-    private static object? GetEnumMemberValue(INamedTypeSymbol enumType, string csharpValue)
-    {
-        if (string.IsNullOrWhiteSpace(csharpValue))
-        {
-            return null;
-        }
-
-        var separatorIndex = csharpValue.LastIndexOf('.');
-        var enumMemberName = csharpValue[(separatorIndex + 1)..];
-        foreach (var member in enumType.GetMembers(enumMemberName))
-        {
-            if (member is IFieldSymbol enumMember)
-            {
-                return enumMember.ConstantValue;
-            }
-        }
-
-        return null;
-    }
+    /// <remarks>An enum constant's value is already its underlying number.</remarks>
+    private static object? TryGetRawValue(in TypedConstant typedConstant) =>
+        typedConstant.Kind == TypedConstantKind.Error ? null : typedConstant.Value;
 }

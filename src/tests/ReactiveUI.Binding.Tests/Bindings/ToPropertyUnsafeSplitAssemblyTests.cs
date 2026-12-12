@@ -49,7 +49,7 @@ public sealed class ToPropertyUnsafeSplitAssemblyTests
     [Arguments("ReactiveUI.Reactive.IReactiveObjectExtensions", true)]
     public async Task SplitAssembly_RaisesChangingThenChanged(string extensionsName, bool derived)
     {
-        var model = (SplitModel)CreateModel(extensionsName, derived);
+        var model = (SplitModel)CreateModel(extensionsName, derived, interfaceExtensions: false, returnsValue: false, changedOnly: false);
         using var source = new Subject<string>();
         using var helper = source.ToPropertyUnsafe(model, nameof(SplitModel.Name), Initial);
         model.Helper = helper;
@@ -68,7 +68,7 @@ public sealed class ToPropertyUnsafeSplitAssemblyTests
     [Test]
     public async Task MissingExtensions_RaisesThroughMethods()
     {
-        var model = CreateModel(null, true);
+        var model = CreateModel(null, true, interfaceExtensions: false, returnsValue: false, changedOnly: false);
         using var source = new Subject<string>();
         using var helper = source.ToPropertyUnsafe(model, nameof(SplitModel.Name), Initial);
         var raised = ReadNotifications(model);
@@ -84,7 +84,7 @@ public sealed class ToPropertyUnsafeSplitAssemblyTests
     [Test]
     public async Task InterfaceAssemblyExtensions_RaiseBothNotifications()
     {
-        var model = CreateModel(ExtensionsName, true, true);
+        var model = CreateModel(ExtensionsName, true, true, returnsValue: false, changedOnly: false);
         using var source = new Subject<string>();
         using var helper = source.ToPropertyUnsafe(model, nameof(SplitModel.Name), Initial);
         var raised = ReadNotifications(model);
@@ -103,7 +103,7 @@ public sealed class ToPropertyUnsafeSplitAssemblyTests
     [Arguments("ReactiveUI.Reactive.IReactiveObjectExtensions")]
     public async Task ReactiveRuntime_SplitAssembly_RaisesBothNotifications(string extensionsName)
     {
-        var model = (SplitModel)CreateModel(extensionsName, true);
+        var model = (SplitModel)CreateModel(extensionsName, true, interfaceExtensions: false, returnsValue: false, changedOnly: false);
         using var source = new Subject<string>();
         using var helper = ReactiveUI.Binding.Reactive.ReactiveUIBindingExtensions.ToPropertyUnsafe(source, model, nameof(SplitModel.Name), Initial);
         model.Raised.Clear();
@@ -118,7 +118,7 @@ public sealed class ToPropertyUnsafeSplitAssemblyTests
     [Test]
     public async Task ReturningExtensions_RaiseBothNotifications()
     {
-        var model = (SplitModel)CreateModel(ExtensionsName, true, returnsValue: true);
+        var model = (SplitModel)CreateModel(ExtensionsName, true, interfaceExtensions: false, returnsValue: true, changedOnly: false);
         using var source = new Subject<string>();
         using var helper = source.ToPropertyUnsafe(model, nameof(SplitModel.Name), Initial);
         model.Raised.Clear();
@@ -133,7 +133,7 @@ public sealed class ToPropertyUnsafeSplitAssemblyTests
     [Test]
     public async Task ChangedOnlyExtensions_RaiseAfterChange()
     {
-        var model = (SplitModel)CreateModel(ExtensionsName, true, changedOnly: true);
+        var model = (SplitModel)CreateModel(ExtensionsName, true, interfaceExtensions: false, returnsValue: false, changedOnly: true);
         using var source = new Subject<string>();
         using var helper = source.ToPropertyUnsafe(model, nameof(SplitModel.Name), Initial);
         model.Raised.Clear();
@@ -150,7 +150,7 @@ public sealed class ToPropertyUnsafeSplitAssemblyTests
     /// <param name="returnsValue">Whether extensions return the property name.</param>
     /// <param name="changedOnly">Whether the framework supplies only after-change extensions.</param>
     /// <returns>The independently compiled model.</returns>
-    private static object CreateModel(string? extensionsName, bool derived, bool interfaceExtensions = false, bool returnsValue = false, bool changedOnly = false)
+    private static object CreateModel(string? extensionsName, bool derived, bool interfaceExtensions, bool returnsValue, bool changedOnly)
     {
         var core = CreateModule();
         var interfaceBuilder = core.DefineType("ReactiveUI.IReactiveObject", TypeAttributes.Public | TypeAttributes.Interface | TypeAttributes.Abstract);

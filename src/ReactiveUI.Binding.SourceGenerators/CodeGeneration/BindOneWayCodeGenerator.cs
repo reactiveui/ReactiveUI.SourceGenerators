@@ -65,7 +65,8 @@ internal static class BindOneWayCodeGenerator
             inv.SourcePropertyPath,
             inv.SourcePropertyTypeFullName,
             sourceClassInfo,
-            SourceObservableVariable);
+            SourceObservableVariable,
+            brokenChainBehavior: Plugins.NullParentObservationBehavior.EmitDefault);
 
         var subscribeVar = BindingEmitterHelpers.EmitSingleStreamStages(sb, DispatchApi, inv);
 

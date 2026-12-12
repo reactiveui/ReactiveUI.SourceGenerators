@@ -21,7 +21,7 @@ namespace ReactiveUI.SourceGenerators.CodeGeneration;
 /// written in runs straight from the source text rather than through an intermediate string.
 /// </para>
 /// <para>
-/// A writer is used by one source-output callback at a time and never outlives it. <see cref="Rent"/> takes its
+/// A writer is used by one source-output callback at a time and never outlives it. <see cref="Rent()"/> takes its
 /// builder from <see cref="PooledBuilder"/>'s per-thread free list, because source-output callbacks can run
 /// concurrently and a builder grown to fit one file is large enough for the next. Nothing a writer holds reaches a
 /// pipeline model, so it has no bearing on incremental caching.
@@ -47,9 +47,15 @@ internal sealed class SourceWriter
     /// <summary>The length of the text when the current line began; equal to the length while nothing is on it.</summary>
     private int _lineStart;
 
+    /// <summary>Initializes a new instance of the <see cref="SourceWriter"/> class with the default capacity.</summary>
+    internal SourceWriter()
+        : this(DefaultCapacity)
+    {
+    }
+
     /// <summary>Initializes a new instance of the <see cref="SourceWriter"/> class.</summary>
     /// <param name="capacity">The capacity to allocate up front.</param>
-    internal SourceWriter(int capacity = DefaultCapacity)
+    internal SourceWriter(int capacity)
         : this(new StringBuilder(capacity))
     {
     }
@@ -77,11 +83,16 @@ internal sealed class SourceWriter
     internal static bool NeedsEscape(char character) =>
         character is '\\' or '"' or < ' ' or '\u007F' or '\u0085' or '\u2028' or '\u2029';
 
+    /// <summary>Rents an empty writer at level zero with the default capacity, over a builder from the thread's free list.</summary>
+    /// <returns>An empty writer.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static SourceWriter Rent() => Rent(DefaultCapacity);
+
     /// <summary>Rents an empty writer at level zero, over a builder from the thread's free list.</summary>
     /// <param name="capacity">The capacity the caller expects to need.</param>
     /// <returns>An empty writer.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static SourceWriter Rent(int capacity = DefaultCapacity) => new(PooledBuilder.Rent(capacity));
+    internal static SourceWriter Rent(int capacity) => new(PooledBuilder.Rent(capacity));
 
     /// <summary>Materializes the text and hands the builder back for reuse.</summary>
     /// <returns>The accumulated text.</returns>

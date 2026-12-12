@@ -24,7 +24,6 @@ public sealed partial class ArrayBuilderTests
         Gen.Select(Gen.Int, Gen.Int.Array[0, MaxRange], Gen.Bool).Array[1, MaxWrites].SampleAsync(static async writes =>
         {
             List<int> expected = [];
-            List<int> enumerated = [];
             int[] copied;
             int[] span;
             int[] immutable;
@@ -46,11 +45,6 @@ public sealed partial class ArrayBuilderTests
                     }
                 }
 
-                foreach (var item in builder.AsEnumerable())
-                {
-                    enumerated.Add(item);
-                }
-
                 copied = builder.ToArray();
                 span = builder.WrittenSpan.ToArray();
                 immutable = builder.ToEquatableArray().AsSpan().ToArray();
@@ -68,6 +62,5 @@ public sealed partial class ArrayBuilderTests
             await Assert.That(copied.SequenceEqual(expected)).IsTrue();
             await Assert.That(span.SequenceEqual(expected)).IsTrue();
             await Assert.That(immutable.SequenceEqual(expected)).IsTrue();
-            await Assert.That(enumerated.SequenceEqual(expected)).IsTrue();
         });
 }

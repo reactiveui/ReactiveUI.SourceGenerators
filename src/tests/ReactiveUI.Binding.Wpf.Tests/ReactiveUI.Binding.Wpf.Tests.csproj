@@ -10,8 +10,11 @@
 
   <ItemGroup>
     <Using Include="ReactiveUI.Binding"/>
+    <Using Include="ReactiveUI.Binding.Builder"/>
     <Using Include="ReactiveUI.Binding.Observables"/>
     <Using Include="ReactiveUI.Binding.Wpf"/>
+    <Using Include="ReactiveUI.Binding.Wpf.Builder"/>
+    <Using Include="Splat.Builder"/>
     <Using Include="TUnit.Core"/>
   </ItemGroup>
 

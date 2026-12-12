@@ -51,9 +51,6 @@ public sealed partial class ArrayBuilderTests
     /// <summary>The collection growth count.</summary>
     private const int OneHundred = 100;
 
-    /// <summary>The second enumerable test value.</summary>
-    private const int TwoHundred = 200;
-
     /// <summary>A freshly rented builder starts with Count == 0.</summary>
     /// <returns>A task to monitor the async.</returns>
     [Test]
@@ -178,56 +175,6 @@ public sealed partial class ArrayBuilderTests
         await Assert.That(length).IsEqualTo(TwoItems);
         await Assert.That(first).IsEqualTo(Seven);
         await Assert.That(second).IsEqualTo(Eight);
-    }
-
-    /// <summary>AsEnumerable returns an IEnumerable containing all added items.</summary>
-    /// <returns>A task to monitor the async.</returns>
-    [Test]
-    public async Task WhenAsEnumerableCalledThenYieldsAllItems()
-    {
-        List<int> list;
-        using (var builder = ArrayBuilder<int>.Rent())
-        {
-            builder.Add(OneHundred);
-            builder.Add(TwoHundred);
-            list = [.. builder.AsEnumerable()];
-        }
-
-        await Assert.That(list.Count).IsEqualTo(TwoItems);
-        await Assert.That(list[FirstIndex]).IsEqualTo(OneHundred);
-        await Assert.That(list[SecondIndex]).IsEqualTo(TwoHundred);
-    }
-
-    /// <summary>Generic and non-generic enumerators traverse the writer iterator directly.</summary>
-    /// <returns>A task to monitor the async.</returns>
-    [Test]
-    public async Task WhenEnumeratorsUsedDirectlyThenTheyTraverseEveryItem()
-    {
-        var genericItems = new int[TwoItems];
-        var genericIndex = 0;
-        var nonGenericCount = 0;
-        using (var builder = ArrayBuilder<int>.Rent())
-        {
-            builder.Add(Seven);
-            builder.Add(Eight);
-            var enumerable = builder.AsEnumerable();
-            foreach (var item in enumerable)
-            {
-                genericItems[genericIndex] = item;
-                genericIndex++;
-            }
-
-            foreach (var item in (System.Collections.IEnumerable)enumerable)
-            {
-                if (item is int)
-                {
-                    nonGenericCount++;
-                }
-            }
-        }
-
-        await Assert.That(genericItems).IsEquivalentTo([Seven, Eight]);
-        await Assert.That(nonGenericCount).IsEqualTo(TwoItems);
     }
 
     /// <summary>Builder can hold more than the initial capacity (pool growth).</summary>

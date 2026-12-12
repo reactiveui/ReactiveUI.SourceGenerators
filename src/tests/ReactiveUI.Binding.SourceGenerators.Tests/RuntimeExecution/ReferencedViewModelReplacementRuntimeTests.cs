@@ -179,7 +179,7 @@ public class ReferencedViewModelReplacementRuntimeTests
     public async Task PropertyBinding_ReferencedGenericViewBase_TracksTheFullLifecycle(bool twoWay)
     {
         var source = twoWay ? PropertySource.Replace("view.OneWayBind(", "view.Bind(", StringComparison.Ordinal) : PropertySource;
-        await AssertLifecycle(source, "first,second,later,later");
+        await AssertLifecycle(source, "first,second,later,later", reactiveRuntime: false);
     }
 
     /// <summary>Command bindings follow the referenced base and stop invoking after disposal.</summary>
@@ -237,7 +237,7 @@ public class ReferencedViewModelReplacementRuntimeTests
                 }
             }
             """;
-        await AssertLifecycle(source, "first:a,second:b,later:c,");
+        await AssertLifecycle(source, "first:a,second:b,later:c,", reactiveRuntime: false);
     }
 
     /// <summary>Generates and executes the consumer with a separately emitted view assembly.</summary>
@@ -245,7 +245,7 @@ public class ReferencedViewModelReplacementRuntimeTests
     /// <param name="expected">The expected lifecycle trace.</param>
     /// <param name="reactiveRuntime">Whether to use the System.Reactive runtime flavour.</param>
     /// <returns>The asynchronous assertion.</returns>
-    private static async Task AssertLifecycle(string source, string expected, bool reactiveRuntime = false)
+    private static async Task AssertLifecycle(string source, string expected, bool reactiveRuntime)
     {
         var baseSource = BaseSource;
         if (reactiveRuntime)

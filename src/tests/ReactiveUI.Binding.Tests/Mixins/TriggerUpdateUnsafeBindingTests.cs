@@ -22,13 +22,13 @@ public partial class TriggerUpdateUnsafeBindingTests
     /// <summary>A user edit on the view side.</summary>
     private const string EditedValue = "edited";
 
-    /// <summary>The view-first API exposes both converter and registry-based signal overloads.</summary>
+    /// <summary>The view-first API exposes converter and registry signal overloads, each with and without a direction.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
-    public async Task BindUnsafe_ExposesBothSignalOverloads()
+    public async Task BindUnsafe_ExposesSignalOverloadsWithAndWithoutDirection()
     {
         const int signalOverloadTypeParameters = 5;
-        const int expectedOverloads = 2;
+        const int expectedOverloads = 4;
         var overloads = typeof(ReactiveUIBindingExtensions).GetMethods()
             .Where(static method => method.Name == "BindUnsafe" && method.GetGenericArguments().Length == signalOverloadTypeParameters);
 
@@ -80,6 +80,23 @@ public partial class TriggerUpdateUnsafeBindingTests
         await Assert.That(changes).Count().IsEqualTo(1);
         await Assert.That(changes[0].FromViewModel).IsFalse();
         await Assert.That(changes[0].Value).IsEqualTo(EditedValue);
+    }
+
+    /// <summary>With converters and no direction, the signal still replaces the view's own notifications.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task BindUnsafe_ConvertersWithoutDirection_ViewSignalReplacesViewNotifications()
+    {
+        var model = new DispatchStubViewModel { Caption = ModelValue };
+        var view = new DispatchStubView { Caption = ViewValue };
+        using var signal = new Subject<int>();
+        using var binding = view.BindUnsafe(model, x => x.Caption, x => x.Caption, static x => x, static x => x, signal);
+
+        view.Caption = EditedValue;
+        await Assert.That(model.Caption).IsEqualTo(ModelValue);
+        signal.OnNext(0);
+
+        await Assert.That(model.Caption).IsEqualTo(EditedValue);
     }
 
     /// <summary>A model-directed stream drives later model writes while view notifications participate.</summary>
