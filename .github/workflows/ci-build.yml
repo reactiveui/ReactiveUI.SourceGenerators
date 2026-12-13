@@ -32,6 +32,10 @@ jobs:
       # The .NET 11 macOS SDK builds apps with Xcode 27.2, which only the xcode-27 image carries.
       macosRunner: xcode-27
       xcodeVersion: "27.2"
+      # The net11.0-macos Apple test app starts but never reports back to dotnet test. Capture the MTP diagnostic
+      # logs and stop a stuck test app, rather than waiting for the job timeout.
+      enableDetailedTestLogging: true
+      testTimeout: 20m
       sonarProjectKey: ReactiveUI.Binding.SourceGenerators
       sonarOrganization: reactiveui
       sonarExclusions: '**/tests/**,**/benchmarks/**,**/TestResults/**'
