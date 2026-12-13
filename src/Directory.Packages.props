@@ -7,7 +7,7 @@
   <Choose>
     <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))">
       <PropertyGroup>
-        <MauiVersion>11.0.10</MauiVersion>
+        <MauiVersion>11.0.20</MauiVersion>
       </PropertyGroup>
     </When>
     <When Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net10.0'))">
@@ -18,13 +18,13 @@
   </Choose>
 
   <PropertyGroup>
-    <RoslynCommonAnalyzersVersion>5.5.4</RoslynCommonAnalyzersVersion>
-    <ReactiveUIPrimitivesVersion>10.4.1</ReactiveUIPrimitivesVersion>
+    <RoslynCommonAnalyzersVersion>5.6.1</RoslynCommonAnalyzersVersion>
+    <ReactiveUIPrimitivesVersion>11.1.0</ReactiveUIPrimitivesVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- Testing Framework. The tests run on Microsoft Testing Platform, so do not add Microsoft.NET.Test.Sdk. -->
-    <PackageVersion Include="TUnit" Version="1.90.6"/>
+    <PackageVersion Include="TUnit" Version="1.92.1"/>
 
     <!-- Property-based tests. -->
     <PackageVersion Include="CsCheck" Version="5.0.2"/>
@@ -96,6 +96,11 @@
     <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9"/>
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))"/>
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))"/>
+
+    <!-- ReactiveUI 28.1.0 and BenchmarkDotNet's Azure.Core pull System.Text.Json 10.0.15 on .NET Framework, which
+         GHSA-jhxf-6qff-p2jg and GHSA-mr7c-36pq-2g89 cover. Transitive pinning raises it to the patched release. -->
+    <PackageVersion Include="System.Text.Json" Version="11.0.1" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))"/>
+    <PackageVersion Include="System.Text.Json" Version="10.0.16" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))"/>
 
     <!-- Test App Dependencies-->
     <PackageVersion Include="ReactiveUI" Version="28.1.0"/>
