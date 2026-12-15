@@ -20,6 +20,11 @@
     <Compile Remove="**\*.cs"/>
   </ItemGroup>
 
+  <!-- Only the app has an entry point to protect; a library head must not declare a module initializer. -->
+  <ItemGroup Condition="'$(OutputType)' != 'Exe'">
+    <Compile Remove="MainThreadContext.cs"/>
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="ReactiveUI.Binding"/>
     <Using Include="ReactiveUI.Binding.CommandBinding"/>
