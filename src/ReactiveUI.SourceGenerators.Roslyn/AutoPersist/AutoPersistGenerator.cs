@@ -112,7 +112,8 @@ public sealed class AutoPersistGenerator : IIncrementalGenerator
     {
         foreach (var attribute in symbol.GetAttributes())
         {
-            if (attribute.AttributeClass?.ToDisplayString() == attributeMetadataName)
+            // C# gives an attribute that does not resolve an error type, never a null class.
+            if (attribute.AttributeClass!.ToDisplayString() == attributeMetadataName)
             {
                 return true;
             }

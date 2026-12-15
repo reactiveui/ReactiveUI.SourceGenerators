@@ -74,8 +74,7 @@ internal sealed record TargetInfo(
     /// <summary>Makes a metadata name safe for a hint name, replacing angle brackets only when there are any.</summary>
     /// <param name="metadataName">The fully qualified metadata name.</param>
     /// <returns>The hint name.</returns>
+    /// <remarks>Only a compiler-named type, such as a file-local one, has angle brackets, and it always has both.</remarks>
     private static string ToHintName(string metadataName) =>
-        metadataName.IndexOf('<') < 0 && metadataName.IndexOf('>') < 0
-            ? metadataName
-            : metadataName.Replace('<', '_').Replace('>', '_');
+        metadataName.IndexOf('<') < 0 ? metadataName : metadataName.Replace('<', '_').Replace('>', '_');
 }

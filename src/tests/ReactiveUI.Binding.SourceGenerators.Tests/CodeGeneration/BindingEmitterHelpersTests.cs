@@ -69,10 +69,10 @@ public class BindingEmitterHelpersTests
     [Test]
     public async Task ResolveViewModelObservation_ViewDeclaresNoViewModel_ObservesTheViewModelItWasHanded()
     {
-        var view = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var view = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
         var observation = BindingEmitterHelpers.ResolveViewModelObservation(
             ModelFactory.CreateBindingInvocationInfo(),
-            ModelFactory.CreateClassBindingInfo(implementsINPC: true),
+            ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true }),
             view);
 
         await Assert.That(observation.RootVariable).IsEqualTo(ViewModelVariableName);
@@ -83,9 +83,7 @@ public class BindingEmitterHelpersTests
     [Test]
     public async Task RequiresRegistryConversion_ConverterSupplied_ReturnsFalse()
     {
-        var invocation = ModelFactory.CreateBindingInvocationInfo(
-            sourcePropertyTypeFullName: IntTypeName,
-            hasConversion: true);
+        var invocation = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { SourcePropertyTypeFullName = IntTypeName, HasConversion = true });
 
         await Assert.That(BindingEmitterHelpers.RequiresRegistryConversion(invocation)).IsFalse();
     }
@@ -105,7 +103,7 @@ public class BindingEmitterHelpersTests
     [Test]
     public async Task RequiresRegistryConversion_DifferingTypesNoConverter_ReturnsTrue()
     {
-        var invocation = ModelFactory.CreateBindingInvocationInfo(sourcePropertyTypeFullName: IntTypeName);
+        var invocation = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { SourcePropertyTypeFullName = IntTypeName });
 
         await Assert.That(BindingEmitterHelpers.RequiresRegistryConversion(invocation)).IsTrue();
     }
@@ -158,7 +156,7 @@ public class BindingEmitterHelpersTests
             sb,
             InterceptedGroup(false),
             OneWayBindCodeGenerator.DispatchApi,
-            new(SupportsCallerArgExpr: false, SupportsNullable: true, EmitGeneratedCodeMarkers: false, SupportsInterceptors: true));
+            ModelFactory.CreateLanguageFeatures(new LanguageFeaturesOptions { SupportsNullable = true, SupportsInterceptors = true }));
 
         var output = sb.ToString();
         await Assert.That(output).Contains(InterceptorMethodPrefix);
@@ -176,7 +174,7 @@ public class BindingEmitterHelpersTests
             sb,
             InterceptedGroup(true),
             OneWayBindCodeGenerator.DispatchApi,
-            new(SupportsCallerArgExpr: true, SupportsNullable: true, EmitGeneratedCodeMarkers: false, SupportsInterceptors: true));
+            ModelFactory.CreateLanguageFeatures(new LanguageFeaturesOptions { SupportsCallerArgExpr = true, SupportsNullable = true, SupportsInterceptors = true }));
 
         var output = sb.ToString();
         await Assert.That(output).Contains(InterceptorMethodPrefix);
@@ -194,7 +192,7 @@ public class BindingEmitterHelpersTests
         var observables = BindingEmitterHelpers.EmitDualStreamStages(
             sb,
             api,
-            ModelFactory.CreateBindingInvocationInfo(sourcePropertyTypeFullName: IntTypeName, isTwoWay: true, hasConverterOverride: true));
+            ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { SourcePropertyTypeFullName = IntTypeName, IsTwoWay = true, HasConverterOverride = true }));
 
         await Assert.That(observables.TargetVar).IsNotEqualTo(api.TargetObservableName);
         await Assert.That(sb.ToString()).Contains(api.OverrideForwardName);
@@ -205,14 +203,16 @@ public class BindingEmitterHelpersTests
     /// <returns>The resolved observation.</returns>
     private static BindingEmitterHelpers.ViewModelObservation ResolveWithViewModelProperty(string declaredType)
     {
-        var view = ModelFactory.CreateClassBindingInfo(
-            implementsINPC: true,
-            properties: new EquatableArray<ObservablePropertyInfo>(
-                [ModelFactory.CreateObservablePropertyInfo(ViewModelPropertyName, declaredType)]));
+        var view = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions
+        {
+            ImplementsINPC = true,
+            Properties = new EquatableArray<ObservablePropertyInfo>(
+                [ModelFactory.CreateObservablePropertyInfo(new ObservablePropertyOptions { PropertyName = ViewModelPropertyName, PropertyTypeFullName = declaredType })]),
+        });
 
         return BindingEmitterHelpers.ResolveViewModelObservation(
             ModelFactory.CreateBindingInvocationInfo(),
-            ModelFactory.CreateClassBindingInfo(implementsINPC: true),
+            ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true }),
             view);
     }
 
@@ -242,6 +242,6 @@ public class BindingEmitterHelpersTests
             IntTypeName,
             false,
             false,
-            [ModelFactory.CreateBindingInvocationInfo(hasConverterOverride: hasConverterOverride) with { Interceptor = new(1, "location") }])
+            [ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasConverterOverride = hasConverterOverride }) with { Interceptor = new(1, "location") }])
         { HasConverterOverride = hasConverterOverride };
 }

@@ -3,7 +3,6 @@
 // See the LICENSE file in the project root for full license information.
 
 using System.Runtime.CompilerServices;
-using System.Text;
 using ReactiveUI.SourceGenerators.Models;
 
 namespace ReactiveUI.SourceGenerators.CodeGeneration;
@@ -21,9 +20,6 @@ internal static class SourceWriterExtensions
 
     /// <summary>The attribute that keeps generated members out of the consumer's code coverage.</summary>
     internal const string ExcludeFromCodeCoverageAttribute = "[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]";
-
-    /// <summary>The encoding generated sources are handed to the compiler in: UTF-8 without a byte order mark.</summary>
-    internal static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
 
     /// <summary>Writes C# constructs through a writer.</summary>
     /// <param name="writer">The writer the construct is written to.</param>
@@ -49,6 +45,20 @@ internal static class SourceWriterExtensions
         /// <returns>The writer.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal SourceWriter RestoreNullableAndWarnings() => writer.Line("#nullable restore").Line("#pragma warning restore");
+
+        /// <summary>Opens a file with warnings, and with nullable annotations when the language version has them (C# 8).</summary>
+        /// <param name="supportsNullable">Whether the consumer's language version parses <c>#nullable</c>.</param>
+        /// <returns>The writer.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal SourceWriter DisableWarningsEnableNullable(bool supportsNullable) =>
+            supportsNullable ? writer.DisableWarningsEnableNullable() : writer.Line("#pragma warning disable");
+
+        /// <summary>Closes a file opened by <see cref="DisableWarningsEnableNullable(SourceWriter, bool)"/>.</summary>
+        /// <param name="supportsNullable">Whether the file enabled nullable annotations.</param>
+        /// <returns>The writer.</returns>
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal SourceWriter RestoreNullableAndWarnings(bool supportsNullable) =>
+            supportsNullable ? writer.RestoreNullableAndWarnings() : writer.Line("#pragma warning restore");
 
         /// <summary>Opens a block-scoped namespace, the only form C# 7.3 parses; the global namespace opens nothing.</summary>
         /// <param name="namespaceName">The namespace, or an empty string for the global namespace.</param>

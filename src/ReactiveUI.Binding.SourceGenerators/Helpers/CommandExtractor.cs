@@ -51,17 +51,12 @@ internal static class CommandExtractor
         }
 
         var args = invocation.ArgumentList.Arguments;
-        InvalidOperationExceptionHelper.EnsureMinimumArguments(args.Count, MinimumBindCommandArgumentCount);
-
-        // The command path comes from the 2nd argument, the control path from the 3rd.
-        var commandPropertyArg = args[1].Expression;
-        var controlPropertyArg = args[2].Expression;
-        var commandPropertyPath = SyntaxHelpers.ExtractPropertyPathFromLambda(commandPropertyArg, semanticModel, scope, ct);
-        var controlPropertyPath = SyntaxHelpers.ExtractPropertyPathFromLambda(controlPropertyArg, semanticModel, scope, ct);
-        if (commandPropertyPath is null || controlPropertyPath is null)
+        if (ReadPaths(args, semanticModel, scope, ct) is not { } paths)
         {
             return null;
         }
+
+        var (commandPropertyArg, controlPropertyArg, commandPropertyPath, controlPropertyPath) = paths;
 
         // Determine parameter overload (Expression vs IObservable withParameter). A parameter path the generator cannot
         // read would be dropped, so the call is left to fail the build instead.
@@ -97,10 +92,14 @@ internal static class CommandExtractor
             controlBinding.Capabilities.HasCommand,
             controlBinding.Capabilities.HasCommandParameter,
             controlBinding.Capabilities.HasEnabled,
-            InterceptableLocationReader.Read(semanticModel, invocation, ct),
-            sides.ViewThreadInvoker,
-            scope.Call)
-        { HasExplicitEvent = controlBinding.HasExplicitEvent, NativeCommand = controlBinding.NativeCommand, ControlViewThreadInvoker = controlBinding.ViewThreadInvoker };
+            InterceptableLocationReader.Read(semanticModel, invocation, ct))
+        {
+            ViewThreadInvoker = sides.ViewThreadInvoker,
+            Host = scope.Call,
+            HasExplicitEvent = controlBinding.HasExplicitEvent,
+            NativeCommand = controlBinding.NativeCommand,
+            ControlViewThreadInvoker = controlBinding.ViewThreadInvoker,
+        };
     }
 
     /// <summary>Searches invocation arguments for a valid <c>withParameter</c> lambda expression.</summary>
@@ -229,8 +228,7 @@ internal static class CommandExtractor
             ? null
             : new BindCommandSides(
                 viewTypeFullName,
-                viewModelTypeFullName,
-                ViewThreadPluginRegistry.InvokerFor(viewType, semanticModel.Compilation));
+                viewModelTypeFullName) { ViewThreadInvoker = ViewThreadPluginRegistry.InvokerFor(viewType, semanticModel.Compilation) };
     }
 
     /// <summary>
@@ -393,6 +391,27 @@ internal static class CommandExtractor
         var hasCommandProperty = CommandPropertyBindingPlugin.HasCommandProperties(controlLeafType, out var hasCommandParameterProperty);
         var hasEnabledProperty = EventEnabledBindingPlugin.HasEnabledProperty(controlLeafType);
         return new(hasCommandProperty, hasCommandParameterProperty, hasEnabledProperty);
+    }
+
+    /// <summary>Reads the command path from the second argument and the control path from the third.</summary>
+    /// <param name="args">The call's arguments.</param>
+    /// <param name="semanticModel">The semantic model the call is read with.</param>
+    /// <param name="scope">The code the generated binding can reach.</param>
+    /// <param name="ct">The cancellation token.</param>
+    /// <returns>The selectors and their paths, or null when either path cannot be read.</returns>
+    private static BindCommandPaths? ReadPaths(
+        SeparatedSyntaxList<ArgumentSyntax> args,
+        SemanticModel semanticModel,
+        ReachScope scope,
+        CancellationToken ct)
+    {
+        InvalidOperationExceptionHelper.EnsureMinimumArguments(args.Count, MinimumBindCommandArgumentCount);
+        var commandArgument = args[1].Expression;
+        var controlArgument = args[2].Expression;
+        return SyntaxHelpers.ExtractPropertyPathFromLambda(commandArgument, semanticModel, scope, ct) is { } commandPath
+            && SyntaxHelpers.ExtractPropertyPathFromLambda(controlArgument, semanticModel, scope, ct) is { } controlPath
+            ? new(commandArgument, controlArgument, commandPath, controlPath)
+            : null;
     }
 
     /// <summary>Command-related property capabilities detected on a control type.</summary>

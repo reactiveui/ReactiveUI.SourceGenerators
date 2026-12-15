@@ -8,12 +8,20 @@ using System.Diagnostics;
 namespace ReactiveUI.SourceGenerators.Android;
 
 /// <summary>Marks a property to be wired by the compile-time <see cref="WireUpControlsAttribute"/> generator, optionally overriding the Android resource name.</summary>
-/// <param name="resourceNameOverride">The optional <c>Resource.Id</c> member name; defaults to the property name.</param>
 [Conditional(KeepAttributes.Symbol)]
 [AttributeUsage(AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
 [DebuggerDisplay("WireUpResourceAttribute: ResourceNameOverride = {ResourceNameOverride}")]
-public sealed class WireUpResourceAttribute(string? resourceNameOverride = null) : Attribute
+public sealed class WireUpResourceAttribute : Attribute
 {
+    /// <summary>Initializes a new instance of the <see cref="WireUpResourceAttribute"/> class that wires the <c>Resource.Id</c> member named after the property.</summary>
+    public WireUpResourceAttribute()
+    {
+    }
+
+    /// <summary>Initializes a new instance of the <see cref="WireUpResourceAttribute"/> class.</summary>
+    /// <param name="resourceNameOverride">The <c>Resource.Id</c> member name, or null for the property name.</param>
+    public WireUpResourceAttribute(string? resourceNameOverride) => ResourceNameOverride = resourceNameOverride;
+
     /// <summary>Gets the optional Android <c>Resource.Id</c> member name override.</summary>
-    public string? ResourceNameOverride { get; } = resourceNameOverride;
+    public string? ResourceNameOverride { get; }
 }

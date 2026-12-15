@@ -65,8 +65,14 @@ internal sealed class ReactiveObjectRaisePlugin : IPropertyRaisePlugin
     private static PropertyRaiseInfo Describe(string owner) =>
         new(
             MechanismName,
-            new(PropertyRaiseCallKind.StaticMethod, RaiseChangedName, PropertyRaiseArgumentKind.PropertyName, owner),
-            new PropertyRaiseCall(PropertyRaiseCallKind.StaticMethod, RaiseChangingName, PropertyRaiseArgumentKind.PropertyName, owner),
+            new(
+                PropertyRaiseCallKind.StaticMethod,
+                RaiseChangedName,
+                PropertyRaiseArgumentKind.PropertyName) { Owner = owner },
+            new PropertyRaiseCall(
+                PropertyRaiseCallKind.StaticMethod,
+                RaiseChangingName,
+                PropertyRaiseArgumentKind.PropertyName) { Owner = owner },
             null);
 
     /// <summary>Determines whether a type implements an interface.</summary>

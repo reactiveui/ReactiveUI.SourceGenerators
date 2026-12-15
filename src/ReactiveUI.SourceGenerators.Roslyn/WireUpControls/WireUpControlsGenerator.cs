@@ -54,10 +54,18 @@ public sealed class WireUpControlsGenerator : IIncrementalGenerator
     /// <summary>Extracts Android view properties to wire from an attributed class.</summary>
     /// <param name="context">The generator attribute syntax context.</param>
     /// <param name="token">The cancellation token.</param>
-    /// <returns>The wire-up metadata, or <see langword="null"/> when the class is not partial.</returns>
+    /// <returns>
+    /// The wire-up metadata, or <see langword="null"/> when the class is not partial or the compilation has no Android
+    /// views to wire.
+    /// </returns>
+    /// <remarks>
+    /// Shared code in a library that also targets a framework without Android carries the attribute into that build,
+    /// where the generated method could not name <c>Android.Views.View</c>.
+    /// </remarks>
     private static WireUpControlsInfo? ExtractInfo(in GeneratorAttributeSyntaxContext context, CancellationToken token)
     {
-        if (!((ClassDeclarationSyntax)context.TargetNode).Modifiers.Any(SyntaxKind.PartialKeyword))
+        if (!((ClassDeclarationSyntax)context.TargetNode).Modifiers.Any(SyntaxKind.PartialKeyword)
+            || context.SemanticModel.Compilation.GetTypeByMetadataName(AndroidViewTypeName) is null)
         {
             return null;
         }
@@ -139,7 +147,8 @@ public sealed class WireUpControlsGenerator : IIncrementalGenerator
         resourceOverride = null;
         foreach (var attribute in property.GetAttributes())
         {
-            if (attribute.AttributeClass?.ToDisplayString() != AttributeDefinitions.WireUpResourceAttributeType)
+            // The property is declared in source, where an attribute that does not bind has an error type, never null.
+            if (attribute.AttributeClass!.ToDisplayString() != AttributeDefinitions.WireUpResourceAttributeType)
             {
                 continue;
             }
@@ -163,7 +172,8 @@ public sealed class WireUpControlsGenerator : IIncrementalGenerator
     {
         foreach (var attribute in symbol.GetAttributes())
         {
-            if (attribute.AttributeClass?.ToDisplayString() == attributeMetadataName)
+            // The symbol is declared in source, where an attribute that does not bind has an error type, never null.
+            if (attribute.AttributeClass!.ToDisplayString() == attributeMetadataName)
             {
                 return true;
             }

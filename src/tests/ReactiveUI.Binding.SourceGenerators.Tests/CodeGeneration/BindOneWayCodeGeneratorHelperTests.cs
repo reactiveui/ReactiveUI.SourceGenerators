@@ -35,8 +35,8 @@ public class BindOneWayCodeGeneratorHelperTests
     public async Task GroupByTypeSignature_SameSignature_GroupedTogether()
     {
         const int ExpectedInvocationCount = 2;
-        var inv1 = ModelFactory.CreateBindingInvocationInfo(callerLineNumber: 10);
-        var inv2 = ModelFactory.CreateBindingInvocationInfo(callerLineNumber: 20);
+        var inv1 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { CallerLineNumber = ModelFactory.FirstCallerLine });
+        var inv2 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { CallerLineNumber = ModelFactory.SecondCallerLine });
         var invocations = new[] { inv1, inv2 };
 
         var groups = BindingEmitterHelpers.GroupByTypeSignature(invocations);
@@ -51,8 +51,8 @@ public class BindOneWayCodeGeneratorHelperTests
     public async Task GroupByTypeSignature_DifferentSourceTypes_SeparateGroups()
     {
         const int ExpectedGroupCount = 2;
-        var inv1 = ModelFactory.CreateBindingInvocationInfo(sourceTypeFullName: "global::TestApp.ViewModelA");
-        var inv2 = ModelFactory.CreateBindingInvocationInfo(sourceTypeFullName: "global::TestApp.ViewModelB");
+        var inv1 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { SourceTypeFullName = "global::TestApp.ViewModelA" });
+        var inv2 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { SourceTypeFullName = "global::TestApp.ViewModelB" });
         var invocations = new[] { inv1, inv2 };
 
         var groups = BindingEmitterHelpers.GroupByTypeSignature(invocations);
@@ -161,7 +161,7 @@ public class BindOneWayCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var inv = ModelFactory.CreateBindingInvocationInfo();
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         BindOneWayCodeGenerator.GenerateBindOneWayMethod(sb, inv, classInfo, TEST00000000TESTName);
 
@@ -228,7 +228,7 @@ public class BindOneWayCodeGeneratorHelperTests
     [Test]
     public async Task FormatExtraMethodParams_WithConversion_IncludesFuncParam()
     {
-        var inv = ModelFactory.CreateBindingInvocationInfo(hasConversion: true);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasConversion = true });
 
         var result = BindOneWayCodeGenerator.FormatExtraMethodParams(inv);
 
@@ -241,7 +241,7 @@ public class BindOneWayCodeGeneratorHelperTests
     [Test]
     public async Task FormatExtraMethodParams_WithScheduler_IncludesSchedulerParam()
     {
-        var inv = ModelFactory.CreateBindingInvocationInfo(hasScheduler: true);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasScheduler = true });
 
         var result = BindOneWayCodeGenerator.FormatExtraMethodParams(inv);
 
@@ -255,8 +255,8 @@ public class BindOneWayCodeGeneratorHelperTests
     public async Task GenerateBindOneWayMethod_WithConversion_IncludesMapChain()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(hasConversion: true);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasConversion = true });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         BindOneWayCodeGenerator.GenerateBindOneWayMethod(sb, inv, classInfo, TEST00000000TESTName);
 
@@ -271,8 +271,8 @@ public class BindOneWayCodeGeneratorHelperTests
     public async Task GenerateBindOneWayMethod_WithScheduler_IncludesWitnessOnSignal()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(hasScheduler: true);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasScheduler = true });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         BindOneWayCodeGenerator.GenerateBindOneWayMethod(sb, inv, classInfo, TEST00000000TESTName);
 

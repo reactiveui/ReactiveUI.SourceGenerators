@@ -129,8 +129,7 @@ internal static class ObservationExtractor
             expectedMethodName,
             new([.. expressionTexts]),
             InterceptableLocationReader.Read(semanticModel, invocation, ct),
-            genericResult,
-            scope.Call);
+            genericResult) { Host = scope.Call };
     }
 
     /// <summary>Decides where an observation call's generated code is declared, and whether its result is a type parameter.</summary>

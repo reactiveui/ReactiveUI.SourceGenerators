@@ -2,8 +2,8 @@
   <!-- The Windows head creates real WinUI controls through the Windows App SDK, so the invoker's thread checks run
        there. Every other host runs the tests that need no Uno runtime. -->
   <PropertyGroup>
-    <TargetFrameworks>net10.0</TargetFrameworks>
-    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('Windows'))">net10.0-windows10.0.19041.0</TargetFrameworks>
+    <TargetFrameworks>$(BindingTestWindowsTargets)</TargetFrameworks>
+    <UnoDisableUNOB0025Validation Condition="!$(TargetFramework.EndsWith('-windows10.0.19041.0'))">true</UnoDisableUNOB0025Validation>
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
   </PropertyGroup>

@@ -76,7 +76,8 @@ internal static class ReactiveCommandRules
             return false;
         }
 
-        if (IsSameOrBaseOf(symbol.ContainingType, commandType))
+        // A field, property or method is always declared in a type.
+        if (IsSameOrBaseOf(symbol.ContainingType!, commandType))
         {
             expression = symbol.Name + callSuffix;
             return true;
@@ -191,11 +192,11 @@ internal static class ReactiveCommandRules
     /// <param name="candidate">The possible base type.</param>
     /// <param name="type">The type.</param>
     /// <returns><see langword="true"/> when <paramref name="candidate"/> is <paramref name="type"/> or a base of it.</returns>
-    private static bool IsSameOrBaseOf(INamedTypeSymbol? candidate, INamedTypeSymbol type)
+    private static bool IsSameOrBaseOf(INamedTypeSymbol candidate, INamedTypeSymbol type)
     {
         for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
         {
-            if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, candidate?.OriginalDefinition))
+            if (SymbolEqualityComparer.Default.Equals(current.OriginalDefinition, candidate.OriginalDefinition))
             {
                 return true;
             }

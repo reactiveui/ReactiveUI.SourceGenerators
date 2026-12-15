@@ -13,6 +13,25 @@ internal static class AndroidObservation
     /// <summary>The mechanism's identity.</summary>
     internal const string Kind = "Android";
 
+    /// <summary>The time picker, which defines four of the observable properties.</summary>
+    private const string TimePicker = "Android.Widget.TimePicker";
+
+    /// <summary>The widget that defines each observable property's contract, by property name.</summary>
+    private static readonly Dictionary<string, string> Widgets = new(StringComparer.Ordinal)
+    {
+        ["Text"] = "Android.Widget.TextView",
+        ["Value"] = "Android.Widget.NumberPicker",
+        ["Rating"] = "Android.Widget.RatingBar",
+        ["Checked"] = "Android.Widget.CompoundButton",
+        ["Date"] = "Android.Widget.CalendarView",
+        ["CurrentTab"] = "Android.Widget.TabHost",
+        ["SelectedItem"] = "Android.Widget.AdapterView",
+        ["Hour"] = TimePicker,
+        ["Minute"] = TimePicker,
+        ["CurrentHour"] = TimePicker,
+        ["CurrentMinute"] = TimePicker,
+    };
+
     /// <summary>Gets the plugin the registry selects this mechanism through.</summary>
     internal static NativeObservationPlugin Plugin { get; } =
         new(Kind, BindingAffinity.Explicit, Inspect, NativeEventSubscriptionEmitter.AppendSubscription);
@@ -53,16 +72,6 @@ internal static class AndroidObservation
     /// <summary>Names the widget that defines each observable property contract.</summary>
     /// <param name="propertyName">The observed property.</param>
     /// <returns>The native widget type, or null.</returns>
-    private static string? WidgetFor(string propertyName) => propertyName switch
-    {
-        "Text" => "Android.Widget.TextView",
-        "Value" => "Android.Widget.NumberPicker",
-        "Rating" => "Android.Widget.RatingBar",
-        "Checked" => "Android.Widget.CompoundButton",
-        "Date" => "Android.Widget.CalendarView",
-        "CurrentTab" => "Android.Widget.TabHost",
-        "SelectedItem" => "Android.Widget.AdapterView",
-        "Hour" or "Minute" or "CurrentHour" or "CurrentMinute" => "Android.Widget.TimePicker",
-        _ => null,
-    };
+    private static string? WidgetFor(string propertyName) =>
+        Widgets.TryGetValue(propertyName, out var widget) ? widget : null;
 }

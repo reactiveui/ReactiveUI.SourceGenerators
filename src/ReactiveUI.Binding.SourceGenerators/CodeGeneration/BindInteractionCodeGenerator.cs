@@ -361,7 +361,8 @@ internal static class BindInteractionCodeGenerator
             observation.Path,
             interactionType,
             observation.RootClassInfo,
-            "interactionObs");
+            "interactionObs",
+            brokenChainBehavior: Plugins.NullParentObservationBehavior.EmitDefault);
     }
 
     /// <summary>Writes the guard that leaves the binding inert until the view is given a view model.</summary>

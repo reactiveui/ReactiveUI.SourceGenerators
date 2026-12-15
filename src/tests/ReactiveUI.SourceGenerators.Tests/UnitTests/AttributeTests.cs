@@ -82,4 +82,25 @@ public class AttributeTests
     [Test]
     public async Task RoutedControlHostAttributeHoldsItsBaseType() =>
         await Assert.That(new RoutedControlHostAttribute(HostBaseType).BaseType).IsEqualTo(HostBaseType);
+
+    /// <summary><c>[WireUpResource]</c> names the property's resource unless it is given another name.</summary>
+    /// <returns>A task to monitor the async.</returns>
+    [Test]
+    public async Task WireUpResourceAttributeHoldsItsOverride()
+    {
+        await Assert.That(new ReactiveUI.SourceGenerators.Android.WireUpResourceAttribute().ResourceNameOverride).IsNull();
+        await Assert.That(new ReactiveUI.SourceGenerators.Android.WireUpResourceAttribute("submit_btn").ResourceNameOverride).IsEqualTo("submit_btn");
+    }
+
+    /// <summary><c>[RegisterView&lt;T&gt;]</c> names its view model type and keeps its contract and lifetime.</summary>
+    /// <returns>A task to monitor the async.</returns>
+    [Test]
+    public async Task GenericRegisterViewAttributeHoldsItsViewModelAndOptions()
+    {
+        var attribute = new RegisterViewAttribute<AttributeTests> { Contract = "Dialog", IsSingleton = true };
+
+        await Assert.That(attribute.ViewModelType).IsEqualTo(typeof(AttributeTests));
+        await Assert.That(attribute.Contract).IsEqualTo("Dialog");
+        await Assert.That(attribute.IsSingleton).IsTrue();
+    }
 }

@@ -79,6 +79,23 @@ public sealed class ReactiveAttributeMisuseAnalyzerTests
         await AssertDoesNotContainDiagnostic(diagnostics, ReactivePartialDiagnosticId);
     }
 
+    /// <summary>Verifies a property written outside any type, which no generator can reach, still warns.</summary>
+    /// <returns>A task that represents the asynchronous test operation.</returns>
+    [Test]
+    public async Task WhenReactiveOnPropertyOutsideATypeThenWarns()
+    {
+        const string source = """
+            namespace TestNs;
+
+            [Reactive]
+            public partial bool IsVisible { get; set; }
+            """;
+
+        var diagnostics = await GetDiagnostics(source);
+
+        await AssertContainsDiagnostic(diagnostics, ReactivePartialDiagnosticId);
+    }
+
     /// <summary>Verifies the analyzer recognizes the explicit ReactiveAttribute name.</summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>
     [Test]

@@ -52,7 +52,9 @@ public class SymbolHelpersTests
         "global::System.IObservable<int>",
         "global::TestApp.MyVm",
         true,
-        null);
+        null,
+        IsField: false,
+        IsNullableReference: false);
 
     /// <summary>Verifies GetWellKnownSymbols resolves INPC symbol from a compilation.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>

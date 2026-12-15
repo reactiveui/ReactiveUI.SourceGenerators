@@ -42,7 +42,8 @@ public class BindToCodeGeneratorHelperTests
             true,
             hasHint,
             hasOverride,
-            "x => x.Name");
+            "x => x.Name",
+            default);
         var sb = new SourceWriter().Indent().Indent();
         var memberLevel = sb.Level;
 

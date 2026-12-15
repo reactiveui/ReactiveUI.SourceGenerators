@@ -33,12 +33,12 @@ public partial class PropertyChangingObservableTests
                         expected.Add(source.Name);
                     }
 
-                    source.RaisePropertyChanging(name);
+                    source.RaisePropertyChanging(name, beforeRaise: null);
                     source.Name = alternate ? "next" : "other";
                 }
             }
 
-            source.RaisePropertyChanging(null);
+            source.RaisePropertyChanging(null, beforeRaise: null);
             await Assert.That(actual.SequenceEqual(expected)).IsTrue();
         });
 }

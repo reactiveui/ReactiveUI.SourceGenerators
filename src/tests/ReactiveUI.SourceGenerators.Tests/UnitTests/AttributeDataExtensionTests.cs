@@ -10,6 +10,9 @@ namespace ReactiveUI.SourceGenerator.Tests;
 /// <summary>Unit tests for <see cref="AttributeDataExtensions"/> covering <c>TryGetNamedArgument</c>, <c>GetNamedArgument</c>, and <c>GetConstructorArguments</c>.</summary>
 public sealed class AttributeDataExtensionTests
 {
+    /// <summary>The integer named argument the conversion tests read.</summary>
+    private const string LargeArgument = "Large";
+
     /// <summary>TryGetNamedArgument returns true and the correct value when the argument exists.</summary>
     /// <returns>A task to monitor the async.</returns>
     [Test]
@@ -169,12 +172,34 @@ public sealed class AttributeDataExtensionTests
         await Assert.That(attribute.TryGetNamedArgument("Text", out int invalidNumber)).IsFalse();
         await Assert.That(invalidNumber).IsEqualTo(0);
         await Assert.That(attribute.GetNamedArgument<Guid>("Text")).IsEqualTo(Guid.Empty);
-        await Assert.That(attribute.GetNamedArgument<byte>("Large")).IsEqualTo((byte)0);
+        await Assert.That(attribute.GetNamedArgument<byte>(LargeArgument)).IsEqualTo((byte)0);
         await Assert.That(attribute.GetNamedArgument<DayOfWeek>("Text")).IsEqualTo(default(DayOfWeek));
         await Assert.That(attribute.GetNamedArgument<DayOfWeek>("EnumText")).IsEqualTo(DayOfWeek.Friday);
         await Assert.That(attribute.GetNamedArgument<DayOfWeek>("Day")).IsEqualTo(DayOfWeek.Friday);
         await Assert.That(attribute.GetNamedArgument<int>("Day")).IsEqualTo((int)DayOfWeek.Friday);
-        await Assert.That(attribute.GetNamedArgument<string>("Large")).IsEqualTo("300");
+        await Assert.That(attribute.GetNamedArgument<string>(LargeArgument)).IsEqualTo("300");
+    }
+
+    /// <summary>A named argument whose value does not convert to the property's type has no value.</summary>
+    /// <returns>A task to monitor the async.</returns>
+    [Test]
+    public async Task WhenNamedArgumentIsInErrorThenTryGetReturnsFalse()
+    {
+        const string source = """
+            using System;
+            namespace T;
+            [AttributeUsage(AttributeTargets.Class)]
+            public sealed class ConversionAttribute : Attribute
+            {
+                public int Large { get; set; }
+            }
+            [Conversion(Large = "wrong")]
+            public class C { }
+            """;
+        var attribute = GetAttribute(source, "T.C", "ConversionAttribute");
+
+        await Assert.That(attribute.TryGetNamedArgument(LargeArgument, out int large)).IsFalse();
+        await Assert.That(large).IsEqualTo(0);
     }
 
     /// <summary>GetNamedArgument returns the value when the argument is present.</summary>

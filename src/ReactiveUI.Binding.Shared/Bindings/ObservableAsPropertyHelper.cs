@@ -348,7 +348,12 @@ public sealed class ObservableAsPropertyHelper<T> : IDisposable
         ArgumentExceptionHelper.ThrowIfNull(owner);
         ArgumentExceptionHelper.ThrowIfNull(onChanged);
 
-        return new(new Core(observable, new ChangeCallbacks(owner, onChanged, onChanging), new InitialValue(default, getInitialValue), scheduler), deferSubscription);
+        var core = new Core(
+            observable,
+            new ChangeCallbacks(owner, onChanged, onChanging),
+            new InitialValue(default, getInitialValue),
+            scheduler);
+        return new(core, deferSubscription);
     }
 
     /// <summary>Reads a property whose helper is still being created, for the notifications that helper raises as it starts.</summary>
@@ -508,13 +513,23 @@ public sealed class ObservableAsPropertyHelper<T> : IDisposable
         /// <summary>The most recently delivered value.</summary>
         private T? _lastValue;
 
+        /// <summary>Initializes a new instance of the <see cref="Core"/> class for a helper whose creator names no property.</summary>
+        /// <param name="observable">The observable the property follows.</param>
+        /// <param name="callbacks">The callbacks run before and after each value is stored.</param>
+        /// <param name="initialValue">The value the property holds before the source produces one.</param>
+        /// <param name="scheduler">The scheduler the callbacks run on, or null to run them on the producing thread.</param>
+        public Core(IObservable<T?> observable, in ChangeCallbacks callbacks, in InitialValue initialValue, ISequencer? scheduler)
+            : this(observable, callbacks, initialValue, scheduler, null)
+        {
+        }
+
         /// <summary>Initializes a new instance of the <see cref="Core"/> class.</summary>
         /// <param name="observable">The observable the property follows.</param>
         /// <param name="callbacks">The callbacks run before and after each value is stored.</param>
         /// <param name="initialValue">The value the property holds before the source produces one.</param>
         /// <param name="scheduler">The scheduler the callbacks run on, or null to run them on the producing thread.</param>
         /// <param name="propertyName">The property the helper backs, or null when the creator did not name one.</param>
-        public Core(IObservable<T?> observable, in ChangeCallbacks callbacks, in InitialValue initialValue, ISequencer? scheduler, string? propertyName = null)
+        public Core(IObservable<T?> observable, in ChangeCallbacks callbacks, in InitialValue initialValue, ISequencer? scheduler, string? propertyName)
         {
             ArgumentExceptionHelper.ThrowIfNull(observable);
 

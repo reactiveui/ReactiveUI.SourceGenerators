@@ -195,7 +195,7 @@ public class ToPropertyExtractorTests
             [Type(compilation, RaisableTypeName), compilation.GetSpecialType(SpecialType.System_String)],
             [NullableAnnotation.NotAnnotated, NullableAnnotation.Annotated]);
 
-        var target = ToPropertyExtractor.ReadTarget(method, compilation);
+        var target = ToPropertyExtractor.ReadTarget(method, compilation, openOwner: false);
 
         await Assert.That(target).IsNotNull();
         using (Assert.Multiple())
@@ -295,7 +295,7 @@ public class ToPropertyExtractorTests
     /// <returns>The target, or null when nothing can be generated.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ToPropertyExtractor.Target? ReadTarget(Compilation compilation, ITypeSymbol source, ITypeSymbol value) =>
-        ToPropertyExtractor.ReadTarget(StubMethod(compilation).Construct(source, value), compilation);
+        ToPropertyExtractor.ReadTarget(StubMethod(compilation).Construct(source, value), compilation, openOwner: false);
 
     /// <summary>Gets the stub-shaped generic method.</summary>
     /// <param name="compilation">The compilation declaring it.</param>

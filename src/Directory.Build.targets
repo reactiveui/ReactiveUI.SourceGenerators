@@ -17,6 +17,14 @@
     <OutputType>Library</OutputType>
   </PropertyGroup>
 
+  <!-- Apple tests run only on macOS. Elsewhere they are demoted the same way, for the same reason. -->
+  <PropertyGroup Condition="'$(IsAppleTestProject)' == 'true' and !$([MSBuild]::IsOsPlatform('OSX'))">
+    <IsTestProject>false</IsTestProject>
+    <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+    <TestingPlatformDotnetTestSupport>false</TestingPlatformDotnetTestSupport>
+    <OutputType>Library</OutputType>
+  </PropertyGroup>
+
   <PropertyGroup Condition="$(TargetFramework.StartsWith('net4'))">
     <DefineConstants>$(DefineConstants);NET_45;XAML</DefineConstants>
   </PropertyGroup>

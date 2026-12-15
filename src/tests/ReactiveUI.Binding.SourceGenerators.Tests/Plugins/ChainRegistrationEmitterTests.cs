@@ -22,7 +22,7 @@ public class ChainRegistrationEmitterTests
         var output = new SourceWriter();
         var segment = ModelFactory.CreatePropertyPathSegment();
 
-        ChainRegistrationEmitter.AppendChoiceOpen(output, "__p1", segment, generatedAffinity, isBeforeChange);
+        ChainRegistrationEmitter.AppendChoiceOpen(output, "__p1", segment, generatedAffinity, isBeforeChange, ChainRegistrationEmitter.TernaryOpening);
 
         var text = output.ToString();
         await Assert.That(text).Contains('\n');

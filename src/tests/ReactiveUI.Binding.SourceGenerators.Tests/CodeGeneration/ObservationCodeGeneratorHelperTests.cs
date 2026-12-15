@@ -115,9 +115,7 @@ public partial class ObservationCodeGeneratorHelperTests
     [Test]
     public async Task GetSelectorType_SingleProperty_ReturnsFuncType()
     {
-        var inv = ModelFactory.CreateInvocationInfo(
-            returnTypeFullName: StringTypeName,
-            hasSelector: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { ReturnTypeFullName = StringTypeName, HasSelector = true });
 
         var result = ObservationCodeGenerator.GetSelectorType(inv);
 
@@ -134,15 +132,17 @@ public partial class ObservationCodeGeneratorHelperTests
                 ModelFactory.CreatePropertyPathSegment()
             ]),
             new([
-                ModelFactory.CreatePropertyPathSegment("Age", "global::System.Int32")
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Age", Type = "global::System.Int32" })
             ])
         ]);
 
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            returnTypeFullName: StringTypeName,
-            hasSelector: true,
-            expressionTexts: new EquatableArray<string>(["x => x.Name", "x => x.Age"]));
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            PropertyPaths = paths,
+            ReturnTypeFullName = StringTypeName,
+            HasSelector = true,
+            ExpressionTexts = new EquatableArray<string>(["x => x.Name", "x => x.Age"]),
+        });
 
         var result = ObservationCodeGenerator.GetSelectorType(inv);
 
@@ -156,8 +156,8 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task GroupByTypeSignature_SameSignature_GroupedTogether()
     {
         const int ExpectedInvocationCount = 2;
-        var inv1 = ModelFactory.CreateInvocationInfo(callerLineNumber: 10);
-        var inv2 = ModelFactory.CreateInvocationInfo(callerLineNumber: 20);
+        var inv1 = ModelFactory.CreateInvocationInfo(new InvocationOptions { CallerLineNumber = ModelFactory.FirstCallerLine });
+        var inv2 = ModelFactory.CreateInvocationInfo(new InvocationOptions { CallerLineNumber = ModelFactory.SecondCallerLine });
         var invocations = new[] { inv1, inv2 };
 
         var groups = ObservationCodeGenerator.GroupByTypeSignature(invocations);
@@ -173,7 +173,7 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         const int ExpectedGroupCount = 2;
         var inv1 = ModelFactory.CreateInvocationInfo();
-        var inv2 = ModelFactory.CreateInvocationInfo(returnTypeFullName: "global::System.Int32");
+        var inv2 = ModelFactory.CreateInvocationInfo(new InvocationOptions { ReturnTypeFullName = "global::System.Int32" });
         var invocations = new[] { inv1, inv2 };
 
         var groups = ObservationCodeGenerator.GroupByTypeSignature(invocations);
@@ -193,17 +193,19 @@ public partial class ObservationCodeGeneratorHelperTests
                 ModelFactory.CreatePropertyPathSegment()
             ]),
             new([
-                ModelFactory.CreatePropertyPathSegment("Address", "global::TestApp.Address"),
-                ModelFactory.CreatePropertyPathSegment("City", StringTypeName, "global::TestApp.Address")
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Address", Type = "global::TestApp.Address" }),
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = "global::TestApp.Address" })
             ])
         ]);
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            returnTypeFullName: StringTypeName,
-            isBeforeChange: true,
-            hasSelector: true,
-            expressionTexts: new EquatableArray<string>(["x => x.Name", "x => x.Address.City"]));
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            PropertyPaths = paths,
+            ReturnTypeFullName = StringTypeName,
+            IsBeforeChange = true,
+            HasSelector = true,
+            ExpressionTexts = new EquatableArray<string>(["x => x.Name", "x => x.Address.City"]),
+        });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
 
         ObservationCodeGenerator.GenerateMultiPropertyObservation(sb, inv, classInfo, true);
 
@@ -217,7 +219,7 @@ public partial class ObservationCodeGeneratorHelperTests
     [Test]
     public async Task IsINPC_ReactiveObject_ReturnsTrue()
     {
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
         await Assert.That(ObservationCodeGenerator.IsINPC(classInfo)).IsTrue();
     }
 
@@ -226,7 +228,7 @@ public partial class ObservationCodeGeneratorHelperTests
     [Test]
     public async Task IsINPC_DirectINPC_ReturnsTrue()
     {
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
         await Assert.That(ObservationCodeGenerator.IsINPC(classInfo)).IsTrue();
     }
 
@@ -250,7 +252,7 @@ public partial class ObservationCodeGeneratorHelperTests
     [Test]
     public async Task IsINPChanging_ReactiveObject_ReturnsTrue()
     {
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
         await Assert.That(ObservationCodeGenerator.IsINPChanging(classInfo)).IsTrue();
     }
 
@@ -259,7 +261,7 @@ public partial class ObservationCodeGeneratorHelperTests
     [Test]
     public async Task IsINPChanging_DirectINPChanging_ReturnsTrue()
     {
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPChanging: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPChanging = true });
         await Assert.That(ObservationCodeGenerator.IsINPChanging(classInfo)).IsTrue();
     }
 
@@ -283,7 +285,7 @@ public partial class ObservationCodeGeneratorHelperTests
     [Test]
     public async Task GetTypeCastName_WithClassInfo_ReturnsFullyQualifiedName()
     {
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
         var result = ObservationCodeGenerator.GetTypeCastName(classInfo);
         await Assert.That(result).IsEqualTo(classInfo.FullyQualifiedName);
     }

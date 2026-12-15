@@ -43,7 +43,7 @@ public sealed class IViewForGenerator : IIncrementalGenerator
         // ForAttributeWithMetadataName; both share one predicate and one transform. Only a partial class can take the
         // generated members, so anything else is rejected from syntax before any binding.
         Func<SyntaxNode, CancellationToken, bool> predicate = static (node, _) =>
-            node is ClassDeclarationSyntax { AttributeLists.Count: > 0 } declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword);
+            node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword);
         Func<GeneratorAttributeSyntaxContext, CancellationToken, IViewForInfo?> transform = static (context, token) => GetClassInfo(context, token);
         var named = context.SyntaxProvider.ForAttributeWithMetadataName(AttributeDefinitions.IViewForAttributeType, predicate, transform).Collect();
         var generic = context.SyntaxProvider.ForAttributeWithMetadataName(AttributeDefinitions.IViewForGenericAttributeType, predicate, transform).Collect();
@@ -101,11 +101,9 @@ public sealed class IViewForGenerator : IIncrementalGenerator
     private static IViewForInfo? GetClassInfo(in GeneratorAttributeSyntaxContext context, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (context.TargetSymbol is not INamedTypeSymbol classSymbol)
-        {
-            return default;
-        }
 
+        // The predicate passes only class declarations.
+        var classSymbol = (INamedTypeSymbol)context.TargetSymbol;
         var viewModelTypeName = GetViewModelTypeName(context.Attributes[0]);
         if (string.IsNullOrWhiteSpace(viewModelTypeName))
         {
@@ -121,7 +119,10 @@ public sealed class IViewForGenerator : IIncrementalGenerator
     /// <returns>The view model type name, or <see langword="null"/> when the attribute names none.</returns>
     private static string? GetViewModelTypeName(AttributeData attributeData)
     {
-        if (attributeData.AttributeClass is { IsGenericType: true, TypeArguments.Length: > 0 } attributeClass)
+        // C# gives an attribute that does not resolve an error type, never a null class, and the generic form has one
+        // type argument.
+        var attributeClass = attributeData.AttributeClass!;
+        if (attributeClass.IsGenericType)
         {
             return attributeClass.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         }
@@ -135,12 +136,8 @@ public sealed class IViewForGenerator : IIncrementalGenerator
     /// <returns>The matching supported base type, or <see cref="IViewForBaseType.None"/>.</returns>
     private static IViewForBaseType GetBaseType(INamedTypeSymbol classSymbol)
     {
-        var baseType = classSymbol.BaseType;
-        if (baseType is null)
-        {
-            return IViewForBaseType.None;
-        }
-
+        // Every class but System.Object has a base type, and System.Object is not a partial class in this compilation.
+        var baseType = classSymbol.BaseType!;
         if (baseType.HasOrInheritsFromFullyQualifiedMetadataNameStartingWith("System.Windows.Forms"))
         {
             return IViewForBaseType.WinForms;

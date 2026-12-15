@@ -98,7 +98,7 @@ public partial class ViewThreadObservableTests
     public async Task OnNext_OnASequencer_WaitsForTheSequencer()
     {
         var source = new ManualObservable<string>();
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
         var sequencer = new ManualSequencer();
 
         using (new ViewThreadObservable<string>(source, sequencer).Subscribe(observer))
@@ -119,7 +119,7 @@ public partial class ViewThreadObservableTests
     public async Task OnNext_ABurstOnASequencer_WritesOnlyTheLatestValue()
     {
         var source = new ManualObservable<string>();
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
         var sequencer = new ManualSequencer();
 
         using (new ViewThreadObservable<string>(source, sequencer).Subscribe(observer))
@@ -164,7 +164,7 @@ public partial class ViewThreadObservableTests
         var invoker = new StubViewThreadInvoker();
         var completedAfter = string.Empty;
         var source = new ManualObservable<string>();
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         using (new ViewThreadObservable<string>(source, Target, invoker).Subscribe(new CompletionOrderObserver(observer, () => completedAfter = string.Join(",", observer.Values))))
         {
@@ -326,7 +326,7 @@ public partial class ViewThreadObservableTests
     public async Task Dispose_Twice_DisposesTheSourceSubscriptionOnce()
     {
         var source = new CountingObservable();
-        var subscription = new ViewThreadObservable<string>(source, Target, new StubViewThreadInvoker()).Subscribe(new RecordingObserver<string>());
+        var subscription = new ViewThreadObservable<string>(source, Target, new StubViewThreadInvoker()).Subscribe(new RecordingObserver<string>(onNext: null));
 
         subscription.Dispose();
         subscription.Dispose();
@@ -358,7 +358,7 @@ public partial class ViewThreadObservableTests
     private static (ManualObservable<string> Source, RecordingObserver<string> Observer, IDisposable Subscription) Subscribe(StubViewThreadInvoker invoker)
     {
         var source = new ManualObservable<string>();
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         return (source, observer, new ViewThreadObservable<string>(source, Target, invoker).Subscribe(observer));
     }

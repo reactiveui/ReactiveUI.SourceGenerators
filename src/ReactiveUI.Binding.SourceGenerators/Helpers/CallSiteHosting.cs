@@ -388,7 +388,7 @@ internal static class CallSiteHosting
     /// <param name="Types">The constraint types, written out.</param>
     /// <param name="HasConstructor">Whether the type parameter has a constructor constraint.</param>
     /// <param name="HasClassType">Whether one of the constraint types is a class, which makes the type parameter a reference type.</param>
-    internal sealed record TypeParameterConstraints(string? Kind, List<string> Types, bool HasConstructor, bool HasClassType = false)
+    internal sealed record TypeParameterConstraints(string? Kind, List<string> Types, bool HasConstructor, bool HasClassType)
     {
         /// <summary>The kind constraint for a reference type that may be null.</summary>
         private const string NullableClassKind = "class?";

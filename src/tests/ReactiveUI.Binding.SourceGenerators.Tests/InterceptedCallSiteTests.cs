@@ -324,7 +324,7 @@ public class InterceptedCallSiteTests
     [Test]
     public async Task OptedInBuild_EmitsInterceptorsWhereTheCompilerCanDescribeACallSite()
     {
-        var dispatch = GenerateDispatch(Scenario, LanguageVersion.CSharp11, optIn: true);
+        var dispatch = GenerateDispatch(Scenario, LanguageVersion.CSharp11, optIn: true, rootNamespace: InterceptedCallSiteTests.RootNamespace);
 
         await Assert.That(dispatch.Contains(InterceptsAttribute, StringComparison.Ordinal))
             .IsEqualTo(InterceptableLocationReader.IsSupported);
@@ -337,7 +337,7 @@ public class InterceptedCallSiteTests
     [Test]
     public async Task BuildWithoutTheOptIn_EmitsTheDispatchOverload()
     {
-        var dispatch = GenerateDispatch(Scenario, LanguageVersion.CSharp10, optIn: false);
+        var dispatch = GenerateDispatch(Scenario, LanguageVersion.CSharp10, optIn: false, rootNamespace: InterceptedCallSiteTests.RootNamespace);
 
         await Assert.That(dispatch).DoesNotContain(InterceptsAttribute);
         await Assert.That(dispatch).Contains(OverloadDeclaration);
@@ -354,7 +354,7 @@ public class InterceptedCallSiteTests
     [Arguments(LanguageVersion.CSharp10)]
     public async Task OptedInBuild_BelowCSharp11_DispatchesThroughTheOverloads(LanguageVersion languageVersion)
     {
-        var dispatch = GenerateDispatch(Scenario, languageVersion, optIn: true);
+        var dispatch = GenerateDispatch(Scenario, languageVersion, optIn: true, rootNamespace: InterceptedCallSiteTests.RootNamespace);
 
         await Assert.That(dispatch).DoesNotContain(InterceptsAttribute);
         await Assert.That(dispatch).Contains(OverloadDeclaration);
@@ -365,7 +365,7 @@ public class InterceptedCallSiteTests
     [Test]
     public async Task OptedInBuild_ClaimsACallSiteOutsideTheRootNamespace()
     {
-        var dispatch = GenerateDispatch(OutOfReachScenario, LanguageVersion.CSharp11, optIn: true);
+        var dispatch = GenerateDispatch(OutOfReachScenario, LanguageVersion.CSharp11, optIn: true, rootNamespace: InterceptedCallSiteTests.RootNamespace);
 
         await Assert.That(dispatch.Contains(InterceptsAttribute, StringComparison.Ordinal))
             .IsEqualTo(InterceptableLocationReader.IsSupported);
@@ -454,7 +454,7 @@ public class InterceptedCallSiteTests
     [Test]
     public async Task OptedInBuild_GeneratesIntoTheInterceptedNamespace()
     {
-        var dispatch = GenerateDispatch(Scenario, LanguageVersion.CSharp11, optIn: true);
+        var dispatch = GenerateDispatch(Scenario, LanguageVersion.CSharp11, optIn: true, rootNamespace: InterceptedCallSiteTests.RootNamespace);
 
         await Assert.That(dispatch.Contains($"namespace {Constants.InterceptorNamespace}.TestAssembly", StringComparison.Ordinal))
             .IsEqualTo(InterceptableLocationReader.IsSupported);
@@ -465,7 +465,7 @@ public class InterceptedCallSiteTests
     [Test]
     public async Task OptedInBuild_DeclaresTheInterceptionAttributeInTheInterceptingFile()
     {
-        var dispatch = GenerateDispatch(Scenario, LanguageVersion.CSharp11, optIn: true);
+        var dispatch = GenerateDispatch(Scenario, LanguageVersion.CSharp11, optIn: true, rootNamespace: InterceptedCallSiteTests.RootNamespace);
 
         await Assert.That(dispatch.Contains("file sealed class InterceptsLocationAttribute", StringComparison.Ordinal))
             .IsEqualTo(InterceptableLocationReader.IsSupported);
@@ -482,7 +482,7 @@ public class InterceptedCallSiteTests
         string source,
         LanguageVersion languageVersion,
         bool optIn,
-        string? rootNamespace = RootNamespace) =>
+        string? rootNamespace) =>
         Generate(source, languageVersion, optIn, rootNamespace).GeneratedSources[DispatchFileName];
 
     /// <summary>Runs the generator over a compilation parsed the way the build in question parses.</summary>

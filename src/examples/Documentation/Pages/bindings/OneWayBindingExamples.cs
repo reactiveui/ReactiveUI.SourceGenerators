@@ -592,7 +592,7 @@ public static class OneWayBindingExamples
     /// <summary>Formats an amount for a label.</summary>
     /// <param name="amount">The amount of money.</param>
     /// <returns>The amount with a currency sign and two decimal places.</returns>
-    private static string FormatBalance(decimal amount) => FormattableString.Invariant($"A${amount:N2}");
+    private static string FormatBalance(decimal amount) => string.Create(CultureInfo.InvariantCulture, $"A${amount:N2}");
 
     /// <summary>Signs in as Priya, opens the web shop repository and loads its open issues.</summary>
     /// <returns>A task that completes with the board, which lists two open issues, newest first.</returns>

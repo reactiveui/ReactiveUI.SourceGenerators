@@ -49,7 +49,8 @@ public sealed class ControlHostAnalyzer : DiagnosticAnalyzer
     {
         foreach (var attribute in context.Symbol.GetAttributes())
         {
-            if (attribute.AttributeClass?.ToDisplayString() is not ("ReactiveUI.SourceGenerators.WinForms.RoutedControlHostAttribute"
+            // C# gives an attribute that does not resolve an error type, never a null class.
+            if (attribute.AttributeClass!.ToDisplayString() is not ("ReactiveUI.SourceGenerators.WinForms.RoutedControlHostAttribute"
                 or "ReactiveUI.SourceGenerators.WinForms.ViewModelControlHostAttribute"))
             {
                 continue;

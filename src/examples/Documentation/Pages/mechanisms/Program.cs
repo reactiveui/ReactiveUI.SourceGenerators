@@ -72,7 +72,7 @@ ObservableTypesExamples.ObserveDraftTitleAfterChange();
 
 ObservableTypesExamples.ObserveDraftTitleBeforeChange();
 
-ObservableTypesExamples.ObserveStorageObjectKey();
+ObservableTypesExamples.ObserveStorageObjectName();
 
 ObservableTypesExamples.ReportAppliedChanges();
 
@@ -84,7 +84,7 @@ ObservableTypesExamples.ObserveTitleBeforeAnEditThroughAnObserver();
 
 ObservableTypesExamples.ObserveDraftTitleThroughAnObserver();
 
-ObservableTypesExamples.ObserveStorageObjectKeyThroughAnObserver();
+ObservableTypesExamples.ObserveStorageObjectNameThroughAnObserver();
 
 ObservableTypesExamples.ReportAppliedChangesToAnObserver();
 

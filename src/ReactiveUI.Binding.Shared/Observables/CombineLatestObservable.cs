@@ -13,7 +13,6 @@ namespace ReactiveUI.Binding.Observables;
 
 /// <summary>Creates an observable that combines the latest value of each of two to sixteen sources.</summary>
 [EditorBrowsable(EditorBrowsableState.Never)]
-[ExcludeFromCodeCoverage]
 public static class CombineLatestObservable
 {
     /// <summary>Combines the latest values from two observables using a result selector.</summary>

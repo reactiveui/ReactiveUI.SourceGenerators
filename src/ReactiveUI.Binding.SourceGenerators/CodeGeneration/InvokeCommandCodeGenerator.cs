@@ -256,7 +256,8 @@ internal static class InvokeCommandCodeGenerator
             inv.CommandPropertyPath,
             inv.CommandPropertyPath[inv.CommandPropertyPath.Length - 1].PropertyTypeFullName,
             classInfo,
-            CommandVariable);
+            CommandVariable,
+            brokenChainBehavior: Plugins.NullParentObservationBehavior.EmitDefault);
 
         _ = sb.BeginReturn().Append(CommandInvoker).Append(".Invoke(source, ").Append(CommandVariable).Line(");")
             .CloseBlock()

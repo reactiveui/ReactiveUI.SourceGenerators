@@ -40,8 +40,8 @@ public class BindCodeGeneratorHelperTests
     [Test]
     public async Task GroupByTypeSignature_SameSignature_GroupedTogether()
     {
-        var inv1 = ModelFactory.CreateBindingInvocationInfo(callerLineNumber: 10, methodName: "Bind");
-        var inv2 = ModelFactory.CreateBindingInvocationInfo(callerLineNumber: 20, methodName: "Bind");
+        var inv1 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { CallerLineNumber = ModelFactory.FirstCallerLine, MethodName = "Bind" });
+        var inv2 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { CallerLineNumber = ModelFactory.SecondCallerLine, MethodName = "Bind" });
         var invocations = new[] { inv1, inv2 };
 
         var groups = BindingEmitterHelpers.GroupByTypeSignature(invocations);
@@ -56,12 +56,8 @@ public class BindCodeGeneratorHelperTests
     [Test]
     public async Task GroupByTypeSignature_DifferentSourceTypes_SeparateGroups()
     {
-        var inv1 = ModelFactory.CreateBindingInvocationInfo(
-            sourceTypeFullName: "global::TestApp.ViewModelA",
-            methodName: "Bind");
-        var inv2 = ModelFactory.CreateBindingInvocationInfo(
-            sourceTypeFullName: "global::TestApp.ViewModelB",
-            methodName: "Bind");
+        var inv1 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { SourceTypeFullName = "global::TestApp.ViewModelA", MethodName = "Bind" });
+        var inv2 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { SourceTypeFullName = "global::TestApp.ViewModelB", MethodName = "Bind" });
         var invocations = new[] { inv1, inv2 };
 
         const int ExpectedGroupCount = 2;
@@ -75,8 +71,8 @@ public class BindCodeGeneratorHelperTests
     [Test]
     public async Task GroupByTypeSignature_DifferentHasConversion_SeparateGroups()
     {
-        var inv1 = ModelFactory.CreateBindingInvocationInfo(hasConversion: false, methodName: "Bind");
-        var inv2 = ModelFactory.CreateBindingInvocationInfo(hasConversion: true, methodName: "Bind");
+        var inv1 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasConversion = false, MethodName = "Bind" });
+        var inv2 = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasConversion = true, MethodName = "Bind" });
         var invocations = new[] { inv1, inv2 };
 
         const int ExpectedGroupCount = 2;
@@ -188,7 +184,7 @@ public class BindCodeGeneratorHelperTests
     [Test]
     public async Task FormatMethodReturnType_ReturnsIReactiveBindingType()
     {
-        var inv = ModelFactory.CreateBindingInvocationInfo(methodName: "Bind");
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { MethodName = "Bind" });
 
         var result = BindCodeGenerator.FormatMethodReturnType(inv);
 
@@ -201,10 +197,7 @@ public class BindCodeGeneratorHelperTests
     [Test]
     public async Task FormatExtraMethodParams_NoConversionNoScheduler_ReturnsEmpty()
     {
-        var inv = ModelFactory.CreateBindingInvocationInfo(
-            hasConversion: false,
-            hasScheduler: false,
-            methodName: "Bind");
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasConversion = false, HasScheduler = false, MethodName = "Bind" });
 
         var result = BindCodeGenerator.FormatExtraMethodParams(inv);
 
@@ -216,7 +209,7 @@ public class BindCodeGeneratorHelperTests
     [Test]
     public async Task FormatExtraMethodParams_WithConversion_IncludesFuncParams()
     {
-        var inv = ModelFactory.CreateBindingInvocationInfo(hasConversion: true, methodName: "Bind");
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasConversion = true, MethodName = "Bind" });
 
         var result = BindCodeGenerator.FormatExtraMethodParams(inv);
 
@@ -230,7 +223,7 @@ public class BindCodeGeneratorHelperTests
     [Test]
     public async Task FormatExtraMethodParams_WithScheduler_IncludesSchedulerParam()
     {
-        var inv = ModelFactory.CreateBindingInvocationInfo(hasScheduler: true, methodName: "Bind");
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { HasScheduler = true, MethodName = "Bind" });
 
         var result = BindCodeGenerator.FormatExtraMethodParams(inv);
 
@@ -244,7 +237,7 @@ public class BindCodeGeneratorHelperTests
     public async Task GenerateConcreteOverload_CallerArgExpr_GeneratesExpressionDispatch()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(methodName: "Bind");
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { MethodName = "Bind" });
         var group = new BindingTypeGroup(
             "global::TestApp.MyViewModel",
             MyViewTypeName,
@@ -267,7 +260,7 @@ public class BindCodeGeneratorHelperTests
     public async Task GenerateConcreteOverload_CallerFilePath_GeneratesFilePathDispatch()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(methodName: "Bind");
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { MethodName = "Bind" });
         var group = new BindingTypeGroup(
             "global::TestApp.MyViewModel",
             MyViewTypeName,
@@ -290,12 +283,9 @@ public class BindCodeGeneratorHelperTests
     public async Task GenerateBindMethod_StandardInvocation_GeneratesTwoWayBinding()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateBindingInvocationInfo(methodName: "Bind");
-        var sourceClassInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
-        var targetClassInfo = ModelFactory.CreateClassBindingInfo(
-            MyViewTypeName,
-            "MyView",
-            implementsINPC: true);
+        var inv = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { MethodName = "Bind" });
+        var sourceClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
+        var targetClassInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { FullyQualifiedName = MyViewTypeName, MetadataName = "MyView", ImplementsINPC = true });
 
         BindCodeGenerator.GenerateBindMethod(sb, inv, sourceClassInfo, targetClassInfo, "TEST00000000TEST");
 

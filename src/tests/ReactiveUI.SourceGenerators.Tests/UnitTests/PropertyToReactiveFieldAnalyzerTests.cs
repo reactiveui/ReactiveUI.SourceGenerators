@@ -197,6 +197,67 @@ public sealed class PropertyToReactiveFieldAnalyzerTests
         await Assert.That(propertyNames).IsEquivalentTo(["Eligible", "SyntaxFallback"]);
     }
 
+    /// <summary>A property of a class marked <c>[IReactiveObject]</c> can become a reactive field.</summary>
+    /// <returns>A task that represents the asynchronous test operation.</returns>
+    [Test]
+    public async Task WhenIReactiveObjectAttributeThenReportsDiagnostic()
+    {
+        const string source = """
+            using ReactiveUI.SourceGenerators;
+
+            namespace TestNs;
+
+            [IReactiveObject]
+            public partial class TestVM
+            {
+                public bool IsVisible { get; set; }
+            }
+            """;
+
+        var diagnostics = await GetDiagnostics(source);
+
+        await AssertContainsDiagnostic(diagnostics, ReactiveFieldDiagnosticId);
+    }
+
+    /// <summary>
+    /// An attribute that does not resolve is still recognised by its written name, an attribute class named without
+    /// the suffix is recognised by its symbol, and an attribute written in any other form is not a ReactiveUI one.
+    /// </summary>
+    /// <returns>A task that represents the asynchronous test operation.</returns>
+    [Test]
+    public async Task AttributeFormsAreReadFromSymbolOrSyntax()
+    {
+        const string source = """
+            namespace TestNs;
+
+            public sealed class ObservableAsProperty : System.Attribute { }
+            public sealed class Marker<T> : System.Attribute { }
+
+            public partial class TestVM : ReactiveUI.ReactiveObject
+            {
+                [Reactive]
+                public int UnresolvedReactive { get; set; }
+
+                [Missing.ObservableAsProperty]
+                public int UnresolvedQualified { get; set; }
+
+                [ObservableAsProperty]
+                public int UnsuffixedClass { get; set; }
+
+                [global::Missing.Other]
+                public int AliasQualified { get; set; }
+
+                [Marker<int>]
+                public int GenericAttribute { get; set; }
+            }
+            """;
+
+        var diagnostics = await GetDiagnostics(source);
+        var propertyNames = await GetDiagnosticPropertyNames(source, diagnostics);
+
+        await Assert.That(propertyNames).IsEquivalentTo(["AliasQualified", "GenericAttribute"]);
+    }
+
     /// <summary>Gets diagnostics produced by the analyzer for the supplied source.</summary>
     /// <param name="source">The source to analyze.</param>
     /// <returns>A task that resolves to the diagnostics.</returns>

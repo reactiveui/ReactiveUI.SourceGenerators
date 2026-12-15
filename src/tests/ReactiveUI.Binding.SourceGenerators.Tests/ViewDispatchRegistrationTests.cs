@@ -220,13 +220,22 @@ public class ViewDispatchRegistrationTests
     [Test]
     public async Task ModuleInitializerAttributeIsDeclaredWhenTheFrameworkLacksIt()
     {
-        var registrations = new List<ViewRegistrationInfo> { new("global::TodoViewModel", "global::TodoView", true, null, false) };
+        var registrations = new List<ViewRegistrationInfo> { new("global::TodoViewModel", "global::TodoView", true, null, false, IsDeclaredByAttribute: false) };
         var features = new LanguageFeatures(
             SupportsCallerArgExpr: true,
             SupportsNullable: true,
             EmitGeneratedCodeMarkers: true,
+            GeneratedNamespace: "ReactiveUI.Binding",
+            EmitGeneratedNamespaceImport: false,
+            StubHasExpressionParameters: false,
+            UsesReactiveRuntime: false,
+            RuntimeNamespaceMembers: default,
+            PrimitivesNamespaceMembers: default,
+            SupportsInterceptors: false,
             SupportsModuleInitializer: true,
-            DeclaresModuleInitializerAttribute: true);
+            DeclaresModuleInitializerAttribute: true,
+            SupportsOverloadResolutionPriority: false,
+            GeneratedClassName: "__ReactiveUIGeneratedBindings");
         var builder = new SourceWriter();
 
         ViewLocatorDispatchGenerator.GenerateSource(builder, registrations, features);

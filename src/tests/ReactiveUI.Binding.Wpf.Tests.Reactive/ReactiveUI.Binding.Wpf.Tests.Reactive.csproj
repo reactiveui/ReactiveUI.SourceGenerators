@@ -19,8 +19,11 @@
 
   <ItemGroup>
     <Using Include="ReactiveUI.Binding.Reactive"/>
+    <Using Include="ReactiveUI.Binding.Reactive.Builder"/>
     <Using Include="ReactiveUI.Binding.Reactive.Observables"/>
     <Using Include="ReactiveUI.Binding.Reactive.Wpf"/>
+    <Using Include="ReactiveUI.Binding.Reactive.Wpf.Builder"/>
+    <Using Include="Splat.Builder"/>
     <Using Include="TUnit.Core"/>
   </ItemGroup>
 

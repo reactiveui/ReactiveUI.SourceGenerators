@@ -141,7 +141,8 @@ namespace ReactiveUI.SourceGenerators.Android
     [System.Diagnostics.DebuggerDisplay("WireUpResourceAttribute: ResourceNameOverride = {ResourceNameOverride}")]
     public sealed class WireUpResourceAttribute : System.Attribute
     {
-        public WireUpResourceAttribute(string? resourceNameOverride = null) { }
+        public WireUpResourceAttribute() { }
+        public WireUpResourceAttribute(string? resourceNameOverride) { }
         public string? ResourceNameOverride { get; }
     }
 }

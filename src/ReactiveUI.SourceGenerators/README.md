@@ -61,10 +61,9 @@ For .NET Framework 4.8 and older, add [Polyfill](https://github.com/SimonCropp/P
 | `[BindableDerivedList]` | A derived list for a `ReadOnlyObservableCollection<T>` field |
 | `[ReactiveCollection]` | Change notifications for an `ObservableCollection<T>` field |
 | `[RoutedControlHost]`, `[ViewModelControlHost]` | WinForms hosts that show the view for a view model |
-| `[RegisterView]`, `[RegisterView<T>]` | A `GeneratedViewRegistrations.RegisterGeneratedViews(IReactiveUIBuilder)` extension method for reflection-free view registration |
-| `[AutoPersist]` | A static `AutoPersistMetadata` property capturing `[DataContract]` / `[DataMember]` metadata at compile time |
+| `[RegisterView]`, `[RegisterView<T>]` | Reflection-free view registration. From C# 9 each assembly registers its views as it loads; otherwise each gets its own `RegisterGeneratedViewsFrom{Assembly}(IReactiveUIBuilder)` extension method || `[AutoPersist]` | A static `AutoPersistMetadata` property capturing `[DataContract]` / `[DataMember]` metadata at compile time |
 | `[ReactiveValidation]` | A `ConfigureValidation()` method wiring DataAnnotations attributes onto `ReactiveProperty<T>` properties without reflection |
-| `[WireUpControls]`, `[WireUpResource]`, `[IgnoreResource]` | A compile-time `WireUpControls()` / `WireUpControls(View)` method for Android using `FindViewById<T>(Resource.Id.*)` |
+| `[WireUpControls]`, `[WireUpResource]`, `[IgnoreResource]` | A compile-time `WireUpControls()` / `WireUpControls(View)` method for Android using `FindViewById<T>(Resource.Id.*)`; nothing in a build without Android |
 
 ## Roslyn and Visual Studio support
 

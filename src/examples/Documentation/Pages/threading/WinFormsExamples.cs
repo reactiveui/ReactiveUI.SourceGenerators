@@ -145,7 +145,7 @@ public static class WinFormsExamples
         ConstantExpression? expression = Expression.Constant(view.FilterTextBox);
         List<string> texts = [];
 
-        using (observer.GetNotificationForProperty(view.FilterTextBox, expression, TextPropertyName, false, false).Subscribe(change => texts.Add(((TextBox)change.Sender).Text)))
+        using (observer.GetNotificationForProperty(view.FilterTextBox, expression, TextPropertyName, false, false).Subscribe(_ => texts.Add(view.FilterTextBox.Text)))
         {
             view.FilterTextBox.Text = CarFilter;
             view.FilterTextBox.Text = CarsFilter;

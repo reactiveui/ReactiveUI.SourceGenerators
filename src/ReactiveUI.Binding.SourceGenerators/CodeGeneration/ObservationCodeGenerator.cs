@@ -376,7 +376,8 @@ internal static class ObservationCodeGenerator
             segment,
             plugin?.Affinity ?? 0,
             isBeforeChange,
-            new(mechanismVariable, varName));
+            new(mechanismVariable, varName),
+            valueTypeOverride: null);
     }
 
     /// <summary>
@@ -397,7 +398,7 @@ internal static class ObservationCodeGenerator
     {
         // First segment: observe root object for first property
         var seg0 = path[0];
-        var rootPlugin = ResolveRootPlugin(classInfo, seg0);
+        var rootPlugin = ResolveRootPlugin(classInfo, seg0, isBeforeChange: false);
 
         EmitChainRootWithChoice(sb, "obj", seg0, classInfo, rootPlugin, $"{varName}_s0");
 
@@ -551,7 +552,7 @@ internal static class ObservationCodeGenerator
     {
         var path = inv.PropertyPaths[0];
         var seg0 = path[0];
-        var rootPlugin = ResolveRootPlugin(classInfo, seg0);
+        var rootPlugin = ResolveRootPlugin(classInfo, seg0, isBeforeChange: false);
 
         // First segment: observe root object for first property
         EmitChainRootWithChoice(sb, "obj", seg0, classInfo, rootPlugin, "__obs0");
@@ -594,9 +595,9 @@ internal static class ObservationCodeGenerator
         string propertyTypeFullName,
         ClassBindingInfo? classInfo,
         string variableName,
-        NullParentObservationBehavior brokenChainBehavior = NullParentObservationBehavior.EmitDefault)
+        NullParentObservationBehavior brokenChainBehavior)
     {
-        var plugin = ResolveRootPlugin(classInfo, propertyPath[0]);
+        var plugin = ResolveRootPlugin(classInfo, propertyPath[0], isBeforeChange: false);
 
         if (propertyPath.Length == 1)
         {
@@ -633,7 +634,7 @@ internal static class ObservationCodeGenerator
     /// <param name="segment">The observed property and its declaring type.</param>
     /// <param name="isBeforeChange">Whether the requested notification precedes the change.</param>
     /// <returns>The winning observation plugin, or null when no mechanism reaches the property.</returns>
-    internal static IObservationPlugin? ResolveRootPlugin(ClassBindingInfo? classInfo, PropertyPathSegment segment, bool isBeforeChange = false)
+    internal static IObservationPlugin? ResolveRootPlugin(ClassBindingInfo? classInfo, PropertyPathSegment segment, bool isBeforeChange)
     {
         var owner = segment.DeclaringTypeInfo ?? classInfo;
         return owner is null || segment.IsField ? null : ObservationPluginRegistry.GetBestPlugin(owner, segment.PropertyName, isBeforeChange);
@@ -685,7 +686,7 @@ internal static class ObservationCodeGenerator
         int generatedAffinity,
         bool isBeforeChange,
         in PluginChoiceLocals locals,
-        string? valueTypeOverride = null)
+        string? valueTypeOverride)
     {
         var valueType = valueTypeOverride ?? segment.PropertyTypeFullName;
 
@@ -739,7 +740,8 @@ internal static class ObservationCodeGenerator
             seg0,
             rootPlugin?.Affinity ?? 0,
             false,
-            new(mechanismVariable, obsVar));
+            new(mechanismVariable, obsVar),
+            valueTypeOverride: null);
     }
 
     /// <summary>Picks the observation plugin for the type that declares a chain segment's property.</summary>
@@ -753,7 +755,7 @@ internal static class ObservationCodeGenerator
     /// merely different.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static IObservationPlugin? ResolveSegmentPlugin(PropertyPathSegment segment, bool isBeforeChange = false) =>
+    private static IObservationPlugin? ResolveSegmentPlugin(PropertyPathSegment segment, bool isBeforeChange) =>
         segment.DeclaringTypeInfo is null || segment.IsField
             ? null
             : ObservationPluginRegistry.GetBestPlugin(segment.DeclaringTypeInfo, segment.PropertyName, isBeforeChange);
@@ -892,7 +894,7 @@ internal static class ObservationCodeGenerator
         {
             var seg = propertyPath[s];
             var variables = new ChainStageVariables($"__{variableName}_s{s - 1}", $"__{variableName}_s{s}", $"__p{s}");
-            var segPlugin = ResolveSegmentPlugin(seg);
+            var segPlugin = ResolveSegmentPlugin(seg, isBeforeChange: false);
             var nullParentBehavior = s == propertyPath.Length - 1 ? brokenChainBehavior : NullParentObservationBehavior.EmitDefault;
 
             if (segPlugin is not null)

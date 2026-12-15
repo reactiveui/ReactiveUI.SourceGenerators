@@ -25,4 +25,4 @@ internal sealed record ViewRegistrationInfo(
     bool HasParameterlessConstructor,
     string? Contract,
     bool IsSingleInstance,
-    bool IsDeclaredByAttribute = false);
+    bool IsDeclaredByAttribute);

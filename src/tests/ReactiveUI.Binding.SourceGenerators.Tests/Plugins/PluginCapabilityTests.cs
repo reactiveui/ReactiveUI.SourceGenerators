@@ -35,8 +35,8 @@ public class PluginCapabilityTests
     {
         var plugin = new INPCObservationPlugin();
 
-        await Assert.That(plugin.IsAMatch(ModelFactory.CreateClassBindingInfo(implementsINPC: true))).IsTrue();
-        await Assert.That(plugin.IsAMatch(ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true, implementsINPC: true))).IsFalse();
+        await Assert.That(plugin.IsAMatch(ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true }))).IsTrue();
+        await Assert.That(plugin.IsAMatch(ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true, ImplementsINPC = true }))).IsFalse();
         await Assert.That(plugin.IsAMatch(ModelFactory.CreateClassBindingInfo())).IsFalse();
     }
 
@@ -63,6 +63,15 @@ public class PluginCapabilityTests
         await Assert.That(plugin.SupportsBeforeChanged).IsTrue();
         await Assert.That(plugin.IsAMatch(ModelFactory.CreateClassBindingInfo())).IsTrue();
         await Assert.That(plugin.CanObserveProperty(ModelFactory.CreateClassBindingInfo(), AnyProperty)).IsTrue();
+    }
+
+    /// <summary>The two notification-interface plugins name the mechanism they observe through.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task NotificationInterfacePlugins_NameTheirMechanism()
+    {
+        await Assert.That(new INPCObservationPlugin().ObservationKind).IsEqualTo("INPC");
+        await Assert.That(new ReactiveObjectObservationPlugin().ObservationKind).IsEqualTo("ReactiveObject");
     }
 
     /// <summary>Key-value observing reports before-change observation, which KVO's old-value option answers.</summary>

@@ -10,7 +10,7 @@ using ReactiveUI.Binding.Tests.TestModels;
 namespace ReactiveUI.Binding.Tests.CommandBinding;
 
 /// <summary>Tests for <see cref="CommandInvoker"/>, which both generated and runtime InvokeCommand paths use.</summary>
-public class CommandInvokerTests
+public partial class CommandInvokerTests
 {
     /// <summary>The first value a test offers.</summary>
     private const string FirstValue = "first";

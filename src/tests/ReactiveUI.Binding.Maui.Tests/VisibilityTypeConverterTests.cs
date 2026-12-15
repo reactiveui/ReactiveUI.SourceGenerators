@@ -45,6 +45,17 @@ public class VisibilityTypeConverterTests
         await Assert.That(visible).IsEqualTo(Visibility.Visible);
     }
 
+    /// <summary>Verifies that the UseHidden hint hides rather than collapses a false value.</summary>
+    /// <returns>A task representing the asynchronous operation.</returns>
+    [Test]
+    public async Task BooleanToVisibility_WithUseHiddenHint_HidesFalse()
+    {
+        var converter = new BooleanToVisibilityTypeConverter();
+
+        await Assert.That(converter.TryConvert(false, BooleanToVisibilityHints.UseHidden, out var hidden)).IsTrue();
+        await Assert.That(hidden).IsEqualTo(Visibility.Hidden);
+    }
+
     /// <summary>Verifies that a hint of an unrelated type is ignored rather than throwing.</summary>
     /// <returns>A task representing the asynchronous operation.</returns>
     [Test]

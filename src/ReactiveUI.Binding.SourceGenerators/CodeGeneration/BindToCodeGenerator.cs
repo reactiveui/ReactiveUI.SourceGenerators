@@ -40,14 +40,19 @@ internal static class BindToCodeGenerator
 
         for (var g = 0; g < groups.Count; g++)
         {
-            var group = features.CollapsesIndistinguishableCallSites
-                ? groups[g] with
-                {
-                    Invocations = CodeGeneratorHelpers.CollapseIndistinguishableCallSites(
+            // Nullability cannot split an overload. Allow null if any of the call sites sharing it can send null.
+            var group = groups[g] with
+            {
+                SourceValueTypeFullName = CodeGeneratorHelpers.NullableSelectorType(
+                    groups[g].SourceValueTypeFullName,
+                    groups[g].HasNullableSourceValue,
+                    features.SupportsNullable),
+                Invocations = features.CollapsesIndistinguishableCallSites
+                    ? CodeGeneratorHelpers.CollapseIndistinguishableCallSites(
                         groups[g].Invocations,
-                        static x => x.TargetExpressionText),
-                }
-                : groups[g];
+                        static x => x.TargetExpressionText)
+                    : groups[g].Invocations,
+            };
 
             if (features.SupportsInterceptors)
             {
@@ -100,7 +105,7 @@ internal static class BindToCodeGenerator
                 first.TargetPropertyIsReferenceType,
                 first.HasConversionHint,
                 first.HasConverterOverride,
-                members));
+                members) { HasNullableSourceValue = Array.Exists(members, static member => member.HasNullableSourceValue) });
 
     /// <summary>
     /// Generates the concrete typed <c>BindTo</c> overload for a group, choosing the dispatch strategy
@@ -444,5 +449,9 @@ internal static class BindToCodeGenerator
         bool TargetPropertyIsReferenceType,
         bool HasConversionHint,
         bool HasConverterOverride,
-        BindToInvocationInfo[] Invocations);
+        BindToInvocationInfo[] Invocations)
+    {
+        /// <summary>Gets a value indicating whether any invocation in the group allows a null source value.</summary>
+        public bool HasNullableSourceValue { get; init; }
+    }
 }

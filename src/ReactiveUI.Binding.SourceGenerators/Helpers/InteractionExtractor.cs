@@ -88,9 +88,7 @@ internal static class InteractionExtractor
             dontCareTypeFullName,
             Constants.BindInteractionMethodName,
             expressionText,
-            viewClassInfo,
-            InterceptableLocationReader.Read(semanticModel, invocation, ct),
-            scope.Call);
+            Interceptor: InterceptableLocationReader.Read(semanticModel, invocation, ct)) { ViewClassInfo = viewClassInfo, Host = scope.Call };
     }
 
     /// <summary>Resolves the interaction's two type arguments, refusing a call site that names neither.</summary>
@@ -150,13 +148,14 @@ internal static class InteractionExtractor
     /// <summary>Reads the type whose notifications a view raises: the view's own, or its type parameter's first constraint.</summary>
     /// <param name="viewType">The view's type.</param>
     /// <returns>The type, or null when there is none to read.</returns>
+    /// <remarks>
+    /// A type parameter reaches here only when the call is handed on, which its constraints must allow, so its first
+    /// constraint names a type. Anything else reads as no type.
+    /// </remarks>
     private static INamedTypeSymbol? NotifyingType(ITypeSymbol? viewType) =>
-        viewType switch
-        {
-            INamedTypeSymbol named => named,
-            ITypeParameterSymbol { ConstraintTypes: [INamedTypeSymbol first, ..] } => first,
-            _ => null,
-        };
+        viewType is ITypeParameterSymbol typeParameter
+            ? typeParameter.ConstraintTypes.FirstOrDefault() as INamedTypeSymbol
+            : viewType as INamedTypeSymbol;
 
     /// <summary>
     /// Resolves the <c>TInput</c> and <c>TOutput</c> type arguments of the targeted

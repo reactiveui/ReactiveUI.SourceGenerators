@@ -39,13 +39,15 @@ public class HostedCallSiteEmitterTests
     private static readonly string UnclaimedFile = ClaimingFile.Replace("\"hosted\"", "\"elsewhere\"", StringComparison.Ordinal);
 
     /// <summary>The features of a build that intercepts, with the stand-in emitter's class name.</summary>
-    private static readonly LanguageFeatures Intercepting = new(
-        true,
-        true,
-        true,
-        "Gen",
-        SupportsInterceptors: true,
-        GeneratedClassName: ClassName);
+    private static readonly LanguageFeatures Intercepting = ModelFactory.CreateLanguageFeatures(new LanguageFeaturesOptions
+    {
+        SupportsCallerArgExpr = true,
+        SupportsNullable = true,
+        EmitGeneratedCodeMarkers = true,
+        GeneratedNamespace = "Gen",
+        SupportsInterceptors = true,
+        GeneratedClassName = ClassName,
+    });
 
     /// <summary>A hosted call to a method with no type parameters and no constraints.</summary>
     private static readonly HostedCall PlainCall = new(

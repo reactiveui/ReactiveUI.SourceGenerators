@@ -144,6 +144,33 @@ public class UndeclarableTypeInvocationTests
         await result.DoesNotHaveGeneratedSource(BindInteractionDispatchName);
     }
 
+    /// <summary>A BindInteraction on a view whose type parameter is constrained by another type parameter still compiles.</summary>
+    /// <returns>A task representing the asynchronous test operation.</returns>
+    [Test]
+    public async Task BindInteraction_ViewConstrainedByTypeParameter_Compiles()
+    {
+        const string constraints = "where TBase : class, IViewFor where TView : class, TBase";
+        const string usage = $$"""
+                      public sealed class Vm : INotifyPropertyChanged
+                      {
+                          public event PropertyChangedEventHandler? PropertyChanged;
+                          public Interaction<string, bool> Confirm { get; } = new Interaction<string, bool>();
+                      }
+
+                      public static class Usage
+                      {
+                          public static IDisposable Run<TBase, TView>(TView view, Vm vm)
+                              {{constraints}} =>
+                              view.BindInteraction(vm, x => x.Confirm, static _ => Task.CompletedTask);
+                      }
+                      """;
+
+        var result = TestHelper.RunGenerator(Wrap(usage), LanguageVersion.CSharp10);
+
+        await result.HasNoGeneratorDiagnostics();
+        await result.CompilationSucceeds();
+    }
+
     /// <summary>A BindInteraction on an interaction held in a field generates its dispatch rather than failing the generator.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]

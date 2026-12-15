@@ -22,7 +22,7 @@ public class ObservableForPropertySinkTests
             var expression = System.Linq.Expressions.Expression.Constant(sender);
             var notification = new ObservedChange<object, object?>(sender, expression, new object());
             using var source = new System.Reactive.Subjects.Subject<IObservedChange<object, object?>>();
-            var observer = new RecordingObserver<IObservedChange<object, int>>();
+            var observer = new RecordingObserver<IObservedChange<object, int>>(onNext: null);
             var current = values[0];
             var failRead = false;
             var error = new InvalidOperationException("property read failed");

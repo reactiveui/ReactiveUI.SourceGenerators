@@ -80,6 +80,12 @@
     <IsWindowsDesktopTestProject Condition="'$(IsTestProject)' == 'true' and ($(MSBuildProjectName.Contains('.Wpf.')) or $(MSBuildProjectName.Contains('.WinForms.')))">true</IsWindowsDesktopTestProject>
     <IsTestProject Condition="'$(IsWindowsDesktopTestProject)' == 'true' and !$([MSBuild]::IsOsPlatform('Windows'))">false</IsTestProject>
     <IsTestingPlatformApplication Condition="'$(IsWindowsDesktopTestProject)' == 'true' and !$([MSBuild]::IsOsPlatform('Windows'))">false</IsTestingPlatformApplication>
+
+    <!-- Apple tests run the key-value observing and AppKit types, which exist only inside an Apple runtime, so they
+         target the macOS heads and run only on the macOS leg. Elsewhere they build as an empty library. -->
+    <IsAppleTestProject Condition="'$(IsTestProject)' == 'true' and $(MSBuildProjectName.Contains('.Apple.'))">true</IsAppleTestProject>
+    <IsTestProject Condition="'$(IsAppleTestProject)' == 'true' and !$([MSBuild]::IsOsPlatform('OSX'))">false</IsTestProject>
+    <IsTestingPlatformApplication Condition="'$(IsAppleTestProject)' == 'true' and !$([MSBuild]::IsOsPlatform('OSX'))">false</IsTestingPlatformApplication>
     <DebugType>embedded</DebugType>
     <Authors>ReactiveUI and Contributors</Authors>
     <Copyright>Copyright (c) ReactiveUI and Contributors</Copyright>

@@ -95,7 +95,8 @@ internal static class BindCodeGenerator
             inv.TargetPropertyPath,
             inv.TargetPropertyTypeFullName,
             targetClassInfo,
-            ViewObservableName);
+            ViewObservableName,
+            brokenChainBehavior: NullParentObservationBehavior.EmitDefault);
 
         var (viewModelVar, viewVar) = BindingEmitterHelpers.EmitDualStreamStages(sb, DispatchApi, inv);
 

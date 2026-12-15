@@ -21,13 +21,13 @@ internal static class DiagnosticsExtensions
         /// <param name="symbol">The source <see cref="ISymbol"/> to attach the diagnostic to.</param>
         /// <param name="args">The optional arguments for the formatted message to include.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void Add(DiagnosticDescriptor descriptor, ISymbol symbol, params object[] args) => diagnostics.Add(DiagnosticInfo.Create(descriptor, symbol, args));
+        internal void Add(DiagnosticDescriptor descriptor, ISymbol symbol, params string[] args) => diagnostics.Add(DiagnosticInfo.Create(descriptor, symbol, args));
 
         /// <summary>Adds a diagnostic associated with a syntax node to this builder.</summary>
         /// <param name="descriptor">The input <see cref="DiagnosticDescriptor"/> for the diagnostic to create.</param>
         /// <param name="node">The source <see cref="SyntaxNode"/> to attach the diagnostic to.</param>
         /// <param name="args">The optional arguments for the formatted message to include.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        internal void Add(DiagnosticDescriptor descriptor, SyntaxNode node, params object[] args) => diagnostics.Add(DiagnosticInfo.Create(descriptor, node, args));
+        internal void Add(DiagnosticDescriptor descriptor, SyntaxNode node, params string[] args) => diagnostics.Add(DiagnosticInfo.Create(descriptor, node, args));
     }
 }

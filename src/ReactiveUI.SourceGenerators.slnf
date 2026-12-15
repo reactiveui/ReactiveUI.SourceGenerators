@@ -57,6 +57,7 @@
       "tests\\ReactiveUI.Binding.Wpf.Tests.Reactive\\ReactiveUI.Binding.Wpf.Tests.Reactive.csproj",
       "tests\\ReactiveUI.Binding.WinForms.Tests\\ReactiveUI.Binding.WinForms.Tests.csproj",
       "tests\\ReactiveUI.Binding.WinForms.Tests.Reactive\\ReactiveUI.Binding.WinForms.Tests.Reactive.csproj",
+      "tests\\ReactiveUI.Binding.Apple.Tests\\ReactiveUI.Binding.Apple.Tests.csproj",
       "tests\\ReactiveUI.Binding.Maui.Tests\\ReactiveUI.Binding.Maui.Tests.csproj",
       "tests\\ReactiveUI.Binding.Maui.Tests.Reactive\\ReactiveUI.Binding.Maui.Tests.Reactive.csproj",
       "tests\\ReactiveUI.Binding.Avalonia.Tests\\ReactiveUI.Binding.Avalonia.Tests.csproj",

@@ -15,12 +15,6 @@ public class ModelEqualityTests
     /// <summary>The fully qualified name of the <c>Int32</c> type used by these tests.</summary>
     private const string Int32TypeName = "global::System.Int32";
 
-    /// <summary>The fully qualified name of the <c>String</c> type used by these tests.</summary>
-    private const string StringTypeName = "global::System.String";
-
-    /// <summary>The fully qualified name of the <c>MyViewModel</c> type used by these tests.</summary>
-    private const string MyViewModelTypeName = "global::TestApp.MyViewModel";
-
     /// <summary>The <c>string</c> name these tests generate against.</summary>
     private const string StringName = "string";
 
@@ -32,8 +26,8 @@ public class ModelEqualityTests
     [Test]
     public async Task ObservablePropertyInfo_Equals_SameValues_ReturnsTrue()
     {
-        var left = new ObservablePropertyInfo("Name", StringTypeName, true, false, false, false);
-        var right = new ObservablePropertyInfo("Name", StringTypeName, true, false, false, false);
+        var left = ModelFactory.CreateObservablePropertyInfo();
+        var right = ModelFactory.CreateObservablePropertyInfo();
 
         await Assert.That(left.Equals(right)).IsTrue();
     }
@@ -43,8 +37,8 @@ public class ModelEqualityTests
     [Test]
     public async Task ObservablePropertyInfo_Equals_DifferentValues_ReturnsFalse()
     {
-        var left = new ObservablePropertyInfo("Name", StringTypeName, true, false, false, false);
-        var right = new ObservablePropertyInfo("Age", Int32TypeName, true, false, false, false);
+        var left = ModelFactory.CreateObservablePropertyInfo();
+        var right = ModelFactory.CreateObservablePropertyInfo(new ObservablePropertyOptions { PropertyName = "Age", PropertyTypeFullName = Int32TypeName });
 
         await Assert.That(left.Equals(right)).IsFalse();
     }
@@ -54,7 +48,7 @@ public class ModelEqualityTests
     [Test]
     public async Task ObservablePropertyInfo_Equals_ObjectNull_ReturnsFalse()
     {
-        var left = new ObservablePropertyInfo("Name", StringTypeName, true, false, false, false);
+        var left = ModelFactory.CreateObservablePropertyInfo();
 
         await Assert.That(left.Equals(NullReference())).IsFalse();
     }
@@ -64,7 +58,7 @@ public class ModelEqualityTests
     [Test]
     public async Task ObservablePropertyInfo_Equals_ObjectWrongType_ReturnsFalse()
     {
-        var left = new ObservablePropertyInfo("Name", StringTypeName, true, false, false, false);
+        var left = ModelFactory.CreateObservablePropertyInfo();
 
         await Assert.That(left.Equals(StringName)).IsFalse();
     }
@@ -74,8 +68,8 @@ public class ModelEqualityTests
     [Test]
     public async Task ObservablePropertyInfo_GetHashCode_SameValues_AreEqual()
     {
-        var left = new ObservablePropertyInfo("Name", StringTypeName, true, false, false, false);
-        var right = new ObservablePropertyInfo("Name", StringTypeName, true, false, false, false);
+        var left = ModelFactory.CreateObservablePropertyInfo();
+        var right = ModelFactory.CreateObservablePropertyInfo();
 
         await Assert.That(left.GetHashCode()).IsEqualTo(right.GetHashCode());
     }
@@ -85,8 +79,8 @@ public class ModelEqualityTests
     [Test]
     public async Task ObservablePropertyInfo_OperatorEquals_SameValues_ReturnsTrue()
     {
-        var left = new ObservablePropertyInfo("Name", StringTypeName, true, false, false, false);
-        var right = new ObservablePropertyInfo("Name", StringTypeName, true, false, false, false);
+        var left = ModelFactory.CreateObservablePropertyInfo();
+        var right = ModelFactory.CreateObservablePropertyInfo();
 
         await Assert.That(left == right).IsTrue();
     }
@@ -96,8 +90,8 @@ public class ModelEqualityTests
     [Test]
     public async Task ObservablePropertyInfo_OperatorNotEquals_DifferentValues_ReturnsTrue()
     {
-        var left = new ObservablePropertyInfo("Name", StringTypeName, true, false, false, false);
-        var right = new ObservablePropertyInfo("Name", StringTypeName, false, false, false, false);
+        var left = ModelFactory.CreateObservablePropertyInfo();
+        var right = ModelFactory.CreateObservablePropertyInfo(new ObservablePropertyOptions { HasPublicGetter = false });
 
         await Assert.That(left != right).IsTrue();
     }
@@ -107,7 +101,7 @@ public class ModelEqualityTests
     [Test]
     public async Task ObservablePropertyInfo_ToString_ContainsTypeName()
     {
-        var left = new ObservablePropertyInfo("Name", StringTypeName, true, false, false, false);
+        var left = ModelFactory.CreateObservablePropertyInfo();
 
         await Assert.That(left.ToString()).Contains("ObservablePropertyInfo");
     }
@@ -131,8 +125,9 @@ public class ModelEqualityTests
     [Test]
     public async Task InvocationInfo_Equals_DifferentValues_ReturnsFalse()
     {
+        const int OtherCallerLine = 99;
         var left = ModelFactory.CreateInvocationInfo();
-        var right = ModelFactory.CreateInvocationInfo(callerLineNumber: 99);
+        var right = ModelFactory.CreateInvocationInfo(new InvocationOptions { CallerLineNumber = OtherCallerLine });
 
         await Assert.That(left.Equals(right)).IsFalse();
     }
@@ -185,7 +180,7 @@ public class ModelEqualityTests
     public async Task InvocationInfo_OperatorNotEquals_DifferentValues_ReturnsTrue()
     {
         var left = ModelFactory.CreateInvocationInfo();
-        var right = ModelFactory.CreateInvocationInfo(methodName: "WhenChanging");
+        var right = ModelFactory.CreateInvocationInfo(new InvocationOptions { MethodName = "WhenChanging" });
 
         await Assert.That(left != right).IsTrue();
     }
@@ -220,7 +215,7 @@ public class ModelEqualityTests
     public async Task BindingInvocationInfo_Equals_DifferentValues_ReturnsFalse()
     {
         var left = ModelFactory.CreateBindingInvocationInfo();
-        var right = ModelFactory.CreateBindingInvocationInfo(isTwoWay: true);
+        var right = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { IsTwoWay = true });
 
         await Assert.That(left.Equals(right)).IsFalse();
     }
@@ -273,7 +268,7 @@ public class ModelEqualityTests
     public async Task BindingInvocationInfo_OperatorNotEquals_DifferentValues_ReturnsTrue()
     {
         var left = ModelFactory.CreateBindingInvocationInfo();
-        var right = ModelFactory.CreateBindingInvocationInfo(methodName: "BindTwoWay");
+        var right = ModelFactory.CreateBindingInvocationInfo(new BindingInvocationOptions { MethodName = "BindTwoWay" });
 
         await Assert.That(left != right).IsTrue();
     }
@@ -296,8 +291,8 @@ public class ModelEqualityTests
     [Test]
     public async Task PropertyPathSegment_Equals_SameValues_ReturnsTrue()
     {
-        var left = new PropertyPathSegment("Name", StringTypeName, MyViewModelTypeName, true, null);
-        var right = new PropertyPathSegment("Name", StringTypeName, MyViewModelTypeName, true, null);
+        var left = ModelFactory.CreatePropertyPathSegment();
+        var right = ModelFactory.CreatePropertyPathSegment();
 
         await Assert.That(left.Equals(right)).IsTrue();
     }
@@ -307,8 +302,8 @@ public class ModelEqualityTests
     [Test]
     public async Task PropertyPathSegment_Equals_DifferentValues_ReturnsFalse()
     {
-        var left = new PropertyPathSegment("Name", StringTypeName, MyViewModelTypeName, true, null);
-        var right = new PropertyPathSegment("Age", Int32TypeName, MyViewModelTypeName, false, null);
+        var left = ModelFactory.CreatePropertyPathSegment();
+        var right = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Age", Type = Int32TypeName, IsReferenceType = false });
 
         await Assert.That(left.Equals(right)).IsFalse();
     }
@@ -318,7 +313,7 @@ public class ModelEqualityTests
     [Test]
     public async Task PropertyPathSegment_Equals_ObjectNull_ReturnsFalse()
     {
-        var left = new PropertyPathSegment("Name", StringTypeName, MyViewModelTypeName, true, null);
+        var left = ModelFactory.CreatePropertyPathSegment();
 
         await Assert.That(left.Equals(NullReference())).IsFalse();
     }
@@ -328,7 +323,7 @@ public class ModelEqualityTests
     [Test]
     public async Task PropertyPathSegment_Equals_ObjectWrongType_ReturnsFalse()
     {
-        var left = new PropertyPathSegment("Name", StringTypeName, MyViewModelTypeName, true, null);
+        var left = ModelFactory.CreatePropertyPathSegment();
 
         await Assert.That(left.Equals(StringName)).IsFalse();
     }
@@ -338,8 +333,8 @@ public class ModelEqualityTests
     [Test]
     public async Task PropertyPathSegment_GetHashCode_SameValues_AreEqual()
     {
-        var left = new PropertyPathSegment("Name", StringTypeName, MyViewModelTypeName, true, null);
-        var right = new PropertyPathSegment("Name", StringTypeName, MyViewModelTypeName, true, null);
+        var left = ModelFactory.CreatePropertyPathSegment();
+        var right = ModelFactory.CreatePropertyPathSegment();
 
         await Assert.That(left.GetHashCode()).IsEqualTo(right.GetHashCode());
     }
@@ -349,8 +344,8 @@ public class ModelEqualityTests
     [Test]
     public async Task PropertyPathSegment_OperatorEquals_SameValues_ReturnsTrue()
     {
-        var left = new PropertyPathSegment("Name", StringTypeName, MyViewModelTypeName, true, null);
-        var right = new PropertyPathSegment("Name", StringTypeName, MyViewModelTypeName, true, null);
+        var left = ModelFactory.CreatePropertyPathSegment();
+        var right = ModelFactory.CreatePropertyPathSegment();
 
         await Assert.That(left == right).IsTrue();
     }
@@ -360,8 +355,8 @@ public class ModelEqualityTests
     [Test]
     public async Task PropertyPathSegment_OperatorNotEquals_DifferentValues_ReturnsTrue()
     {
-        var left = new PropertyPathSegment("Name", StringTypeName, MyViewModelTypeName, true, null);
-        var right = new PropertyPathSegment("Name", StringTypeName, "global::TestApp.OtherType", true, null);
+        var left = ModelFactory.CreatePropertyPathSegment();
+        var right = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { DeclaringType = "global::TestApp.OtherType" });
 
         await Assert.That(left != right).IsTrue();
     }
@@ -371,7 +366,7 @@ public class ModelEqualityTests
     [Test]
     public async Task PropertyPathSegment_ToString_ContainsTypeName()
     {
-        var left = new PropertyPathSegment("Name", StringTypeName, MyViewModelTypeName, true, null);
+        var left = ModelFactory.CreatePropertyPathSegment();
 
         await Assert.That(left.ToString()).Contains("PropertyPathSegment");
     }
@@ -398,8 +393,8 @@ public class ModelEqualityTests
     [Test]
     public async Task TypeGroup_Equals_DifferentValues_ReturnsFalse()
     {
-        var invA = ModelFactory.CreateInvocationInfo(callerLineNumber: 10);
-        var invB = ModelFactory.CreateInvocationInfo(callerLineNumber: 20);
+        var invA = ModelFactory.CreateInvocationInfo(new InvocationOptions { CallerLineNumber = ModelFactory.FirstCallerLine });
+        var invB = ModelFactory.CreateInvocationInfo(new InvocationOptions { CallerLineNumber = ModelFactory.SecondCallerLine });
 
         var left = new ObservationCodeGenerator.TypeGroup(invA, [invA]);
         var right = new ObservationCodeGenerator.TypeGroup(invB, [invB]);
@@ -462,8 +457,8 @@ public class ModelEqualityTests
     [Test]
     public async Task TypeGroup_OperatorNotEquals_DifferentValues_ReturnsTrue()
     {
-        var invA = ModelFactory.CreateInvocationInfo(callerLineNumber: 10);
-        var invB = ModelFactory.CreateInvocationInfo(callerLineNumber: 20);
+        var invA = ModelFactory.CreateInvocationInfo(new InvocationOptions { CallerLineNumber = ModelFactory.FirstCallerLine });
+        var invB = ModelFactory.CreateInvocationInfo(new InvocationOptions { CallerLineNumber = ModelFactory.SecondCallerLine });
 
         var left = new ObservationCodeGenerator.TypeGroup(invA, [invA]);
         var right = new ObservationCodeGenerator.TypeGroup(invB, [invB]);
@@ -487,7 +482,7 @@ public class ModelEqualityTests
     [Test]
     public async Task TypeGroup_SourceTypeFullName_DelegatesToFirst()
     {
-        var inv = ModelFactory.CreateInvocationInfo(sourceTypeFullName: "global::TestApp.SpecialViewModel");
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { SourceTypeFullName = "global::TestApp.SpecialViewModel" });
         var left = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
         await Assert.That(left.SourceTypeFullName).IsEqualTo("global::TestApp.SpecialViewModel");
@@ -498,7 +493,7 @@ public class ModelEqualityTests
     [Test]
     public async Task TypeGroup_ReturnTypeFullName_DelegatesToFirst()
     {
-        var inv = ModelFactory.CreateInvocationInfo(returnTypeFullName: Int32TypeName);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { ReturnTypeFullName = Int32TypeName });
         var left = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
         await Assert.That(left.ReturnTypeFullName).IsEqualTo(Int32TypeName);

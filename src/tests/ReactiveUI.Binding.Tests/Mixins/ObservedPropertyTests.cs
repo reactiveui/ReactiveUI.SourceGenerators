@@ -58,7 +58,7 @@ public partial class ObservedPropertyTests
     public async Task Create_NotifyingSource_DeliversCurrentValueThenDistinctChanges()
     {
         var person = new Person { Name = Ada };
-        var observer = new RecordingObserver<string?>();
+        var observer = new RecordingObserver<string?>(onNext: null);
 
         using var subscription = ObservedProperty.Create(person, static x => x.Name, static x => x.Name).Subscribe(observer);
         person.Name = Grace;
@@ -74,7 +74,7 @@ public partial class ObservedPropertyTests
     public async Task Create_ConvertedProperty_IsReadByName()
     {
         var person = new Person { Age = Young };
-        var observer = new RecordingObserver<object>();
+        var observer = new RecordingObserver<object>(onNext: null);
 
         using var subscription = ObservedProperty.Create<Person, object>(person, static x => x.Age, static x => x.Age).Subscribe(observer);
         person.Age = Older;
@@ -91,8 +91,8 @@ public partial class ObservedPropertyTests
     public async Task Create_SourceWithoutNotifications_IsReadOnce()
     {
         var model = new Plain { Value = Ada };
-        var withProviders = new RecordingObserver<string>();
-        var withoutProviders = new RecordingObserver<string>();
+        var withProviders = new RecordingObserver<string>(onNext: null);
+        var withoutProviders = new RecordingObserver<string>(onNext: null);
 
         using var first = ObservedProperty.Create(model, static x => x.Value, static x => x.Value).Subscribe(withProviders);
         AppLocator.UnregisterAll<ICreatesObservableForProperty>();
@@ -118,7 +118,7 @@ public partial class ObservedPropertyTests
     public async Task Create_TwoProperties_DeliversPairs()
     {
         var person = new Person { Name = Ada, Age = Young };
-        var observer = new RecordingObserver<PropertyValues<string?, int>>();
+        var observer = new RecordingObserver<PropertyValues<string?, int>>(onNext: null);
 
         using var subscription = ObservedProperty.Create(person, static x => x.Name, static x => x.Name, static x => x.Age, static x => x.Age)
             .Subscribe(observer);
@@ -133,7 +133,7 @@ public partial class ObservedPropertyTests
     public async Task Create_TwoPropertiesWithSelector_DeliversProjection()
     {
         var person = new Person { Name = Ada, Age = Young };
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         using var subscription = ObservedProperty.Create(
                 person,
@@ -154,7 +154,7 @@ public partial class ObservedPropertyTests
     public async Task Then_FollowsEachReplacementOfTheParent()
     {
         var person = new Person { Home = new Address { City = "Paris" } };
-        var observer = new RecordingObserver<string?>();
+        var observer = new RecordingObserver<string?>(onNext: null);
 
         using var subscription = ObservedProperty.Create(person, static x => x.Home, static x => x.Home)
             .Then(static a => a.City, static a => a.City)
@@ -175,7 +175,7 @@ public partial class ObservedPropertyTests
         using var first = new Subject<string>();
         using var second = new Subject<string>();
         var person = new Person { Messages = first };
-        var observer = new RecordingObserver<string>();
+        var observer = new RecordingObserver<string>(onNext: null);
 
         using var subscription = ObservedProperty.Create(person, static x => x.Messages, static x => x.Messages)
             .Switch()
@@ -204,8 +204,8 @@ public partial class ObservedPropertyTests
 
             var person = new Person { Name = Ada };
             var plain = new Plain { Value = Ada };
-            var names = new RecordingObserver<string?>();
-            var plainValues = new RecordingObserver<string>();
+            var names = new RecordingObserver<string?>(onNext: null);
+            var plainValues = new RecordingObserver<string>(onNext: null);
 
             using var first = ObservedProperty.Create(person, static x => x.Name, static x => x.Name).Subscribe(names);
             using var second = ObservedProperty.Create(plain, static x => x.Value, static x => x.Value).Subscribe(plainValues);

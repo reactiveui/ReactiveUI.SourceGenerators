@@ -8,7 +8,7 @@ using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 namespace ReactiveUI.Binding.SourceGenerators.Tests;
 
 /// <summary>Snapshot tests for BindTo (observable-to-property binding) invocation generation.</summary>
-public class BindToGeneratorTests
+public partial class BindToGeneratorTests
 {
     /// <summary>The <c>BindToDispatch.g.cs</c> name these tests generate against.</summary>
     private const string BindToDispatchgcsName = "BindToDispatch.g.cs";

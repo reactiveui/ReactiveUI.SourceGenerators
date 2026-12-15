@@ -201,8 +201,8 @@ public class SourceWriterExtensionsTests
     {
         var path = new EquatableArray<PropertyPathSegment>(
         [
-            new("Address", "global::A", "global::Owner", true, null),
-            new("City", "string", "global::A", true, null),
+            new("Address", "global::A", "global::Owner", true, null, IsField: false, IsNullableReference: false),
+            new("City", "string", "global::A", true, null, IsField: false, IsNullableReference: false),
         ]);
         var writer = new SourceWriter().Indent();
 

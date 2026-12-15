@@ -449,7 +449,7 @@ internal static class CodeGeneratorHelpers
         string sourceType,
         string callerFilePath,
         int callerLineNumber,
-        string discriminator = "")
+        string discriminator)
     {
         unchecked
         {

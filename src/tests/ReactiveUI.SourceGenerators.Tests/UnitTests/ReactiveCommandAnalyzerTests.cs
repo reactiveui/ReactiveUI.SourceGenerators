@@ -72,6 +72,36 @@ public sealed class ReactiveCommandAnalyzerTests
             [ReactiveCommand(OutputScheduler = "RxSchedulers")]
             private void TypeName() { }
 
+            private ISequencer WriteOnly { set { } }
+
+            private ISequencer WithParameter(int value) => _sequencer;
+
+            private void NoResult() { }
+
+            private ISequencer Exposed => _sequencer;
+
+            [ReactiveCommand(OutputScheduler = nameof(WriteOnly))]
+            private void WriteOnlyScheduler() { }
+
+            [ReactiveCommand(OutputScheduler = nameof(WithParameter))]
+            private void ParameterScheduler() { }
+
+            [ReactiveCommand(OutputScheduler = "NoResult()")]
+            private void VoidScheduler() { }
+
+            [ReactiveCommand(OutputScheduler = "get_Exposed")]
+            private void AccessorScheduler() { }
+
+            private readonly System.Func<ISequencer> _factory = null!;
+
+            [ReactiveCommand(OutputScheduler = "_factory.Invoke()")]
+            private void DelegateScheduler() { }
+
+            private ISequencer MakeSequencer() => _sequencer;
+
+            [ReactiveCommand(OutputScheduler = "MakeSequencer()")]
+            private void MethodScheduler() { }
+
             [System.Obsolete]
             private void NotACommand() { }
         }
@@ -109,7 +139,11 @@ public sealed class ReactiveCommandAnalyzerTests
     {
         var reported = await GetReported(UnresolvedSchedulerId);
 
-        await Assert.That(reported).IsEquivalentTo(["\"Missing\"", "nameof(NotAScheduler)", "\"_holder.Sequencer\"", "\"not (valid\"", "\"RxSchedulers\""]);
+        await Assert.That(reported).IsEquivalentTo(
+        [
+            "\"Missing\"", "nameof(NotAScheduler)", "\"_holder.Sequencer\"", "\"not (valid\"", "\"RxSchedulers\"",
+            "nameof(WriteOnly)", "nameof(WithParameter)", "\"NoResult()\"", "\"get_Exposed\"", "\"_factory.Invoke()\"",
+        ]);
     }
 
     /// <summary>Without ReactiveUI's command factories no scheduler can resolve, so every one is reported.</summary>
@@ -140,7 +174,10 @@ public sealed class ReactiveCommandAnalyzerTests
         await Assert.That(reported).IsEquivalentTo(["\"Anything\""]);
     }
 
-    /// <summary>A scheduler argument whose value is not a string, or does not compile, is left to the compiler.</summary>
+    /// <summary>
+    /// A scheduler argument whose value is not a string, or does not compile, and a positional argument, are left to
+    /// the compiler.
+    /// </summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>
     [Test]
     public async Task IgnoresSchedulerArgumentsThatAreNotStrings()
@@ -155,6 +192,9 @@ public sealed class ReactiveCommandAnalyzerTests
 
                 [ReactiveCommand(OutputScheduler = UndefinedName)]
                 private void Unbound() { }
+
+                [ReactiveCommand("Missing")]
+                private void Positional() { }
             }
             """;
 

@@ -4,6 +4,7 @@
 
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 
 namespace ReactiveUI.SourceGenerators.Extensions;
 
@@ -32,5 +33,12 @@ internal static class SyntaxNodeExtensions
 
             return false;
         }
+
+        /// <summary>Determines whether a node is a variable of a field declared in a class or a record.</summary>
+        /// <returns>Whether the node declares a class or record field.</returns>
+        /// <remarks>A variable declarator always sits in a variable declaration, so its grandparent exists.</remarks>
+        internal bool IsFieldOfClassOrRecord() =>
+            syntaxNode is VariableDeclaratorSyntax
+            && syntaxNode.Parent!.Parent is FieldDeclarationSyntax { Parent: ClassDeclarationSyntax or RecordDeclarationSyntax };
     }
 }

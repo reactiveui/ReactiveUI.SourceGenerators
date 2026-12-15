@@ -4,6 +4,7 @@
 
 using ReactiveUI.Binding.SourceGenerators.CodeGeneration;
 using ReactiveUI.Binding.SourceGenerators.Models;
+using ReactiveUI.Binding.SourceGenerators.Plugins;
 using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 
 namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
@@ -19,14 +20,12 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var paths = new EquatableArray<EquatableArray<PropertyPathSegment>>([
             new([
-                ModelFactory.CreatePropertyPathSegment(AddressName, AddressTypeName),
-                ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName)
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = AddressName, Type = AddressTypeName }),
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName })
             ])
         ]);
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            expressionTexts: new EquatableArray<string>([CitySelector]));
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { PropertyPaths = paths, ExpressionTexts = new EquatableArray<string>([CitySelector]) });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateDeepChainObservation(sb, inv, classInfo, false);
 
@@ -46,18 +45,15 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task GenerateDeepChainObservation_BeforeChange_SuppressesRepeatedValues()
     {
         var sb = new SourceWriter();
-        var leafInfo = ModelFactory.CreateClassBindingInfo(fullyQualifiedName: AddressTypeName, implementsINPChanging: true);
+        var leafInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { FullyQualifiedName = AddressTypeName, ImplementsINPChanging = true });
         var paths = new EquatableArray<EquatableArray<PropertyPathSegment>>([
             new([
-                ModelFactory.CreatePropertyPathSegment(AddressName, AddressTypeName),
-                ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName) with { DeclaringTypeInfo = leafInfo }
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = AddressName, Type = AddressTypeName }),
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName }) with { DeclaringTypeInfo = leafInfo }
             ])
         ]);
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            isBeforeChange: true,
-            expressionTexts: new EquatableArray<string>([CitySelector]));
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true, implementsINPChanging: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { PropertyPaths = paths, IsBeforeChange = true, ExpressionTexts = new EquatableArray<string>([CitySelector]) });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true, ImplementsINPChanging = true });
 
         ObservationCodeGenerator.GenerateDeepChainObservation(sb, inv, classInfo, true);
 
@@ -73,10 +69,10 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([
-            ModelFactory.CreatePropertyPathSegment(AddressName, AddressTypeName),
-            ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName)
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = AddressName, Type = AddressTypeName }),
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName })
         ]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateDeepChainVariable(sb, path, classInfo, false, PropObs0Local);
 
@@ -98,11 +94,11 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([
-            ModelFactory.CreatePropertyPathSegment(AddressName, AddressTypeName),
-            ModelFactory.CreatePropertyPathSegment("Country", CountryTypeName, AddressTypeName),
-            ModelFactory.CreatePropertyPathSegment("Name", StringTypeName, CountryTypeName)
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = AddressName, Type = AddressTypeName }),
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Country", Type = CountryTypeName, DeclaringType = AddressTypeName }),
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Name", Type = StringTypeName, DeclaringType = CountryTypeName })
         ]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateDeepChainVariable(sb, path, classInfo, false, PropObs0Local);
 
@@ -118,12 +114,12 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task GenerateDeepChainVariable_BeforeChange_GeneratesPropertyChangingCode()
     {
         var sb = new SourceWriter();
-        var leafInfo = ModelFactory.CreateClassBindingInfo(fullyQualifiedName: AddressTypeName, implementsINPChanging: true);
+        var leafInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { FullyQualifiedName = AddressTypeName, ImplementsINPChanging = true });
         var path = new EquatableArray<PropertyPathSegment>([
-            ModelFactory.CreatePropertyPathSegment(AddressName, AddressTypeName),
-            ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName) with { DeclaringTypeInfo = leafInfo }
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = AddressName, Type = AddressTypeName }),
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName }) with { DeclaringTypeInfo = leafInfo }
         ]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true, implementsINPChanging: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true, ImplementsINPChanging = true });
 
         ObservationCodeGenerator.GenerateDeepChainVariable(sb, path, classInfo, true, PropObs0Local);
 
@@ -140,7 +136,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>(
             [ModelFactory.CreatePropertyPathSegment()]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.EmitInlineObservation(
             sb,
@@ -148,7 +144,8 @@ public partial class ObservationCodeGeneratorHelperTests
             path,
             StringTypeName,
             classInfo,
-            SourceObsName);
+            SourceObsName,
+            NullParentObservationBehavior.EmitDefault);
 
         var result = sb.ToString();
         await Assert.That(result).Contains(SourceObsDeclaration);
@@ -171,7 +168,8 @@ public partial class ObservationCodeGeneratorHelperTests
             path,
             StringTypeName,
             classInfo,
-            SourceObsName);
+            SourceObsName,
+            NullParentObservationBehavior.EmitDefault);
 
         var result = sb.ToString();
         await Assert.That(result).Contains(SourceObsDeclaration);
@@ -185,10 +183,10 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([
-            ModelFactory.CreatePropertyPathSegment(AddressName, AddressTypeName),
-            ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName)
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = AddressName, Type = AddressTypeName }),
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName })
         ]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.EmitInlineObservation(
             sb,
@@ -196,7 +194,8 @@ public partial class ObservationCodeGeneratorHelperTests
             path,
             StringTypeName,
             classInfo,
-            SourceObsName);
+            SourceObsName,
+            NullParentObservationBehavior.EmitDefault);
 
         var result = sb.ToString();
         await Assert.That(result).Contains(SwitchSinkFragment);
@@ -211,8 +210,8 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([
-            ModelFactory.CreatePropertyPathSegment(AddressName, AddressTypeName),
-            ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName)
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = AddressName, Type = AddressTypeName }),
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName })
         ]);
 
         ObservationCodeGenerator.GenerateDeepChainVariable(sb, path, null, false, PropObs0Local);
@@ -229,10 +228,10 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([
-            ModelFactory.CreatePropertyPathSegment(AddressName, AddressTypeName),
-            ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName)
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = AddressName, Type = AddressTypeName }),
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName })
         ]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
 
         ObservationCodeGenerator.GenerateDeepChainVariable(sb, path, classInfo, false, PropObs0Local);
 
@@ -249,13 +248,11 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var paths = new EquatableArray<EquatableArray<PropertyPathSegment>>([
             new([
-                ModelFactory.CreatePropertyPathSegment(AddressName, AddressTypeName),
-                ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName)
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = AddressName, Type = AddressTypeName }),
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName })
             ])
         ]);
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            expressionTexts: new EquatableArray<string>([CitySelector]));
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { PropertyPaths = paths, ExpressionTexts = new EquatableArray<string>([CitySelector]) });
 
         ObservationCodeGenerator.GenerateDeepChainObservation(sb, inv, null, false);
 
@@ -272,14 +269,12 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var paths = new EquatableArray<EquatableArray<PropertyPathSegment>>([
             new([
-                ModelFactory.CreatePropertyPathSegment(AddressName, AddressTypeName),
-                ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName)
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = AddressName, Type = AddressTypeName }),
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName })
             ])
         ]);
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            expressionTexts: new EquatableArray<string>([CitySelector]));
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { PropertyPaths = paths, ExpressionTexts = new EquatableArray<string>([CitySelector]) });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
 
         ObservationCodeGenerator.GenerateDeepChainObservation(sb, inv, classInfo, false);
 
@@ -297,7 +292,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var path = new EquatableArray<PropertyPathSegment>(
             [ModelFactory.CreatePropertyPathSegment()]);
 
-        ObservationCodeGenerator.EmitInlineObservation(sb, SourceName, path, StringTypeName, null, SourceObsName);
+        ObservationCodeGenerator.EmitInlineObservation(sb, SourceName, path, StringTypeName, null, SourceObsName, NullParentObservationBehavior.EmitDefault);
 
         var result = sb.ToString();
         await Assert.That(result).Contains(SourceObsDeclaration);
@@ -311,7 +306,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>(
             [ModelFactory.CreatePropertyPathSegment()]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
 
         ObservationCodeGenerator.EmitInlineObservation(
             sb,
@@ -319,7 +314,8 @@ public partial class ObservationCodeGeneratorHelperTests
             path,
             StringTypeName,
             classInfo,
-            SourceObsName);
+            SourceObsName,
+            NullParentObservationBehavior.EmitDefault);
 
         var result = sb.ToString();
         await Assert.That(result).Contains(PropertyObservableName);
@@ -332,10 +328,10 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([
-            ModelFactory.CreatePropertyPathSegment(AddressName, AddressTypeName),
-            ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName)
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = AddressName, Type = AddressTypeName }),
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName })
         ]);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsIReactiveObject: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsIReactiveObject = true });
 
         ObservationCodeGenerator.EmitInlineObservation(
             sb,
@@ -343,7 +339,8 @@ public partial class ObservationCodeGeneratorHelperTests
             path,
             StringTypeName,
             classInfo,
-            SourceObsName);
+            SourceObsName,
+            NullParentObservationBehavior.EmitDefault);
 
         var result = sb.ToString();
         await Assert.That(result).Contains(SwitchSinkFragment);
@@ -357,11 +354,11 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([
-            ModelFactory.CreatePropertyPathSegment(AddressName, AddressTypeName),
-            ModelFactory.CreatePropertyPathSegment("City", StringTypeName, AddressTypeName)
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = AddressName, Type = AddressTypeName }),
+            ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = AddressTypeName })
         ]);
 
-        ObservationCodeGenerator.EmitInlineObservation(sb, SourceName, path, StringTypeName, null, SourceObsName);
+        ObservationCodeGenerator.EmitInlineObservation(sb, SourceName, path, StringTypeName, null, SourceObsName, NullParentObservationBehavior.EmitDefault);
 
         var result = sb.ToString();
         await Assert.That(result).Contains(ImmediateReturnSignalName);

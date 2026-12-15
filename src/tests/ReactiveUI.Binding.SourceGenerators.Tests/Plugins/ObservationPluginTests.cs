@@ -98,7 +98,7 @@ public class ObservationPluginTests
     {
         var plugin = new WpfObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitShallowObservation(sb, "obj", segment, MyControlTypeName, false, true);
 
@@ -118,7 +118,7 @@ public class ObservationPluginTests
     {
         var plugin = new WpfObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitShallowObservation(sb, "obj", segment, MyControlTypeName, true, true);
 
@@ -134,7 +134,7 @@ public class ObservationPluginTests
     {
         var plugin = new WpfObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitShallowObservationVariable(sb, "obj", segment, MyControlTypeName, false, Obs0Local);
 
@@ -150,7 +150,7 @@ public class ObservationPluginTests
     {
         var plugin = new WpfObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitShallowObservationVariable(sb, "obj", segment, MyControlTypeName, true, Obs0Local);
 
@@ -166,7 +166,7 @@ public class ObservationPluginTests
     {
         var plugin = new WpfObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitDeepChainRootSegment(sb, "obj", segment, MyControlTypeName, false, Obs0Local);
 
@@ -182,7 +182,7 @@ public class ObservationPluginTests
     {
         var plugin = new WpfObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitDeepChainRootSegment(sb, "obj", segment, MyControlTypeName, true, Obs0Local);
 
@@ -198,7 +198,7 @@ public class ObservationPluginTests
     {
         var plugin = new WpfObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("City", StringName, AddressTypeName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringName, DeclaringType = AddressTypeName });
 
         plugin.EmitDeepChainInnerSegment(sb, new(Obs0Local, Obs1Local, "__p1"), segment, false, NullParentObservationBehavior.SuppressEmission);
 
@@ -214,7 +214,7 @@ public class ObservationPluginTests
     {
         var plugin = new WpfObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("City", StringName, AddressTypeName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringName, DeclaringType = AddressTypeName });
 
         plugin.EmitDeepChainInnerSegment(sb, new(Obs0Local, Obs1Local, "__p1"), segment, true, NullParentObservationBehavior.SuppressEmission);
 
@@ -230,7 +230,7 @@ public class ObservationPluginTests
     {
         var plugin = new WpfObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("City", StringName, AddressTypeName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringName, DeclaringType = AddressTypeName });
 
         plugin.EmitDeepChainInnerSegment(sb, new(Obs0Local, Obs1Local, "__p1"), segment, false, NullParentObservationBehavior.EmitDefault);
 
@@ -246,7 +246,7 @@ public class ObservationPluginTests
     {
         var plugin = new WpfObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitInlineObservationVariable(sb, SourceName, segment, MyControlTypeName, SourceObsName);
 
@@ -274,7 +274,7 @@ public class ObservationPluginTests
     public async Task WpfPlugin_IsAMatch_WpfDependencyObject()
     {
         var plugin = new WpfObservationPlugin();
-        var classInfo = ModelFactory.CreateClassBindingInfo(inheritsWpfDependencyObject: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { InheritsWpfDependencyObject = true });
 
         await Assert.That(plugin.IsAMatch(classInfo)).IsTrue();
     }
@@ -559,7 +559,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitShallowObservationVariable(sb, "obj", segment, MyViewTypeName, false, Obs0Local);
 
@@ -575,7 +575,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitShallowObservationVariable(sb, "obj", segment, MyViewTypeName, true, Obs0Local);
 
@@ -591,7 +591,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitDeepChainRootSegment(sb, "obj", segment, MyViewTypeName, false, Obs0Local);
 
@@ -607,7 +607,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitDeepChainRootSegment(sb, "obj", segment, MyViewTypeName, true, Obs0Local);
 
@@ -623,7 +623,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("City", StringName, AddressTypeName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringName, DeclaringType = AddressTypeName });
 
         plugin.EmitDeepChainInnerSegment(sb, new(Obs0Local, Obs1Local, "__p1"), segment, false, NullParentObservationBehavior.SuppressEmission);
 
@@ -639,7 +639,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("City", StringName, AddressTypeName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringName, DeclaringType = AddressTypeName });
 
         plugin.EmitDeepChainInnerSegment(sb, new(Obs0Local, Obs1Local, "__p1"), segment, true, NullParentObservationBehavior.SuppressEmission);
 
@@ -655,7 +655,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("City", StringName, AddressTypeName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringName, DeclaringType = AddressTypeName });
 
         plugin.EmitDeepChainInnerSegment(sb, new(Obs0Local, Obs1Local, "__p1"), segment, false, NullParentObservationBehavior.EmitDefault);
 
@@ -671,7 +671,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitInlineObservationVariable(sb, SourceName, segment, MyViewTypeName, SourceObsName);
 
@@ -687,7 +687,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Enabled", "bool");
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Enabled", Type = "bool" });
 
         plugin.EmitShallowObservation(sb, "obj", segment, MyViewTypeName, false, true);
 
@@ -701,7 +701,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("IsEnabled", "bool");
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "IsEnabled", Type = "bool" });
 
         plugin.EmitShallowObservation(sb, "obj", segment, MyViewTypeName, false, true);
 
@@ -715,7 +715,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment(string.Empty, StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = string.Empty, Type = StringName });
 
         plugin.EmitShallowObservation(sb, "obj", segment, MyViewTypeName, false, true);
 
@@ -729,7 +729,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitShallowObservation(sb, "obj", segment, MyViewTypeName, true, true);
 
@@ -888,7 +888,7 @@ public class ObservationPluginTests
     {
         var plugin = new INPCObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Name", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Name", Type = StringName });
 
         plugin.EmitShallowObservation(sb, "obj", segment, "global::TestApp.MyViewModel", false, false);
 
@@ -902,7 +902,7 @@ public class ObservationPluginTests
     {
         var plugin = new ReactiveObjectObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Name", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Name", Type = StringName });
 
         plugin.EmitShallowObservation(sb, "obj", segment, "global::TestApp.MyViewModel", false, false);
 
@@ -916,7 +916,7 @@ public class ObservationPluginTests
     {
         var plugin = new WpfObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitShallowObservation(sb, "obj", segment, MyControlTypeName, false, false);
 
@@ -958,7 +958,7 @@ public class ObservationPluginTests
     {
         var plugin = new KVOObservationPlugin();
         var sb = new SourceWriter();
-        var segment = ModelFactory.CreatePropertyPathSegment("Text", StringName);
+        var segment = ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Text", Type = StringName });
 
         plugin.EmitShallowObservation(sb, "obj", segment, MyViewTypeName, false, false);
 
@@ -1040,16 +1040,6 @@ public class ObservationPluginTests
         var plugin0 = ObservationPluginRegistry.GetPlugin(0);
 
         await Assert.That(plugin0.Affinity).IsEqualTo(ExpectedPlugin0Affinity); // KVO has highest affinity
-    }
-
-    /// <summary>Verifies GetPluginByKind returns null for unknown kind.</summary>
-    /// <returns>A task representing the asynchronous test operation.</returns>
-    [Test]
-    public async Task Registry_GetPluginByKind_UnknownKind_ReturnsNull()
-    {
-        var plugin = ObservationPluginRegistry.GetPluginByKind("NonExistent");
-
-        await Assert.That(plugin).IsNull();
     }
 
     /// <summary>Verifies Count returns the correct number of plugins.</summary>

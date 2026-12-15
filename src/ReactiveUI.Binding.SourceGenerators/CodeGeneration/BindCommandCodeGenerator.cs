@@ -274,7 +274,8 @@ internal static class BindCommandCodeGenerator
             commandObservation.Path,
             inv.CommandTypeFullName,
             commandObservation.RootClassInfo,
-            "__commandChanges");
+            "__commandChanges",
+            brokenChainBehavior: NullParentObservationBehavior.EmitDefault);
 
         // Each rebind touches the control, so the command arrives on the view's thread.
         _ = BindingEmitterHelpers.AppendViewThreadCall(sb.BeginVar("commandObs"), "__commandChanges", "view", inv.ViewThreadInvoker)
@@ -299,7 +300,8 @@ internal static class BindCommandCodeGenerator
             parameterObservation.Path,
             inv.ParameterTypeFullName ?? GeneratedTypeNames.ObjectType,
             parameterObservation.RootClassInfo,
-            ParameterName);
+            ParameterName,
+            brokenChainBehavior: NullParentObservationBehavior.EmitDefault);
     }
 
     /// <summary>Writes the summary and signature both dispatch overloads declare, opening the parameter list.</summary>

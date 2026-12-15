@@ -48,14 +48,7 @@ public sealed class BindableDerivedListGenerator : IIncrementalGenerator
             context.SyntaxProvider
             .ForAttributeWithMetadataName(
                 AttributeDefinitions.BindableDerivedListAttributeType,
-                static (node, _) => node is VariableDeclaratorSyntax
-                {
-                    Parent.Parent: FieldDeclarationSyntax
-                    {
-                        Parent: ClassDeclarationSyntax or RecordDeclarationSyntax,
-                        AttributeLists.Count: > 0,
-                    },
-                },
+                static (node, _) => node.IsFieldOfClassOrRecord(),
                 static (context, token) => GetVariableInfo(context, token))
             .Where(static x => x is not null)
             .Select(static (x, _) => x!)
@@ -80,14 +73,10 @@ public sealed class BindableDerivedListGenerator : IIncrementalGenerator
     private static Result<BindableDerivedListInfo?>? GetVariableInfo(in GeneratorAttributeSyntaxContext context, CancellationToken token)
     {
         using var builder = ArrayBuilder<DiagnosticInfo>.Rent();
-        var symbol = context.TargetSymbol;
 
+        // The predicate passes only a field's variable, whose symbol is the field.
+        var fieldSymbol = (IFieldSymbol)context.TargetSymbol;
         var attributeData = context.Attributes[0];
-
-        if (symbol is not IFieldSymbol fieldSymbol)
-        {
-            return default;
-        }
 
         token.ThrowIfCancellationRequested();
 
@@ -96,7 +85,7 @@ public sealed class BindableDerivedListGenerator : IIncrementalGenerator
             builder.Add(
                 ReadOnlyObservableCollectionTypeRequiredError,
                 fieldSymbol,
-                fieldSymbol.ContainingType,
+                fieldSymbol.ContainingType.ToString(),
                 fieldSymbol.Name);
             return new(default, builder.ToEquatableArray());
         }
@@ -130,7 +119,7 @@ public sealed class BindableDerivedListGenerator : IIncrementalGenerator
             builder.Add(
                     ReactivePropertyNameCollisionError,
                     fieldSymbol,
-                    fieldSymbol.ContainingType,
+                    fieldSymbol.ContainingType.ToString(),
                     fieldSymbol.Name);
             return new(default, builder.ToEquatableArray());
         }

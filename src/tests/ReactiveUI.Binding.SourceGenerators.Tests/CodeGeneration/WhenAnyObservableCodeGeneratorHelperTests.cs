@@ -57,7 +57,7 @@ public class WhenAnyObservableCodeGeneratorHelperTests
     private static WhenAnyObservableCodeGenerator.TypeGroup SingleObservableGroup()
     {
         var path = new EquatableArray<PropertyPathSegment>(
-            [ModelFactory.CreatePropertyPathSegment("Feed", $"global::System.IObservable<{StringTypeName}>")]);
+            [ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Feed", Type = $"global::System.IObservable<{StringTypeName}>" })]);
 
         WhenAnyObservableInvocationInfo invocation = new(
             "Test.cs",
@@ -67,7 +67,9 @@ public class WhenAnyObservableCodeGeneratorHelperTests
             new EquatableArray<string>([StringTypeName]),
             StringTypeName,
             false,
-            new EquatableArray<string>(["x => x.Feed"]));
+            new EquatableArray<string>(["x => x.Feed"]),
+            default,
+            default);
 
         return new(invocation, [invocation]);
     }

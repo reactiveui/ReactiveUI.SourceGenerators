@@ -74,6 +74,19 @@ public static class CommandInvoker
         return new MultipleDisposable(commandSubscription, source.Subscribe(new LatchedCommandObserver<T>(latch)));
     }
 
+    /// <summary>Executes a command with a parameter when the command accepts it.</summary>
+    /// <param name="command">The command to execute.</param>
+    /// <param name="parameter">The command parameter.</param>
+    internal static void ExecuteWhenAllowed(ICommand command, object? parameter)
+    {
+        if (!command.CanExecute(parameter))
+        {
+            return;
+        }
+
+        command.Execute(parameter);
+    }
+
     /// <summary>Offers each value to a command fixed for the lifetime of the subscription.</summary>
     /// <typeparam name="T">The type of the value offered as the command parameter.</typeparam>
     /// <param name="command">The command to execute.</param>
@@ -90,15 +103,8 @@ public static class CommandInvoker
         public void OnError(Exception error) => ExceptionDispatchInfo.Capture(error).Throw();
 
         /// <inheritdoc/>
-        public void OnNext(T value)
-        {
-            if (!command.CanExecute(value))
-            {
-                return;
-            }
-
-            command.Execute(value);
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public void OnNext(T value) => ExecuteWhenAllowed(command, value);
     }
 
     /// <summary>Holds the command an observed property last produced.</summary>
@@ -147,13 +153,12 @@ public static class CommandInvoker
         /// <inheritdoc/>
         public void OnNext(T value)
         {
-            var command = latch.Command;
-            if (command is null || !command.CanExecute(value))
+            if (latch.Command is not { } command)
             {
                 return;
             }
 
-            command.Execute(value);
+            ExecuteWhenAllowed(command, value);
         }
     }
 }

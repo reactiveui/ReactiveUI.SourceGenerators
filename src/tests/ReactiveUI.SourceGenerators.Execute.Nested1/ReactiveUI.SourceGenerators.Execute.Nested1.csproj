@@ -11,6 +11,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\ReactiveUI.SourceGenerators\ReactiveUI.SourceGenerators.csproj" />
+    <!-- Replaces the package ReactiveUI.Reactive brings, so this assembly and the tests that load it bind to one
+         ReactiveUI.Binding.Reactive, whatever version the build stamps on it. -->
+    <ProjectReference Include="..\..\ReactiveUI.Binding.Reactive\ReactiveUI.Binding.Reactive.csproj" />
     <ProjectReference Include="..\..\ReactiveUI.SourceGenerators.Roslyn4140\ReactiveUI.SourceGenerators.Roslyn4140.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
 

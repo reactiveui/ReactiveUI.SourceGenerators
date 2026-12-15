@@ -32,24 +32,6 @@ internal static class ObservationPluginRegistry
     /// <summary>Gets the total number of registered plugins.</summary>
     internal static int Count => Plugins.Length;
 
-    /// <summary>Gets the highest-affinity plugin that can handle the given type.</summary>
-    /// <param name="classInfo">The type-level binding info.</param>
-    /// <returns>The best matching plugin, or <see langword="null"/> if no plugin matches.</returns>
-    internal static IObservationPlugin? GetBestPlugin(ClassBindingInfo classInfo)
-    {
-        IObservationPlugin? best = null;
-        for (var i = 0; i < Plugins.Length; i++)
-        {
-            var candidate = Plugins[i];
-            if (candidate.IsAMatch(classInfo) && (best is null || candidate.Affinity > best.Affinity))
-            {
-                best = candidate;
-            }
-        }
-
-        return best;
-    }
-
     /// <summary>Gets the highest-affinity plugin whose mechanism reaches one particular property.</summary>
     /// <param name="classInfo">The type-level binding info.</param>
     /// <param name="propertyName">The property being observed.</param>
@@ -60,7 +42,7 @@ internal static class ObservationPluginRegistry
     /// component that also raises PropertyChanged declares properties with no change event - so a plugin that
     /// cannot reach the property is passed over for the next, exactly as a zero affinity would be at runtime.
     /// </remarks>
-    internal static IObservationPlugin? GetBestPlugin(ClassBindingInfo classInfo, string propertyName, bool isBeforeChange = false)
+    internal static IObservationPlugin? GetBestPlugin(ClassBindingInfo classInfo, string propertyName, bool isBeforeChange)
     {
         IObservationPlugin? best = null;
         var bestScore = 0;
@@ -96,22 +78,6 @@ internal static class ObservationPluginRegistry
         }
 
         return new([.. candidates]);
-    }
-
-    /// <summary>Gets a plugin by its observation kind identifier.</summary>
-    /// <param name="observationKind">The observation kind (e.g., "INPC", "WpfDP").</param>
-    /// <returns>The matching plugin, or <see langword="null"/> if not found.</returns>
-    internal static IObservationPlugin? GetPluginByKind(string observationKind)
-    {
-        for (var i = 0; i < Plugins.Length; i++)
-        {
-            if (Plugins[i].ObservationKind == observationKind)
-            {
-                return Plugins[i];
-            }
-        }
-
-        return null;
     }
 
     /// <summary>Gets the plugin at the specified index.</summary>

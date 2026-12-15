@@ -4,7 +4,7 @@
 
 using CsCheck;
 using ReactiveUI.Binding.SourceGenerators.CodeGeneration;
-using ReactiveUI.Binding.SourceGenerators.Models;
+using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 using MethodImpl = System.Runtime.CompilerServices.MethodImplAttribute;
 using MethodImplOptions = System.Runtime.CompilerServices.MethodImplOptions;
 
@@ -52,7 +52,12 @@ public partial class RuntimeFlavourRewriterTests
 
                 return prefix + (shifts ? "Reactive." : string.Empty) + path + suffix;
             }));
-            var options = new LanguageFeatures(false, false, false, UsesReactiveRuntime: true, RuntimeNamespaceMembers: new(binding), PrimitivesNamespaceMembers: new(primitives));
+            var options = ModelFactory.CreateLanguageFeatures(new LanguageFeaturesOptions
+            {
+                UsesReactiveRuntime = true,
+                RuntimeNamespaceMembers = new(binding),
+                PrimitivesNamespaceMembers = new(primitives),
+            });
 
             await Assert.That(RuntimeFlavourRewriter.Retarget(source, options)).IsEqualTo(expected);
             await Assert.That(ReferenceEquals(RuntimeFlavourRewriter.Retarget(source, options with { UsesReactiveRuntime = false }), source)).IsTrue();

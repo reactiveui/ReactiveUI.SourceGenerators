@@ -47,8 +47,8 @@ internal static class CodeFixRunner
     internal static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(
         string source,
         LanguageVersion languageVersion,
-        Runtime runtime = Runtime.Lean,
-        CancellationToken cancellationToken = default)
+        Runtime runtime,
+        CancellationToken cancellationToken)
     {
         var document = CreateDocument(source, languageVersion, runtime, cancellationToken);
         using var workspace = document.Project.Solution.Workspace;
@@ -61,7 +61,7 @@ internal static class CodeFixRunner
     /// <param name="analyzer">The analyzer to run.</param>
     /// <param name="runtime">The runtime package the project references.</param>
     /// <returns>The diagnostics, in source order.</returns>
-    internal static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(string source, LanguageVersion languageVersion, DiagnosticAnalyzer analyzer, Runtime runtime = Runtime.Lean)
+    internal static async Task<ImmutableArray<Diagnostic>> AnalyzeAsync(string source, LanguageVersion languageVersion, DiagnosticAnalyzer analyzer, Runtime runtime)
     {
         var document = CreateDocument(source, languageVersion, runtime, CancellationToken.None);
         using var workspace = document.Project.Solution.Workspace;
@@ -98,7 +98,7 @@ internal static class CodeFixRunner
     /// <param name="languageVersion">The consumer's language version.</param>
     /// <param name="cancellationToken">Cancels analysis or the rewrite.</param>
     /// <returns>The fixed source, or null when nothing was fixed.</returns>
-    internal static async Task<string?> FixAllAsync(string source, LanguageVersion languageVersion, CancellationToken cancellationToken = default)
+    internal static async Task<string?> FixAllAsync(string source, LanguageVersion languageVersion, CancellationToken cancellationToken)
     {
         var document = CreateDocument(source, languageVersion, Runtime.Lean, cancellationToken);
         using var workspace = document.Project.Solution.Workspace;

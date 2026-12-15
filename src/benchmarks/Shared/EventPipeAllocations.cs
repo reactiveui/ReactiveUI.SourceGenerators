@@ -38,13 +38,14 @@ public static class EventPipeAllocations
 
     /// <summary>Traces each scenario and writes a markdown table of the allocations per operation.</summary>
     /// <param name="scenarios">The scenarios to measure.</param>
-    /// <param name="outputDirectory">The directory the traces and the table are written to.</param>
+    /// <param name="outputDirectory">The directory the traces and the table are written to, inside the working directory.</param>
     /// <param name="cancellationToken">Cancels the measurement.</param>
     /// <returns>The table, also written to <c>allocations.md</c> in <paramref name="outputDirectory"/>.</returns>
     public static async Task<string> MeasureAsync(IReadOnlyList<AllocationScenario> scenarios, string outputDirectory, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(scenarios);
-        _ = Directory.CreateDirectory(outputDirectory);
+        var directory = ResolveUnderWorkingDirectory(outputDirectory);
+        _ = Directory.CreateDirectory(directory);
 
         var table = new StringBuilder()
             .AppendLine("| Scenario | Operations | Sampled bytes per operation | Allocation ticks |")
@@ -52,7 +53,7 @@ public static class EventPipeAllocations
 
         foreach (var scenario in scenarios)
         {
-            var result = await MeasureAsync(scenario, Path.Combine(outputDirectory, $"{scenario.Name}.nettrace"), cancellationToken).ConfigureAwait(false);
+            var result = await MeasureAsync(scenario, Path.Combine(directory, $"{scenario.Name}.nettrace"), cancellationToken).ConfigureAwait(false);
             _ = table.Append("| ").Append(scenario.Name)
                 .Append(" | ").Append(scenario.Operations.ToString("N0", CultureInfo.InvariantCulture))
                 .Append(" | ").Append((result.Bytes / scenario.Operations).ToString("N0", CultureInfo.InvariantCulture))
@@ -62,8 +63,25 @@ public static class EventPipeAllocations
         }
 
         var text = table.ToString();
-        await File.WriteAllTextAsync(Path.Combine(outputDirectory, "allocations.md"), text, cancellationToken).ConfigureAwait(false);
+        await File.WriteAllTextAsync(Path.Combine(directory, "allocations.md"), text, cancellationToken).ConfigureAwait(false);
         return text;
+    }
+
+    /// <summary>Resolves a directory against the working directory and refuses one outside it.</summary>
+    /// <param name="outputDirectory">The directory from the command line.</param>
+    /// <returns>The full path of the directory.</returns>
+    /// <exception cref="ArgumentException">The directory is outside the working directory.</exception>
+    private static string ResolveUnderWorkingDirectory(string outputDirectory)
+    {
+        var root = Path.GetFullPath(Environment.CurrentDirectory);
+        var directory = Path.GetFullPath(outputDirectory, root);
+        var rootWithSeparator = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
+        if (!directory.StartsWith(rootWithSeparator, StringComparison.Ordinal))
+        {
+            throw new ArgumentException($"The output directory must be inside {root}.", nameof(outputDirectory));
+        }
+
+        return directory;
     }
 
     /// <summary>Traces one scenario.</summary>

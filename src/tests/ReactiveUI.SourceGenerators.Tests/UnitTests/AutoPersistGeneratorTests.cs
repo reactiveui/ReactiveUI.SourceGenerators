@@ -46,6 +46,60 @@ public sealed class AutoPersistGeneratorTests
         await Assert.That(generatedSource!).DoesNotContain("\"Ephemeral\"");
     }
 
+    /// <summary>Verifies a <c>[DataContract]</c> on a base class counts for the derived class.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task DataContractOnBaseClassCounts()
+    {
+        const string source = """
+            using System.Runtime.Serialization;
+            using ReactiveUI;
+            using ReactiveUI.SourceGenerators;
+
+            namespace TestNs;
+
+            [DataContract]
+            public class StateBase : ReactiveObject { }
+
+            [AutoPersist]
+            public partial class AppState : StateBase
+            {
+                [DataMember]
+                public string Title { get; set; } = string.Empty;
+            }
+            """;
+
+        var (generatedSource, errors) = RunGenerator(source);
+
+        await Assert.That(errors).IsEmpty();
+        await Assert.That(generatedSource!).Contains("AutoPersistMetadata(true, ");
+        await Assert.That(generatedSource!).Contains("\"Title\",");
+    }
+
+    /// <summary>Verifies a class with no data contract or data members, and an unresolved attribute, gets empty metadata.</summary>
+    /// <returns>A task representing the asynchronous test.</returns>
+    [Test]
+    public async Task ClassWithoutDataContractGetsEmptyMetadata()
+    {
+        const string source = """
+            using ReactiveUI.SourceGenerators;
+
+            namespace TestNs;
+
+            [AutoPersist]
+            public partial class AppState
+            {
+                [Unknown]
+                public string Title { get; set; } = string.Empty;
+            }
+            """;
+
+        var (generatedSource, _) = RunGenerator(source);
+
+        await Assert.That(generatedSource!).Contains(
+            "AutoPersistMetadata(false, new global::System.Collections.Generic.HashSet<string>(global::System.StringComparer.Ordinal));");
+    }
+
     /// <summary>Verifies non-partial classes marked with <c>[AutoPersist]</c> are ignored.</summary>
     /// <returns>A task representing the asynchronous test.</returns>
     [Test]
@@ -90,7 +144,15 @@ public sealed class AutoPersistGeneratorTests
         driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var outputCompilation, out _);
 
         var runResult = driver.GetRunResult();
-        var generated = !runResult.GeneratedTrees.IsEmpty ? runResult.GeneratedTrees[0].ToString() : null;
+        string? generated = null;
+        foreach (var tree in runResult.GeneratedTrees)
+        {
+            if (tree.FilePath.EndsWith(".AutoPersist.g.cs", StringComparison.Ordinal))
+            {
+                generated = tree.ToString();
+            }
+        }
+
         var errors = outputCompilation.GetDiagnostics()
             .Where(static d => d.Severity == DiagnosticSeverity.Error)
             .ToImmutableArray();

@@ -4,8 +4,6 @@
 
 using System;
 using System.Buffers;
-using System.Collections;
-using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Runtime.CompilerServices;
 
@@ -62,13 +60,6 @@ internal ref struct ArrayBuilder<T>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal readonly T[] ToArray() => _writer!.WrittenSpan.ToArray();
 
-    /// <summary>Gets an <see cref="IEnumerable{T}"/> instance for the current builder.</summary>
-    /// <returns>An <see cref="IEnumerable{T}"/> instance for the current builder.</returns>
-    /// <remarks>
-    /// The builder should not be mutated while an enumerator is in use.
-    /// </remarks>
-    internal readonly IEnumerable<T> AsEnumerable() => _writer!;
-
     /// <summary>Returns the pooled buffer to its array pool.</summary>
     internal void Dispose()
     {
@@ -80,7 +71,7 @@ internal ref struct ArrayBuilder<T>
     }
 
     /// <summary>A class handling the actual buffer writing.</summary>
-    private sealed class Writer : ICollection<T>, IDisposable
+    private sealed class Writer : IDisposable
     {
         /// <summary>The default number of pooled items to rent.</summary>
         private const int DefaultCapacity = 8;
@@ -112,9 +103,6 @@ internal ref struct ArrayBuilder<T>
             get => new(_array!, 0, Count);
         }
 
-        /// <inheritdoc/>
-        bool ICollection<T>.IsReadOnly => true;
-
         /// <summary>Adds an item to the writer.</summary>
         /// <param name="item">The item to add.</param>
         public void Add(T item)
@@ -137,47 +125,14 @@ internal ref struct ArrayBuilder<T>
         }
 
         /// <inheritdoc/>
+        /// <remarks>
+        /// <see cref="ArrayBuilder{T}.Dispose"/> drops its writer before disposing it, so a writer is disposed once.
+        /// </remarks>
         public void Dispose()
         {
-            var array = _array;
-
+            ArrayPool<T?>.Shared.Return(_array!, clearArray: typeof(T) != typeof(char));
             _array = null;
-
-            if (array is null)
-            {
-                return;
-            }
-
-            ArrayPool<T?>.Shared.Return(array, clearArray: typeof(T) != typeof(char));
         }
-
-        /// <inheritdoc/>
-        void ICollection<T>.Clear() => throw new NotSupportedException();
-
-        /// <inheritdoc/>
-        bool ICollection<T>.Contains(T item) => throw new NotSupportedException();
-
-        /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        void ICollection<T>.CopyTo(T[] array, int arrayIndex) => Array.Copy(_array!, 0, array, arrayIndex, Count);
-
-        /// <inheritdoc/>
-        IEnumerator<T> IEnumerable<T>.GetEnumerator()
-        {
-            var array = _array!;
-
-            for (var i = 0; i < Count; i++)
-            {
-                yield return array[i]!;
-            }
-        }
-
-        /// <inheritdoc/>
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        IEnumerator IEnumerable.GetEnumerator() => ((IEnumerable<T>)this).GetEnumerator();
-
-        /// <inheritdoc/>
-        bool ICollection<T>.Remove(T item) => throw new NotSupportedException();
 
         /// <summary>Ensures that <see cref="_array"/> has enough free space to contain a given number of new items.</summary>
         /// <param name="requestedSize">The minimum number of items to ensure space for in <see cref="_array"/>.</param>

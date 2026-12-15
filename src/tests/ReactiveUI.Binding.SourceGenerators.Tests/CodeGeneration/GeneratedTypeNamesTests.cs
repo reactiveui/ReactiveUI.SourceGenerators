@@ -43,7 +43,8 @@ public class GeneratedTypeNamesTests
             "global::TestApp.MyView",
             true,
             null,
-            ViewModelTypeName);
+            false,
+            false) { ReadCastTypeFullName = ViewModelTypeName };
 
         var result = GeneratedTypeNames.ReadProperty(segment, "global::TestApp.MyView", ObserverArgument);
 

@@ -57,7 +57,7 @@ public class PluginPropertyObservableTests
                 writerFinished = writer.Join(TimeSpan.FromSeconds(joinTimeoutSeconds));
             },
         };
-        using var subscription = Build(fixture, notifications).Subscribe(recorder);
+        using var subscription = Build(fixture, notifications, distinct: true).Subscribe(recorder);
 
         var joined = writer!.Join(TimeSpan.FromSeconds(joinTimeoutSeconds));
         await Assert.That(joined).IsTrue();
@@ -90,7 +90,7 @@ public class PluginPropertyObservableTests
             notifications.Fault(error);
         };
 
-        using var subscription = Build(fixture, notifications).Subscribe(
+        using var subscription = Build(fixture, notifications, distinct: true).Subscribe(
             sequence.Add,
             _ => sequence.Add(ErrorMarker),
             () => sequence.Add(CompletionMarker));
@@ -235,7 +235,7 @@ public class PluginPropertyObservableTests
         var notifications = new PluginNotifications();
         var observed = new List<string>();
 
-        using (Build(fixture, notifications).Subscribe(new RecordingObserver<string>(observed, [])))
+        using (Build(fixture, notifications, distinct: true).Subscribe(new RecordingObserver<string>(observed, [])))
         {
             await Assert.That(observed).IsEquivalentTo(InitialOnly);
         }
@@ -253,7 +253,7 @@ public class PluginPropertyObservableTests
         var notifications = new PluginNotifications();
         var observed = new List<string>();
 
-        using (Build(fixture, notifications).Subscribe(new RecordingObserver<string>(observed, [])))
+        using (Build(fixture, notifications, distinct: true).Subscribe(new RecordingObserver<string>(observed, [])))
         {
             fixture.Name = UpdatedName;
             notifications.Raise(fixture);
@@ -271,7 +271,7 @@ public class PluginPropertyObservableTests
         var notifications = new PluginNotifications();
         var observed = new List<string>();
 
-        using (Build(fixture, notifications).Subscribe(new RecordingObserver<string>(observed, [])))
+        using (Build(fixture, notifications, distinct: true).Subscribe(new RecordingObserver<string>(observed, [])))
         {
             notifications.Raise(fixture);
 
@@ -288,7 +288,7 @@ public class PluginPropertyObservableTests
         var notifications = new PluginNotifications();
         var observed = new List<string>();
 
-        var subscription = Build(fixture, notifications).Subscribe(new RecordingObserver<string>(observed, []));
+        var subscription = Build(fixture, notifications, distinct: true).Subscribe(new RecordingObserver<string>(observed, []));
         subscription.Dispose();
 
         fixture.Name = UpdatedName;
@@ -414,7 +414,7 @@ public class PluginPropertyObservableTests
         var notifications = new PluginNotifications();
         var faults = new List<Exception>();
 
-        using (Build(fixture, notifications).Subscribe(new RecordingObserver<string>([], faults)))
+        using (Build(fixture, notifications, distinct: true).Subscribe(new RecordingObserver<string>([], faults)))
         {
             notifications.Fault(new InvalidOperationException("registration gave up"));
 
@@ -431,7 +431,7 @@ public class PluginPropertyObservableTests
         var notifications = new PluginNotifications();
         var observer = new RecordingObserver<string>([], []);
 
-        using (Build(fixture, notifications).Subscribe(observer))
+        using (Build(fixture, notifications, distinct: true).Subscribe(observer))
         {
             notifications.Complete();
 
@@ -447,7 +447,7 @@ public class PluginPropertyObservableTests
         var fixture = new ObservedFixture { Name = InitialName };
         var notifications = new PluginNotifications();
 
-        var subscription = Build(fixture, notifications).Subscribe(new RecordingObserver<string>([], []));
+        var subscription = Build(fixture, notifications, distinct: true).Subscribe(new RecordingObserver<string>([], []));
         subscription.Dispose();
         subscription.Dispose();
 
@@ -466,7 +466,7 @@ public class PluginPropertyObservableTests
         var notifications = new PluginNotifications();
         var observed = new List<string>();
 
-        var subscription = Build(fixture, notifications).Subscribe(new RecordingObserver<string>(observed, []));
+        var subscription = Build(fixture, notifications, distinct: true).Subscribe(new RecordingObserver<string>(observed, []));
         subscription.Dispose();
 
         fixture.Name = UpdatedName;
@@ -487,7 +487,7 @@ public class PluginPropertyObservableTests
         var notifications = new PluginNotifications();
         var faults = new List<Exception>();
 
-        var subscription = Build(fixture, notifications).Subscribe(new RecordingObserver<string>([], faults));
+        var subscription = Build(fixture, notifications, distinct: true).Subscribe(new RecordingObserver<string>([], faults));
         subscription.Dispose();
 
         notifications.FaultPastUnsubscription(new InvalidOperationException("after disposal"));
@@ -504,7 +504,7 @@ public class PluginPropertyObservableTests
         var notifications = new PluginNotifications();
         var observer = new RecordingObserver<string>([], []);
 
-        var subscription = Build(fixture, notifications).Subscribe(observer);
+        var subscription = Build(fixture, notifications, distinct: true).Subscribe(observer);
         subscription.Dispose();
 
         notifications.CompletePastUnsubscription();
@@ -525,7 +525,7 @@ public class PluginPropertyObservableTests
     /// <param name="notifications">The registration driving the observation.</param>
     /// <param name="distinct">Whether equal consecutive values are suppressed.</param>
     /// <returns>The observation.</returns>
-    private static PluginPropertyObservable<string> Build(ObservedFixture fixture, PluginNotifications notifications, bool distinct = true) =>
+    private static PluginPropertyObservable<string> Build(ObservedFixture fixture, PluginNotifications notifications, bool distinct) =>
         new(
             notifications,
             fixture,

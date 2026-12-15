@@ -4,6 +4,7 @@
 
 using ReactiveUI.Binding.SourceGenerators.CodeGeneration;
 using ReactiveUI.Binding.SourceGenerators.Models;
+using ReactiveUI.Binding.SourceGenerators.Plugins;
 using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
 
 namespace ReactiveUI.Binding.SourceGenerators.Tests.CodeGeneration;
@@ -98,16 +99,18 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var paths = new EquatableArray<EquatableArray<PropertyPathSegment>>([
             new([
-                ModelFactory.CreatePropertyPathSegment("Address", "global::TestApp.Address"),
-                ModelFactory.CreatePropertyPathSegment("City", StringTypeName, "global::TestApp.Address")
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Address", Type = "global::TestApp.Address" }),
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "City", Type = StringTypeName, DeclaringType = "global::TestApp.Address" })
             ])
         ]);
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            returnTypeFullName: Int32TypeName,
-            hasSelector: true,
-            expressionTexts: new EquatableArray<string>(["x => x.Address.City"]));
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            PropertyPaths = paths,
+            ReturnTypeFullName = Int32TypeName,
+            HasSelector = true,
+            ExpressionTexts = new EquatableArray<string>(["x => x.Address.City"]),
+        });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateObservationMethod(sb, inv, classInfo, "DEADBEEF", false, WhenChangedName);
 
@@ -122,10 +125,8 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task GenerateObservationMethod_SinglePropertyWithSelector_GeneratesMapSignal()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateInvocationInfo(
-            returnTypeFullName: Int32TypeName,
-            hasSelector: true);
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { ReturnTypeFullName = Int32TypeName, HasSelector = true });
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateObservationMethod(sb, inv, classInfo, "CAFEBABE", false, WhenChangedName);
 
@@ -155,7 +156,7 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var inv = ModelFactory.CreateInvocationInfo();
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateObservationMethod(sb, inv, classInfo, "ABC123", false, WhenChangedName);
 
@@ -172,7 +173,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var result = ObservationCodeGenerator.Generate(
             [],
             [],
-            new(true, true, true),
+            ModelFactory.CreateLanguageFeatures(true, true, true),
             WhenChangedName);
 
         await Assert.That(result).IsNull();
@@ -184,12 +185,12 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task Generate_WithInvocations_ReturnsNonNullSource()
     {
         var inv = ModelFactory.CreateInvocationInfo();
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         var result = ObservationCodeGenerator.Generate(
             [inv],
             [classInfo],
-            new(true, true, true),
+            ModelFactory.CreateLanguageFeatures(true, true, true),
             WhenChangedName);
 
         await Assert.That(result).IsNotNull();
@@ -206,7 +207,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var result = ObservationCodeGenerator.Generate(
             [inv],
             [],
-            new(true, true, true),
+            ModelFactory.CreateLanguageFeatures(true, true, true),
             WhenChangedName);
 
         await Assert.That(result).IsNotNull();
@@ -219,12 +220,8 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task GenerateConcreteOverload_MultipleInvocationsInGroup_GeneratesElseIf()
     {
         var sb = new SourceWriter();
-        var inv1 = ModelFactory.CreateInvocationInfo(callerLineNumber: 10, expressionTexts: new EquatableArray<string>([
-            NameSelector
-        ]));
-        var inv2 = ModelFactory.CreateInvocationInfo(callerLineNumber: 20, expressionTexts: new EquatableArray<string>([
-            AgeSelector
-        ]));
+        var inv1 = ModelFactory.CreateInvocationInfo(new InvocationOptions { CallerLineNumber = ModelFactory.FirstCallerLine, ExpressionTexts = new([NameSelector]) });
+        var inv2 = ModelFactory.CreateInvocationInfo(new InvocationOptions { CallerLineNumber = ModelFactory.SecondCallerLine, ExpressionTexts = new([AgeSelector]) });
         var group = new ObservationCodeGenerator.TypeGroup(inv1, [inv1, inv2]);
 
         ObservationCodeGenerator.GenerateConcreteOverload(sb, group, true, false, true, WhenChangedName);
@@ -240,7 +237,7 @@ public partial class ObservationCodeGeneratorHelperTests
     public async Task GenerateConcreteOverload_WithSelector_GeneratesSelectorParameter()
     {
         var sb = new SourceWriter();
-        var inv = ModelFactory.CreateInvocationInfo(returnTypeFullName: Int32TypeName, hasSelector: true);
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { ReturnTypeFullName = Int32TypeName, HasSelector = true });
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
         ObservationCodeGenerator.GenerateConcreteOverload(sb, group, true, false, true, WhenChangedName);
@@ -261,14 +258,16 @@ public partial class ObservationCodeGeneratorHelperTests
                 ModelFactory.CreatePropertyPathSegment()
             ]),
             new([
-                ModelFactory.CreatePropertyPathSegment("Age", Int32TypeName)
+                ModelFactory.CreatePropertyPathSegment(new PathSegmentOptions { Name = "Age", Type = Int32TypeName })
             ])
         ]);
-        var inv = ModelFactory.CreateInvocationInfo(
-            propertyPaths: paths,
-            returnTypeFullName: "(global::System.String, global::System.Int32)",
-            hasSelector: false,
-            expressionTexts: new EquatableArray<string>([NameSelector, AgeSelector]));
+        var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions
+        {
+            PropertyPaths = paths,
+            ReturnTypeFullName = "(global::System.String, global::System.Int32)",
+            HasSelector = false,
+            ExpressionTexts = new EquatableArray<string>([NameSelector, AgeSelector]),
+        });
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
         ObservationCodeGenerator.GenerateConcreteOverload(sb, group, true, false, true, WhenChangedName);
@@ -286,7 +285,7 @@ public partial class ObservationCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
         var inv = ModelFactory.CreateInvocationInfo();
-        var classInfo = ModelFactory.CreateClassBindingInfo(implementsINPC: true);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
 
         ObservationCodeGenerator.GenerateObservationMethod(
             sb,
@@ -310,7 +309,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([ModelFactory.CreatePropertyPathSegment()]);
 
-        ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, ModelFactory.CreateClassBindingInfo(implementsINPC: true), false, ObservedPropertyVariable);
+        ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true }), false, ObservedPropertyVariable);
 
         var result = sb.ToString();
         await Assert.That(result).Contains("PluginObservationSource.ChooseDistinct<");
@@ -325,7 +324,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([ModelFactory.CreatePropertyPathSegment()]);
 
-        ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, ModelFactory.CreateClassBindingInfo(implementsINPC: true), false, ObservedPropertyVariable);
+        ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true }), false, ObservedPropertyVariable);
 
         await Assert.That(sb.ToString()).Contains("__o => __o.Name,");
     }
@@ -341,7 +340,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([ModelFactory.CreatePropertyPathSegment()]);
 
-        ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, ModelFactory.CreateClassBindingInfo(implementsINPC: true), false, ObservedPropertyVariable);
+        ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true }), false, ObservedPropertyVariable);
 
         await Assert.That(sb.ToString()).Contains("() => __e => __e.Name,");
     }
@@ -354,7 +353,9 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([ModelFactory.CreatePropertyPathSegment()]);
 
-        ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, ModelFactory.CreateClassBindingInfo(implementsINPChanging: true), true, ObservedPropertyVariable);
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPChanging = true });
+
+        ObservationCodeGenerator.GenerateShallowObservableVariable(sb, path, classInfo, true, ObservedPropertyVariable);
 
         await Assert.That(sb.ToString()).Contains("\", 5, true,");
     }
@@ -367,7 +368,9 @@ public partial class ObservationCodeGeneratorHelperTests
         var sb = new SourceWriter();
         var path = new EquatableArray<PropertyPathSegment>([ModelFactory.CreatePropertyPathSegment()]);
 
-        ObservationCodeGenerator.EmitInlineObservation(sb, "source", path, StringTypeName, ModelFactory.CreateClassBindingInfo(implementsINPC: true), "sourceObs");
+        var classInfo = ModelFactory.CreateClassBindingInfo(new ClassBindingOptions { ImplementsINPC = true });
+
+        ObservationCodeGenerator.EmitInlineObservation(sb, "source", path, StringTypeName, classInfo, "sourceObs", NullParentObservationBehavior.EmitDefault);
 
         var result = sb.ToString();
         await Assert.That(result).Contains("var sourceObs = global::ReactiveUI.Binding.Observables.PluginObservationSource.ChooseDistinct<");

@@ -185,6 +185,7 @@ public class IncrementalCachingTests
         TrackingNames.WireUpControlsTypes,
         """
         using ReactiveUI.SourceGenerators.Android;
+        namespace Android.Views { public class View { } }
         namespace TestNs;
         [WireUpControls] public partial class FirstScreen { }
         [WireUpControls] public partial class SecondScreen { }

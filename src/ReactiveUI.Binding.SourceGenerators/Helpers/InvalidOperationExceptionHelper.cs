@@ -11,7 +11,6 @@ namespace ReactiveUI.Binding.SourceGenerators.Helpers;
 /// be reached in practice. Excluded from code coverage because the branches are unreachable
 /// under normal Roslyn semantic analysis.
 /// </summary>
-[ExcludeFromCodeCoverage]
 internal static class InvalidOperationExceptionHelper
 {
     /// <summary>
@@ -24,6 +23,7 @@ internal static class InvalidOperationExceptionHelper
     /// <param name="context">A description of what was unexpectedly null.</param>
     /// <returns>The non-null <paramref name="value"/>.</returns>
     /// <exception cref="InvalidOperationException">Thrown when <paramref name="value"/> is null.</exception>
+    [ExcludeFromCodeCoverage]
     internal static T EnsureNotNull<T>(T? value, string context)
         where T : class =>
         value ?? throw new InvalidOperationException($"Unexpected null in source generator pipeline: {context}");
@@ -33,6 +33,7 @@ internal static class InvalidOperationExceptionHelper
     /// <param name="context">A description of what was unexpectedly null or empty.</param>
     /// <returns>The non-null, non-empty <paramref name="value"/>.</returns>
     /// <exception cref="InvalidOperationException">Thrown when <paramref name="value"/> is null or empty.</exception>
+    [ExcludeFromCodeCoverage]
     internal static string EnsureNotNullOrEmpty(string? value, string context) =>
         string.IsNullOrEmpty(value)
             ? throw new InvalidOperationException($"Unexpected null or empty in source generator pipeline: {context}")
@@ -46,6 +47,7 @@ internal static class InvalidOperationExceptionHelper
     /// <param name="count">The actual argument count.</param>
     /// <param name="minimum">The minimum required count.</param>
     /// <exception cref="InvalidOperationException">Thrown when <paramref name="count"/> is less than <paramref name="minimum"/>.</exception>
+    [ExcludeFromCodeCoverage]
     internal static void EnsureMinimumArguments(int count, int minimum)
     {
         if (count >= minimum)

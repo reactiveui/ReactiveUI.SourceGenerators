@@ -1,4 +1,4 @@
-// Stand-ins for the WPF and WinForms types the view mocks derive from, so the corpus compiles on every OS.
+// Stand-ins for the WPF, WinForms and Android types the view mocks derive from, so the corpus compiles on every OS.
 namespace System.Windows
 {
     public class DependencyProperty
@@ -60,5 +60,24 @@ namespace System.Windows.Forms
 
     public class Form : Control { }
     public class UserControl : Control { }
+}
+namespace Android.Views
+{
+    public class View
+    {
+        public T? FindViewById<T>(int id) where T : View => default;
+    }
+}
+namespace Android.App
+{
+    public class Activity
+    {
+        public T? FindViewById<T>(int id) where T : global::Android.Views.View => default;
+    }
+}
+namespace Android.Widget
+{
+    public class TextView : global::Android.Views.View { }
+    public class Button : global::Android.Views.View { }
 }
 
