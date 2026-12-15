@@ -11,9 +11,10 @@ internal static class MainThreadContext
 {
     /// <summary>Removes the main thread's synchronization context before the entry point runs.</summary>
     [ModuleInitializer]
-    internal static void Clear() =>
-
+    internal static void Clear()
+    {
         // From .NET 11 the macOS runtime installs AppKit's context on the main thread before Main. The test entry point
         // blocks that thread until the run ends, so a continuation posted back to the context never runs.
         SynchronizationContext.SetSynchronizationContext(null);
+    }
 }
