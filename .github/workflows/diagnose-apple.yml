@@ -4,7 +4,7 @@ name: Diagnose Apple tests
 on:
   push:
     branches: [ fix/register-view-per-assembly ]
-    paths: [ .github/diagnose-apple.cs, .github/workflows/diagnose-apple.yml ]
+    paths: [ .github/diagnose-apple.cs, .github/workflows/diagnose-apple.yml, src/tests/ReactiveUI.Binding.Apple.Tests/** ]
 
 permissions:
   contents: read
