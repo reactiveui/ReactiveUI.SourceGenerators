@@ -30,7 +30,7 @@
     <PackageVersion Include="CsCheck" Version="5.0.2"/>
 
     <!-- Roslyn Framework -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0"/>
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0"/>
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0"/>
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0"/>
 
