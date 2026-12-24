@@ -18,19 +18,19 @@
   </Choose>
 
   <PropertyGroup>
-    <RoslynCommonAnalyzersVersion>5.6.1</RoslynCommonAnalyzersVersion>
-    <ReactiveUIPrimitivesVersion>11.1.0</ReactiveUIPrimitivesVersion>
+    <RoslynCommonAnalyzersVersion>5.6.2</RoslynCommonAnalyzersVersion>
+    <ReactiveUIPrimitivesVersion>11.2.0</ReactiveUIPrimitivesVersion>
   </PropertyGroup>
 
   <ItemGroup>
     <!-- Testing Framework. The tests run on Microsoft Testing Platform, so do not add Microsoft.NET.Test.Sdk. -->
-    <PackageVersion Include="TUnit" Version="1.92.1"/>
+    <PackageVersion Include="TUnit" Version="1.95.10"/>
 
     <!-- Property-based tests. -->
     <PackageVersion Include="CsCheck" Version="5.0.2"/>
 
     <!-- Roslyn Framework -->
-    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.12.0"/>
+    <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0"/>
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0"/>
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0"/>
 
@@ -71,8 +71,8 @@
     <PackageVersion Include="BenchmarkDotNet.Diagnostics.Windows" Version="0.16.0-preview.2"/>
 
     <!-- Avalonia -->
-    <PackageVersion Include="Avalonia" Version="12.2.1"/>
-    <PackageVersion Include="Avalonia.Headless" Version="12.2.1"/>
+    <PackageVersion Include="Avalonia" Version="12.2.2"/>
+    <PackageVersion Include="Avalonia.Headless" Version="12.2.2"/>
     <PackageVersion Include="ReactiveUI.Primitives.Avalonia" Version="$(ReactiveUIPrimitivesVersion)"/>
     <PackageVersion Include="ReactiveUI.Primitives.Avalonia.Reactive" Version="$(ReactiveUIPrimitivesVersion)"/>
 
@@ -89,10 +89,10 @@
     <PackageVersion Include="DynamicData" Version="9.5.0"/>
 
     <!-- Avalonia sample app -->
-    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.1"/>
-    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.1"/>
-    <PackageVersion Include="Avalonia.Diagnostics" Version="11.3.23"/>
-    <PackageVersion Include="Avalonia.Desktop" Version="12.2.1"/>
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.2.2"/>
+    <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2"/>
+    <PackageVersion Include="Avalonia.Diagnostics" Version="11.3.24"/>
+    <PackageVersion Include="Avalonia.Desktop" Version="12.2.2"/>
     <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9"/>
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))"/>
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))"/>
