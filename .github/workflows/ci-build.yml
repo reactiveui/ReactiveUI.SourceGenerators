@@ -20,7 +20,7 @@ jobs:
       actions: write # delete the per-OS coverage artifacts after the merge
       pull-requests: write # post the Snyk summary comment
       security-events: write # upload the CodeQL results
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@7b6d4d8e912a0f5a1af799a0faeff0fe578e0b67 # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@3846d410960797c0421f092f13c38c7e3fa8343b # main
     with:
       configuration: Release
       productNamespacePrefix: "ReactiveUI"
@@ -30,9 +30,6 @@ jobs:
       installWorkloads: true
       # ReactiveUI.Binding.Apple.Tests runs the key-value observing and AppKit types, which need a macOS runner.
       # detect-changes turns the macOS leg on because that project declares the macOS target frameworks.
-      # The .NET 11 macOS SDK builds apps with Xcode 27.2, which only the xcode-27 image carries.
-      macosRunner: xcode-27
-      xcodeVersion: "27.2"
       sonarProjectKey: ReactiveUI.Binding.SourceGenerators
       sonarOrganization: reactiveui
       sonarExclusions: '**/tests/**,**/benchmarks/**,**/TestResults/**'
@@ -66,6 +63,6 @@ jobs:
     permissions: {}
     steps:
       - name: Require every job
-        uses: reactiveui/actions-common/.github/actions/ci-result@7b6d4d8e912a0f5a1af799a0faeff0fe578e0b67 # main
+        uses: reactiveui/actions-common/.github/actions/ci-result@3846d410960797c0421f092f13c38c7e3fa8343b # main
         with:
           needs: ${{ toJSON(needs) }}
