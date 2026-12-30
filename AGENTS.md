@@ -72,7 +72,7 @@ packages and share the infrastructure in `src/ReactiveUI.SourceGenerators.Shared
 
 | Family | Packages | What it generates |
 |--------|----------|-------------------|
-| Attribute generators | `ReactiveUI.SourceGenerators` | `[Reactive]`, `[ReactiveCommand]`, `[IReactiveObject]`, `[IViewFor]`, `[BindableDerivedList]`, `[ReactiveCollection]`, `[RoutedControlHost]` and `[ViewModelControlHost]` members |
+| Attribute generators | `ReactiveUI.SourceGenerators` | `[Reactive]`, `[ReactiveCommand]`, `[IReactiveObject]`, `[IViewFor]`, `[RegisterView]`, `[AutoPersist]`, `[ReactiveValidation]`, `[BindableDerivedList]`, `[ReactiveCollection]`, `[RoutedControlHost]`, `[ViewModelControlHost]` and `[WireUpControls]` members |
 | Binding generators | `ReactiveUI.Binding`, `ReactiveUI.Binding.Reactive` and the platform packages | Compile-time `WhenChanged`, `Bind`, `ToProperty`, `[ObservableAsProperty]` and view dispatch (the rest of this file) |
 
 The rest of this file describes the binding family in depth. This section covers what the two share and the attribute
@@ -83,8 +83,8 @@ family.
 ```
 src/
 ├── ReactiveUI.SourceGenerators.Shared/          # Source both families compile
-│   ├── CodeGeneration/                          # SourceWriter, PooledBuilder, PooledStringBuilder
-│   ├── Collections/                             # EquatableArray<T>, ArrayBuilder<T>
+│   ├── CodeGeneration/                          # SourceWriter, pooled builders, member names and command signatures
+│   ├── Collections/                             # EquatableArray<T>, RoslynArray
 │   └── Polyfills/
 ├── ReactiveUI.SourceGenerators.Roslyn/          # The attribute generators' source, linked into the three builds below
 ├── ReactiveUI.SourceGenerators.Roslyn480/       # Roslyn 4.8 build (baseline, no define)
@@ -127,8 +127,9 @@ the same way, with a Roslyn 4.8 band and a Roslyn 4.13 band.
 Every shipped diagnostic stays: RXUIBIND002, RXUIBIND005 and RXUIBIND020 in the binding family, and RXUISG0016
 (`PropertyToReactiveFieldAnalyzer` and its code fix) and RXUISG0022 (`ControlHostAnalyzer`) in the attribute family.
 Never remove a rule or its code fix without the maintainer's explicit request. Each rule has tests and a benchmark.
-The attribute family records its rules in `AnalyzerReleases.Shipped.md`. The binding family has not shipped its rules
-yet, so they sit in its `AnalyzerReleases.Unshipped.md`.
+The attribute family records its released rules in `AnalyzerReleases.Shipped.md` and new ones in
+`AnalyzerReleases.Unshipped.md`. The binding family has not shipped its rules yet, so they sit in its
+`AnalyzerReleases.Unshipped.md`.
 
 ### The attribute family
 
@@ -141,15 +142,21 @@ yet, so they sit in its `AnalyzerReleases.Unshipped.md`.
 | `BindableDerivedListGenerator` | `[BindableDerivedList]` | `ReadOnlyObservableCollection<T>` field |
 | `ReactiveCollectionGenerator` | `[ReactiveCollection]` | `ObservableCollection<T>` field |
 | `RoutedControlHostGenerator`, `ViewModelControlHostGenerator` | `[RoutedControlHost]`, `[ViewModelControlHost]` | Class |
+| `RegisterViewGenerator` | `[RegisterView]`, `[RegisterView<T>]` | Class |
+| `AutoPersistGenerator` | `[AutoPersist]` | Class |
+| `ReactiveValidationGenerator` | `[ReactiveValidation]` | Class |
+| `WireUpControlsGenerator` | `[WireUpControls]` | Class (Android) |
 
-- `[IViewFor]` adds `IViewFor<T>` to the class and registers the view. The binding family reads the same attributes by
-  metadata name, so a view found both ways registers once.
+- `[IViewFor]` adds `IViewFor<T>` to the class. The binding family reads the same attribute by metadata name and
+  registers the view, so a view found both ways registers once. `[RegisterView]` registers a view from the attribute
+  family.
 - Attributes are public types in `ReactiveUI.SourceGenerators`, marked `[Conditional(KeepAttributes.Symbol)]`. The
   generators read them from source.
 - A generator reports a diagnostic only when its input cannot be generated from (`RXUISG0009`, `RXUISG0012`,
   `RXUISG0013`, `RXUISG0018`, `RXUISG0019`). Other `RXUISG*` rules live in `ReactiveUI.SourceGenerators.Analyzers.CodeFixes`:
-  `PropertyToReactiveFieldAnalyzer` (RXUISG0016), `ReactiveAttributeMisuseAnalyzer` (RXUISG0020),
-  `ReactiveCommandAnalyzer` (RXUISG0002, RXUISG0008, RXUISG0021), `ControlHostAnalyzer` (RXUISG0022) and their code fixes.
+  `PropertyToReactiveFieldAnalyzer` (RXUISG0016), `ReactiveAttributeMisuseAnalyzer` (RXUISG0020, RXUISG0023),
+  `ReactiveCommandAnalyzer` (RXUISG0002, RXUISG0008, RXUISG0021, RXUISG0024 to RXUISG0026), `ControlHostAnalyzer`
+  (RXUISG0022), `ReactiveFieldAnalyzer` (RXUISG0027, RXUISG0028) and their code fixes.
 - Generated code never calls an API the binding generator has to intercept (`WhenAny*`, `Bind`, `OneWayBind`,
   `BindCommand`), because one generator cannot see another's output.
 - Generated output compiles at C# 12 and uses block-scoped namespaces.
@@ -180,7 +187,8 @@ dotnet restore ReactiveUI.SourceGenerators.slnf
 
 **Build through the solution filters.** The `.slnx` holds every project, for the IDE. Two filters split it:
 
-- `ReactiveUI.SourceGenerators.slnf` holds every project except the Uno ones. `dotnet` builds it on any OS.
+- `ReactiveUI.SourceGenerators.slnf` holds every project except the Uno ones and
+  `examples/Documentation/Pages/setup/reactive`. `dotnet` builds it on any OS.
 - `ReactiveUI.SourceGenerators.Uno.slnf` holds the Uno.Sdk projects and their tests. Their Windows head needs
   MSBuild, so CI builds this filter in its own Windows job (`msbuildSolutionFile` in reactiveui/actions-common). On
   Linux and macOS, `dotnet build` builds the other Uno heads.
@@ -204,7 +212,7 @@ dotnet clean ReactiveUI.SourceGenerators.slnf
 
 ### Test Commands (Microsoft Testing Platform)
 
-**CRITICAL:** This repository uses MTP configured in `testconfig.json`. All TUnit-specific arguments must be passed after `--`:
+**CRITICAL:** This repository uses MTP, selected in `global.json`. All TUnit-specific arguments must be passed after `--`:
 
 The working folder must be `./src` folder.
 
@@ -243,6 +251,7 @@ The `--treenode-filter` follows the pattern: `/{AssemblyName}/{Namespace}/{Class
 ### Key Configuration Files
 
 - `src/ReactiveUI.SourceGenerators.slnx` - Modern XML-based solution file
+- `src/global.json` - Selects the Microsoft Testing Platform runner
 - `src/testconfig.json` - Configures test execution and code coverage
 - `src/Directory.Build.props` - Common build properties, package metadata
 - `src/Directory.Packages.props` - Central package management
@@ -294,7 +303,7 @@ open /tmp/code_coverage/index.html        # macOS
 ```
 
 **Key configuration** (`src/testconfig.json`):
-- `modulePaths.include`: `ReactiveUI\\.Binding\\..*` — covers all production assemblies
+- `modulePaths.include`: `ReactiveUI\\.(Binding|SourceGenerators)(\\..+)?` — covers the production assemblies of both families
 - `modulePaths.exclude`: `.*Tests.*`, `.*TestRunner.*`, `.*TestModels.*` — excludes test/runner/model assemblies
 - `skipAutoProperties: true` — auto-properties excluded from coverage metrics
 
@@ -323,7 +332,7 @@ src/
 │   ├── Observables/                             # Hand-rolled observables and disposables
 │   └── View/                                    # ViewLocator, DefaultViewLocator, IViewFor<T>, attributes
 │
-├── ReactiveUI.Binding/                          # Lean leaf (net10.0-net11.0;net47-net481)
+├── ReactiveUI.Binding/                          # Lean leaf (net10.0-net11.0;net47-net481, plus Apple heads)
 ├── ReactiveUI.Binding.Reactive/                 # System.Reactive leaf: same source, REACTIVE_SHIM
 │
 ├── build/                                       # SkipMakePriOnNonWindows.targets (see below)
@@ -339,9 +348,7 @@ src/
 │   ├── Constants.cs                             # API stub text, metadata names (linked to Analyzer)
 │   ├── DiagnosticWarnings.cs                    # Diagnostic descriptors (linked to Analyzer)
 │   ├── RoslynHelpers.cs                         # Syntax predicates for CreateSyntaxProvider
-│   ├── MetadataExtractor.cs                     # Semantic model → POCO extraction
 │   ├── Models/                                  # Value-equatable pipeline POCOs
-│   │   ├── EquatableArray.cs
 │   │   ├── ClassBindingInfo.cs                  # Type-level: notification mechanism flags
 │   │   ├── InvocationInfo.cs                    # Per-call-site: WhenChanged/WhenChanging
 │   │   ├── BindingInvocationInfo.cs             # Per-call-site: BindOneWay/BindTwoWay
@@ -373,8 +380,7 @@ src/
 │   │       ├── PartialTypeRaisePlugin.cs        # An accessor added to a partial type (Fallback, 1)
 │   │       └── RaiseMembers.cs                  # Finds raise methods and field-like events
 │   ├── Generators/                              # Whole-compilation outputs
-│   │   ├── ObservationHelperGenerator.cs        # Declares the KVO/WinUI helper classes, once per compilation
-│   │   ├── ViewThreadInvokerGenerator.cs        # Declares the WPF/WinForms/MAUI invoker classes, once per compilation
+│   │   ├── ObservableAsPropertyGenerator.cs     # [ObservableAsProperty] partial properties
 │   │   ├── SourceGeneratorsCompilation.cs       # The compilation call sites are read from, with ReactiveUI.SourceGenerators' members declared
 │   │   └── ViewLocatorDispatchGenerator.cs      # IViewFor<T> → AOT view dispatch (Pipeline C)
 │   ├── Invocations/                             # Per-invocation generators (Pipeline B)
@@ -384,8 +390,9 @@ src/
 │   │   ├── BindTwoWayInvocationGenerator.cs     # Two-way binding
 │   │   ├── WhenAnyValueInvocationGenerator.cs   # WhenAnyValue compat shim
 │   │   ├── InvokeCommandInvocationGenerator.cs  # Stream-driven command execution
-│   │   └── ToPropertyInvocationGenerator.cs     # Observable-backed read-only property
-│   ├── Helpers/                                 # Extraction and validation helpers
+│   │   ├── ToPropertyInvocationGenerator.cs     # Observable-backed read-only property
+│   │   └── ...                                  # One per other API, and InvocationPipeline.cs
+│   ├── Helpers/                                 # Semantic model to model extraction, and validation
 │   │   ├── ViewRegistrationExtractor.cs         # IViewFor<T> → ViewRegistrationInfo extraction
 │   │   ├── PathSyntax.cs                        # Walks a selector's path through !, parentheses and ?. (linked to Analyzer)
 │   │   ├── SourceGeneratorsMemberExtractor.cs   # ReactiveUI.SourceGenerators' naming and typing rules
@@ -394,11 +401,10 @@ src/
 │   │   ├── CallSiteContext.cs                   # A call site and the semantic model it is read with
 │   │   └── ...                                  # ExtractorValidation, SymbolHelpers, etc.
 │   └── CodeGeneration/
-│       ├── SourceWriter.cs                      # Indentation-aware writer every generated file goes through
 │       ├── SourceWriterExtensions.cs            # Named C# constructs: namespaces, types, blocks, statements
 │       ├── GeneratedTypeNames.cs                # Fully qualified type names the emitters write
-│       ├── PooledBuilder.cs                     # Per-thread StringBuilder pool behind SourceWriter
-│       ├── PooledStringBuilder.cs               # char[]-backed builder for generated fragments
+│       ├── CallerPath.cs                        # The file-path test each file-and-line call site needs
+│       ├── ObservationWorkers.cs                # Shares one observation body between calls on the same paths
 │       └── RuntimeFlavourRewriter.cs            # Retargets output onto the .Reactive package
 │
 ├── ReactiveUI.Binding.SourceGenerators.Roslyn413/ # The same generator source against Roslyn 4.13
@@ -408,21 +414,23 @@ src/
 │   ├── Analyzers/
 │   │   ├── BindingInvocationAnalyzer.cs          # RXUIBIND001, 003, 004, 005, 006, 007, 008, 010, 022
 │   │   ├── DispatchReachAnalyzer.cs              # RXUIBIND009
-│   │   ├── ServiceLocatorViewAnalyzer.cs         # RXUIBIND020
+│   │   ├── ServiceLocatorViewAnalyzer.cs         # RXUIBIND020, 024
 │   │   ├── TypeAnalyzer.cs                       # RXUIBIND002
 │   │   ├── MixinShadowAnalyzer.cs                # RXUIBIND011
-│   │   ├── NoGeneratedBindingAnalyzer.cs         # RXUIBIND021
-│   │   ├── ObservableAsPropertyAnalyzer.cs       # RXUIBIND018, 019
+│   │   ├── NoGeneratedBindingAnalyzer.cs         # RXUIBIND021, 023
+│   │   ├── GeneratedBindingDispatch.cs           # Reads the branches of a generated dispatch overload
+│   │   ├── ObservableAsPropertyAnalyzer.cs       # RXUIBIND018, 019, 025
 │   │   ├── ToPropertyAnalyzer.cs                 # RXUIBIND012, 013
 │   │   ├── ToPropertyInitialValueAnalyzer.cs     # RXUIBIND014
 │   │   ├── UnreachableTypeAnalyzer.cs            # RXUIBIND015, 016
 │   │   └── ViewThreadInvokerAnalyzer.cs          # RXUIBIND017
 │   └── CodeFixes/
-│       └── ObservableAsPropertyCodeFixProvider.cs # RXUIBIND018: older [ObservableAsProperty] forms to partial properties
+│       ├── ObservableAsPropertyCodeFixProvider.cs # RXUIBIND018: older [ObservableAsProperty] forms to partial properties
+│       └── SplitBindingCallsCodeFixProvider.cs    # RXUIBIND023: puts each binding call on its own line
 │
 ├── benchmarks/
 │   ├── ReactiveUI.Binding.Benchmarks/            # Runtime binding benchmarks
-│   └── ReactiveUI.Binding.Generator.Benchmarks/  # Generation-pass benchmarks over a corpus
+│   └── ReactiveUI.Binding.Generator.Benchmarks/  # Generation-pass benchmarks over sample sources
 │
 └── tests/
     ├── ReactiveUI.Binding.SourceGenerators.Tests/ # Generator snapshot tests
@@ -465,8 +473,9 @@ not affordable. A type from a *referenced* assembly follows the same extraction 
 
 **Pipeline B (Invocation Detection)** scans calls to 14 APIs: `WhenChanged`, `WhenChanging`, `WhenAnyValue`,
 `WhenAny`, `WhenAnyObservable`, `BindOneWay`, `BindTwoWay`, `OneWayBind`, `Bind`, `BindTo`, `BindCommand`,
-`BindInteraction`, `InvokeCommand` and `ToProperty`. It reads the property paths from each call's lambdas. It writes one method
-per call site. [API Pattern](#api-pattern) shows how a call site reaches that method.
+`BindInteraction`, `InvokeCommand` and `ToProperty`. It reads the property paths from each call's lambdas. It writes a method
+for each call site, and observation calls on the same paths share one. [API Pattern](#api-pattern) shows how a call site
+reaches that method.
 
 **Pipeline C (View Dispatch)** scans classes that implement `IViewFor<T>`. For each view it records:
 
@@ -474,11 +483,12 @@ per call site. [API Pattern](#api-pattern) shows how a call site reaches that me
 - whether the view has a parameterless constructor
 - its `[ViewContract]` contract and its `[SingleInstanceView]` flag
 
-It writes `ViewDispatch.g.cs`, a type switch from view model to view. A view with the requested contract comes
-before the default view. The default view answers only an empty contract, so a contract no view claims returns
-null from the lookup. Each view's resolver tries the service locator first. It then uses the cached instance
-for a `[SingleInstanceView]` view, or calls the parameterless constructor. A view with no parameterless
-constructor resolves to null. `[ExcludeFromViewRegistration]` leaves a view out.
+It writes `ViewDispatch.g.cs`, a type switch from view model to view. A derived view model is tested before its base.
+A view with the requested contract comes before the default view. The default view answers only an empty
+contract, so a contract no view claims returns null from the lookup. Each view's resolver tries the service
+locator first. It then uses the cached instance for a `[SingleInstanceView]` view, or calls the parameterless
+constructor. A view with no parameterless constructor resolves to null. `[ExcludeFromViewRegistration]` leaves
+a view out.
 
 A view is skipped when it, or a type it is nested in, is an open generic. A closed subclass of a generic view
 base registers through its own `IViewFor<T>` interface.
@@ -515,8 +525,8 @@ The runtime library declares every API as a stub. The stubs live in `ReactiveUIB
 For each call site, the generator writes a method that does the work. The call site reaches that method in one of
 two ways.
 
-- **An interceptor.** On Roslyn 4.13 and newer, the generator emits an `[InterceptsLocation]` method. The compiler
-  replaces the call with it. Setting `ReactiveUIBindingUseInterceptors` to `false` turns this off.
+- **An interceptor.** On Roslyn 4.13 and newer with C# 11 or later, the generator emits an `[InterceptsLocation]`
+  method. The compiler replaces the call with it. Setting `ReactiveUIBindingUseInterceptors` to `false` turns this off.
 - **A concrete overload.** Otherwise the generator emits an overload that beats the generic stub in method lookup.
   From C# 10 it matches the call site by the lambda's text, captured with `[CallerArgumentExpression]`. Below
   C# 10 it matches by `[CallerFilePath]` and `[CallerLineNumber]`.
@@ -550,12 +560,12 @@ private static IObservable<string> __WhenChanged_7FFFD2E8D6FC818E(MyViewModel ob
     // Attaches to PropertyChanged and emits the current value first.
 }
 
-// Roslyn 4.13 and newer: an interceptor claims the call site.
+// Roslyn 4.13 and newer with C# 11 or later: an interceptor claims the call site.
 [InterceptsLocation(1, "...")]
 internal static IObservable<string> __Intercept_WhenChanged_7FFFD2E8D6FC818E(this MyViewModel obj, Func<MyViewModel, string> property, ...)
     => __WhenChanged_7FFFD2E8D6FC818E(obj);
 
-// Roslyn 4.8 to 4.12: a concrete overload wins lookup and matches the call site.
+// Otherwise: a concrete overload wins lookup and matches the call site.
 public static IObservable<string> WhenChanged(this MyViewModel obj, Func<MyViewModel, string> property, [CallerArgumentExpression("property")] string propertyExpression = "", ...)
 {
     if (propertyExpression == "x => x.Name")
@@ -571,12 +581,13 @@ public static IObservable<string> WhenChanged(this MyViewModel obj, Func<MyViewM
 compiler:
 
 - `CallerFilePath` holds the path as the compiler saw it: backslashes on Windows, and possibly mixed separators
-  after a path map. The generator keys on the file's last two segments, and
-  `CodeGeneratorHelpers.AppendCallerFilePathTest` tests them with a forward slash and with a backslash. Every
-  file-and-line condition goes through that helper.
+  after a path map. The generator starts from the file's last two segments. When calls on the same line have paths
+  that end the same way, `CallerPath.Resolve` adds segments until they differ. It can go as far as an exact,
+  case-sensitive match on the whole path. `CodeGeneratorHelpers.AppendCallerFilePathTest` writes the test with
+  forward slashes and with backslashes. Every file-and-line condition goes through that helper.
 - `CallerLineNumber` holds the line of the invoked member's name, not the line the invocation starts on. A chained
-  call written across lines starts at its receiver, several lines up. Every extractor reads the line through
-  `SyntaxHelpers.CallerLineNumber`, which follows the compiler's rule.
+  call written across lines starts at its receiver, several lines up. Every extractor reads the path and line
+  through `SyntaxHelpers.CallerLocation`, which follows the compiler's rule and applies `#line` directives.
 
 The generator tests use an empty file path, so snapshots never show the separator test.
 `CallerFilePathSeparatorTests` gives the file a Windows path and runs a chained call below C# 10.
@@ -605,11 +616,12 @@ and nothing is generated. A class marked `[IReactiveObject]` looks as if it rais
   methods it binds, and binding one call site binds its whole method. A new model per call site binds a view's
   `WhenActivated` lambda once per binding in it, which grows with the square of the bindings.
 
-The rules mirror ReactiveUI.SourceGenerators 4.0.0. Its session agreed to announce any change to a name, type or
-attribute argument. When one changes, update `SourceGeneratorsMemberExtractor` and `SourceGeneratorsDeclarationTests`.
-`SourceGeneratorsContractTests` runs that package's real generators beside this one and executes every binding kind in
-both runtime flavours, with and without interceptors. The baseline test project pins 4.0.0 with a `VersionOverride`,
-and the Roslyn 4.13 project runs the same tests against the current release from `Directory.Packages.props`.
+Both families take member names from `GeneratedMemberNames` and command types from `ReactiveCommandSignature`, in
+`ReactiveUI.SourceGenerators.Shared/CodeGeneration`. When an attribute generator changes a name, type or attribute
+argument, update `SourceGeneratorsMemberExtractor` and `SourceGeneratorsDeclarationTests` in the same change.
+`SourceGeneratorsContractTests` runs this repository's attribute generators beside the binding generator and executes
+every binding kind in both runtime flavours, with and without interceptors. Both binding generator test projects
+reference `ReactiveUI.SourceGenerators.Roslyn5000` for this.
 
 The other direction is `ObservedProperty` (`Mixins/ObservedProperty.cs`): a public entry point for code another
 generator writes, which cannot rely on this generator to bind a `WhenAnyValue` call. It composes the runtime types the
@@ -629,8 +641,9 @@ WinUI write their fields before the compiler runs, so their XAML is not read; `N
 fields bind as they are.
 
 A member any other generator adds stays invisible. `NoGeneratedBindingAnalyzer` reports RXUIBIND021 on any call that
-still resolves to a throwing runtime stub with no interceptor: analyzers see every generator's output, so that is
-exactly the set of calls nothing was generated for, whatever the cause.
+has no generated binding: a call that still resolves to a throwing runtime stub with no interceptor, or one that no
+branch of its generated dispatch overload accepts. Analyzers see every generator's output, so this works whatever the
+cause. It reports RXUIBIND023 when different workers would accept the same file and line.
 
 ### Where the Dispatch Overloads Live
 
@@ -946,7 +959,8 @@ helper's owner, so the helper's callbacks capture nothing. A raise method that r
 notifications, so `ToProperty(this, x => x.Name)` inside `ViewModel<T> : ReactiveObject` needs no name for
 `ViewModel<T>`. On a build that intercepts, the worker and the interceptor are generic over `__TOwner` and `__TValue`
 and constrain the owner to `IReactiveObject` (`ToPropertyInvocationInfo.OpenOwnerConstraint`). Any other generic owner
-goes through the call-site hosting described above. A build that cannot intercept generates nothing for it.
+goes through call-site hosting, where `HostedCallSiteEmitter` nests the worker in the caller's partial class. A build
+that cannot intercept generates nothing for it.
 
 **A property can be read while its helper starts.** A source that produces a value as it is subscribed makes the
 helper raise `PropertyChanged` before `ToProperty` returns, so before the owner assigns the helper field. The generated
@@ -981,9 +995,10 @@ writes the property's body and a `_{name}Helper` field, and the consumer assigns
 consumer declares the property, so every generator in the build sees it. A property written from a field would
 exist only in generated code, which no other generator can observe or bind, so that form is not offered.
 
-The attribute's `InitialValue`, `ReadOnly` and `UseProtected` shape the generated members. A non-string
-`InitialValue` is an expression held in a backing field. The generated file repeats the declaring file's `using` and
-`extern alias` directives, so the expression binds as it was written. The attribute is also valid on a field, a method
+The attribute's `InitialValue`, `InitialValueMember`, `ReadOnly` and `UseProtected` shape the generated members. A
+non-string `InitialValue` is an expression held in a backing field. The generated file repeats the declaring file's
+`using` and `extern alias` directives, so the expression binds as it was written. `InitialValueMember` names a static
+member that supplies the value, and RXUIBIND025 reports an invalid choice. The attribute is also valid on a field, a method
 and a property, the forms of ReactiveUI's older generator, so that code compiles. RXUIBIND018 reports them, and
 `ObservableAsPropertyCodeFixProvider` rewrites them as partial properties; `PropertyName` and `Inheritance` exist only
 for that rewrite.
@@ -991,7 +1006,8 @@ for that rewrite.
 ### One Body Per Reachable Branch
 
 The two dispatch mechanisms differ in what they can tell apart, and the emitted bodies follow. File-and-line
-dispatch keys on the call site, so every call site is distinct and each needs its own binding method.
+dispatch keys on the call site, so every call site needs its own branch. Binding APIs also write one method per call
+site, while observation calls on the same resolved paths share one body (`ObservationWorkers`).
 Expression-text dispatch keys on the two lambdas as written, so call sites that spell them the same way all
 produce the same condition — the first wins, and any later one is unreachable while still dragging a binding
 method along. Binding the same pair of properties from more than one place is ordinary rather than exotic, so
@@ -1098,28 +1114,31 @@ Not all platforms support before-change notifications (WPF DP, WinUI DP, WinForm
 
 | ID | Severity | Description |
 |----|----------|-------------|
-| RXUIBIND001 | Info | Expression must be inline lambda for compile-time optimization |
+| RXUIBIND001 | Error | Expression must be inline lambda for compile-time optimization |
 | RXUIBIND002 | Warning | Type has no observable properties |
-| RXUIBIND003 | Warning | Expression contains private/protected member |
+| RXUIBIND003 | Error | Expression contains private/protected member |
 | RXUIBIND004 | Warning | Type does not support before-change notifications |
 | RXUIBIND005 | Info | Source type implements INotifyDataErrorInfo; validation binding requires the runtime engine |
-| RXUIBIND006 | Warning | Expression contains an unsupported path segment (indexer, static field, read-only leaf field, or method call) |
+| RXUIBIND006 | Error | Expression contains an unsupported path segment (indexer, static field, read-only leaf field, or method call) |
 | RXUIBIND007 | Warning | BindCommand control has no bindable event |
 | RXUIBIND008 | Warning | Property does not implement IInteraction |
-| RXUIBIND009 | Warning | Generated binding dispatch is out of reach from this file |
+| RXUIBIND009 | Error | Generated binding dispatch is out of reach from this file |
 | RXUIBIND010 | Warning | Observed path passes through a type that raises no notification |
 | RXUIBIND011 | Warning | Binding call resolved to ReactiveUI's own mixin |
-| RXUIBIND012 | Warning | ToProperty source raises no notification generated code can reach |
-| RXUIBIND013 | Warning | ToProperty property must be named directly |
+| RXUIBIND012 | Error | ToProperty source raises no notification generated code can reach |
+| RXUIBIND013 | Error | ToProperty property must be named directly |
 | RXUIBIND014 | Error | ToProperty initial value must be named below C# 13 |
-| RXUIBIND015 | Warning | Binding call names a type generated code cannot reach |
-| RXUIBIND016 | Warning | Binding call is made through a type parameter |
+| RXUIBIND015 | Error | Binding call names a type generated code cannot reach |
+| RXUIBIND016 | Error | Binding call is made through a type parameter |
 | RXUIBIND017 | Warning | Binding writes to a UI object without its platform package |
 | RXUIBIND018 | Warning | ObservableAsProperty needs a partial get-only property |
 | RXUIBIND019 | Warning | ObservableAsProperty method takes parameters |
 | RXUIBIND020 | Info | View is registered only in the service locator |
-| RXUIBIND021 | Warning | Binding call has no generated binding |
+| RXUIBIND021 | Error | Binding call has no generated binding (a warning when another generator writes the member it names) |
 | RXUIBIND022 | Error | Selector is not a property path |
+| RXUIBIND023 | Error | Distinct selectors share a file and line in one dispatch overload |
+| RXUIBIND024 | Warning | Multiple views claim the same model and contract in one assembly |
+| RXUIBIND025 | Error | Invalid initial value for an observable-backed property |
 
 ## Code Style & Quality Requirements
 
@@ -1217,7 +1236,7 @@ All pipeline models are `sealed record` types with value equality. NEVER include
 - `#nullable enable annotations` and `#nullable disable warnings` follow it from C# 8. The annotations directive
   alone leaves nullable warnings as the project set them, and csc then runs nullable flow analysis over every
   generated method. That analysis was about a fifth of the time csc spent compiling the generated code
-- All generated types use `[Microsoft.CodeAnalysis.Embedded]` attribute
+- The generated dispatch class carries `[ExcludeFromCodeCoverage]`
 
 ### Writing Generated Code
 
@@ -1410,7 +1429,7 @@ build keeps working right up until Wine starts. Each copy chains to the reposito
 
 ### ConditionalWeakTable Symbol Caching
 
-`MetadataExtractor.cs` uses `ConditionalWeakTable<Compilation, WellKnownSymbolsBox>` to cache resolved well-known type symbols per compilation, avoiding repeated `GetTypeByMetadataName` calls.
+`Helpers/SymbolHelpers.cs` uses `ConditionalWeakTable<Compilation, WellKnownSymbolsBox>` to cache resolved well-known type symbols per compilation, avoiding repeated `GetTypeByMetadataName` calls.
 
 ## Common Tasks
 
@@ -1418,10 +1437,10 @@ build keeps working right up until Wine starts. Each copy chains to the reposito
 
 1. Create value-equatable POCO in `Models/`
 2. Add syntax predicate to `RoslynHelpers.cs`
-3. Add extraction logic to `MetadataExtractor.cs`
+3. Add extraction logic in an extractor in `Helpers/`
 4. Create invocation generator in `Invocations/` with `Register()` method
 5. Wire into `BindingGenerator.cs` `Initialize()`
-6. Add code generation to `CodeGeneration/CodeGenerator.cs`
+6. Add code generation in a code generator in `CodeGeneration/`
 7. Add snapshot test in generator test project
 8. Accept snapshots by running the tests with `ACCEPT_SNAPSHOTS=1`
 
