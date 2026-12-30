@@ -295,6 +295,41 @@ public sealed class ReactiveCommandAnalyzerTests
             ["\"Hidden\"", "nameof(WriteOnly)", "nameof(Always)", "nameof(Switch)", "nameof(NotObservable)", "nameof(Generic)", "nameof(Input)", "\"get_Global\""]);
     }
 
+    /// <summary>A condition can name a property that a base type's reactive field gains during the same build.</summary>
+    /// <param name="ct">Cancels generation and analysis.</param>
+    /// <returns>The compilation and diagnostic assertions.</returns>
+    [Test]
+    public async Task ConditionsFollowReactiveFieldsInBaseTypes(CancellationToken ct)
+    {
+        const string source = """
+            using System;
+            using ReactiveUI;
+            using ReactiveUI.SourceGenerators;
+            public partial class Base : ReactiveObject
+            {
+                [Reactive] private IObservable<bool> _ready;
+                [Reactive] private bool _reviewed;
+            }
+            public partial class Page : Base
+            {
+                [ReactiveCommand(CanExecute = nameof(Ready))] private void Send() { }
+                [ReactiveCommand(CanExecute = nameof(Reviewed))] private void Publish() { }
+                public object[] Commands() => new object[] { SendCommand, PublishCommand };
+            }
+            """;
+        var options = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.CSharp13);
+        var compilation = CSharpCompilation.Create(
+            "BaseConditions",
+            [CSharpSyntaxTree.ParseText(source, options, cancellationToken: ct)],
+            TestCompilationReferences.CreateDefault(),
+            new(OutputKind.DynamicallyLinkedLibrary));
+        _ = CSharpGeneratorDriver.Create([new ReactiveCommandGenerator().AsSourceGenerator(), new ReactiveGenerator().AsSourceGenerator()], parseOptions: options)
+            .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _, ct);
+
+        await Assert.That(generated.GetDiagnostics(ct).Where(static d => d.Severity == DiagnosticSeverity.Error)).IsEmpty();
+        await Assert.That(await generated.WithAnalyzers([new ReactiveCommandAnalyzer()]).GetAnalyzerDiagnosticsAsync(ct)).IsEmpty();
+    }
+
     /// <summary>Rejects signatures whose types or passing convention cannot appear on a command property.</summary>
     /// <returns>The diagnostic assertions.</returns>
     [Test]

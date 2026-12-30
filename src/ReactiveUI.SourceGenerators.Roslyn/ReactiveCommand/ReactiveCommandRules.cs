@@ -55,13 +55,9 @@ internal static class ReactiveCommandRules
 
                 return null;
             }
-        }
 
-        // A sibling generator's property has no symbol until all generators have run.
-        foreach (var member in owner.GetMembers())
-        {
-            if (member is IFieldSymbol { IsStatic: false, IsImplicitlyDeclared: false } field && IsReactiveField(field)
-                && GeneratedMemberNames.Property(field.Name) == name)
+            // A sibling generator's property has no symbol until all generators have run.
+            if (FindReactiveField(current, name) is { } field)
             {
                 return PropertyCondition(compilation, field.Type);
             }
@@ -159,6 +155,24 @@ internal static class ReactiveCommandRules
     private static bool IsConditionStream(Compilation compilation, ITypeSymbol type) =>
         compilation.GetTypeByMetadataName("System.IObservable`1") is { } stream
         && compilation.ClassifyCommonConversion(type, stream.Construct(compilation.GetSpecialType(SpecialType.System_Boolean))).IsImplicit;
+
+    /// <summary>Finds the field that will introduce a reactive property.</summary>
+    /// <param name="type">The type declaring the field.</param>
+    /// <param name="name">The property name.</param>
+    /// <returns>The field, or null when the type gains no such property.</returns>
+    private static IFieldSymbol? FindReactiveField(INamedTypeSymbol type, string name)
+    {
+        foreach (var member in type.GetMembers())
+        {
+            if (member is IFieldSymbol { IsStatic: false, IsImplicitlyDeclared: false } field && IsReactiveField(field)
+                && GeneratedMemberNames.Property(field.Name) == name)
+            {
+                return field;
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>Checks whether a field will introduce a reactive property.</summary>
     /// <param name="field">The candidate backing field.</param>
