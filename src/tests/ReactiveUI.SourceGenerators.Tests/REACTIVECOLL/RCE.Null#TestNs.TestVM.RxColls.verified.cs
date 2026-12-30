@@ -14,22 +14,36 @@ namespace TestNs
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public global::System.Collections.ObjectModel.ObservableCollection<string?>? NullableStrings
         {
-            get => _nullableStrings;
+            get
+            {
+                if (_nullableStringsCollectionChangedHandler is null)
+                {
+                    _nullableStringsCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(NullableStrings));
+                    if (_nullableStrings != null)
+                    {
+                        _nullableStrings.CollectionChanged += _nullableStringsCollectionChangedHandler;
+                    }
+                }
+                return _nullableStrings;
+            }
             set
             {
-                var handler = _nullableStringsCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(NullableStrings));
-                if (_nullableStrings != null)
+                var previous = NullableStrings;
+                if (global::System.Object.ReferenceEquals(previous, value))
                 {
-                    _nullableStrings.CollectionChanged -= handler;
+                    return;
+                }
+                if (previous != null)
+                {
+                    previous.CollectionChanged -= _nullableStringsCollectionChangedHandler;
                 }
 
-                _nullableStrings = value;
-                this.RaisePropertyChanged(nameof(NullableStrings));
-
+                this._nullableStrings = value;
                 if (value != null)
                 {
-                    value.CollectionChanged += handler;
+                    value.CollectionChanged += _nullableStringsCollectionChangedHandler;
                 }
+                this.RaisePropertyChanged(nameof(NullableStrings));
             }
         }
 
@@ -39,22 +53,36 @@ namespace TestNs
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public global::System.Collections.ObjectModel.ObservableCollection<int?>? NullableInts
         {
-            get => _nullableInts;
+            get
+            {
+                if (_nullableIntsCollectionChangedHandler is null)
+                {
+                    _nullableIntsCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(NullableInts));
+                    if (_nullableInts != null)
+                    {
+                        _nullableInts.CollectionChanged += _nullableIntsCollectionChangedHandler;
+                    }
+                }
+                return _nullableInts;
+            }
             set
             {
-                var handler = _nullableIntsCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(NullableInts));
-                if (_nullableInts != null)
+                var previous = NullableInts;
+                if (global::System.Object.ReferenceEquals(previous, value))
                 {
-                    _nullableInts.CollectionChanged -= handler;
+                    return;
+                }
+                if (previous != null)
+                {
+                    previous.CollectionChanged -= _nullableIntsCollectionChangedHandler;
                 }
 
-                _nullableInts = value;
-                this.RaisePropertyChanged(nameof(NullableInts));
-
+                this._nullableInts = value;
                 if (value != null)
                 {
-                    value.CollectionChanged += handler;
+                    value.CollectionChanged += _nullableIntsCollectionChangedHandler;
                 }
+                this.RaisePropertyChanged(nameof(NullableInts));
             }
         }
     }

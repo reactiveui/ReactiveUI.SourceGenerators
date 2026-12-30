@@ -13,6 +13,71 @@ public class WhenChangedGeneratorTests
     /// <summary>The <c>WhenChangedDispatch.g.cs</c> name these tests generate against.</summary>
     private const string WhenChangedDispatchgcsName = "WhenChangedDispatch.g.cs";
 
+    /// <summary>The worker signature for an integer observation.</summary>
+    private const string IntegerWorker = "private static global::System.IObservable<int> __WhenChanged_";
+
+    /// <summary>Repeated spellings of the same path, followed by a different path with the same result type.</summary>
+    private const string Prices = """
+        using System.ComponentModel;
+        using ReactiveUI.Binding;
+        namespace Prices
+        {
+            public class Quote : INotifyPropertyChanged
+            {
+                public event PropertyChangedEventHandler PropertyChanged;
+                public int Net { get; set; }
+                public int Gross { get; set; }
+                public void Observe()
+                {
+                    this.WhenChanged(x => x.Net);
+                    this.WhenChanged(item => item.Net);
+                    this.WhenChanged((price) => price.Net);
+                    this.WhenChanged(x => x.Gross);
+                }
+            }
+        }
+        """;
+
+    /// <summary>Every original expression remains reachable while equivalent paths share a worker.</summary>
+    /// <returns>The generated source assertions.</returns>
+    [Test]
+    public async Task SharesPathsAcrossExpressions()
+    {
+        const int DistinctPaths = 2;
+        var result = await TestHelper.TestPassWithResult(Prices, typeof(WhenChangedGeneratorTests), LanguageVersion.CSharp10);
+        await result.CompilationSucceeds();
+        await result.GeneratedSourceContainsCount(WhenChangedDispatchgcsName, IntegerWorker, DistinctPaths);
+    }
+
+    /// <summary>The file and line fallback preserves the four separate caller keys.</summary>
+    /// <returns>The generated source assertions.</returns>
+    [Test]
+    public async Task SharesPathsAcrossLines()
+    {
+        const int DistinctPaths = 2;
+        var result = await TestHelper.TestPassWithResult(Prices, typeof(WhenChangedGeneratorTests), LanguageVersion.CSharp7_3);
+        await result.CompilationSucceeds();
+        await result.GeneratedSourceContainsCount(WhenChangedDispatchgcsName, IntegerWorker, DistinctPaths);
+    }
+
+    /// <summary>One hundred differently named lambda parameters need one worker and every call must be claimed.</summary>
+    /// <returns>The generated source assertions.</returns>
+    [Test]
+    public async Task SharesWorkerAcrossManyCallerLocations()
+    {
+        const int CallCount = 100;
+        var calls = string.Join(Environment.NewLine, Enumerable.Range(0, CallCount).Select(static i => $"this.WhenChanged(row{i} => row{i}.Net);"));
+        var source = $$"""{{Prices.AsSpan(0, Prices.IndexOf("this.WhenChanged", StringComparison.Ordinal))}}{{calls}} } } }""";
+        var options = TestHelper.InterceptingParseOptionsFor(LanguageVersion.CSharp14);
+        var compilation = TestHelper.CreateCompilation(source, options, false, "TestAssembly", []);
+        var result = TestHelper.RunGeneratorBeside(compilation, options, []);
+        await result.CompilationSucceeds();
+        await result.GeneratedSourceContainsCount(WhenChangedDispatchgcsName, IntegerWorker, 1);
+        var dispatch = result.GeneratedSources[WhenChangedDispatchgcsName];
+        var intercepting = dispatch.Contains("__Intercept_", StringComparison.Ordinal);
+        await result.GeneratedSourceContainsCount(WhenChangedDispatchgcsName, intercepting ? "InterceptsLocation(" : "property1Expression == ", CallCount);
+    }
+
     /// <summary>Verifies that a WhenChanged invocation on an INPC class generates PropertyChanged observation.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]

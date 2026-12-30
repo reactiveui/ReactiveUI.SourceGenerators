@@ -14,22 +14,36 @@ namespace TestNs
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public global::System.Collections.ObjectModel.ObservableCollection<global::System.DateTime>? Dates
         {
-            get => _dates;
+            get
+            {
+                if (_datesCollectionChangedHandler is null)
+                {
+                    _datesCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(Dates));
+                    if (_dates != null)
+                    {
+                        _dates.CollectionChanged += _datesCollectionChangedHandler;
+                    }
+                }
+                return _dates;
+            }
             set
             {
-                var handler = _datesCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(Dates));
-                if (_dates != null)
+                var previous = Dates;
+                if (global::System.Object.ReferenceEquals(previous, value))
                 {
-                    _dates.CollectionChanged -= handler;
+                    return;
+                }
+                if (previous != null)
+                {
+                    previous.CollectionChanged -= _datesCollectionChangedHandler;
                 }
 
-                _dates = value;
-                this.RaisePropertyChanged(nameof(Dates));
-
+                this._dates = value;
                 if (value != null)
                 {
-                    value.CollectionChanged += handler;
+                    value.CollectionChanged += _datesCollectionChangedHandler;
                 }
+                this.RaisePropertyChanged(nameof(Dates));
             }
         }
 
@@ -39,22 +53,36 @@ namespace TestNs
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public global::System.Collections.ObjectModel.ObservableCollection<global::System.DateTimeOffset>? Timestamps
         {
-            get => _timestamps;
+            get
+            {
+                if (_timestampsCollectionChangedHandler is null)
+                {
+                    _timestampsCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(Timestamps));
+                    if (_timestamps != null)
+                    {
+                        _timestamps.CollectionChanged += _timestampsCollectionChangedHandler;
+                    }
+                }
+                return _timestamps;
+            }
             set
             {
-                var handler = _timestampsCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(Timestamps));
-                if (_timestamps != null)
+                var previous = Timestamps;
+                if (global::System.Object.ReferenceEquals(previous, value))
                 {
-                    _timestamps.CollectionChanged -= handler;
+                    return;
+                }
+                if (previous != null)
+                {
+                    previous.CollectionChanged -= _timestampsCollectionChangedHandler;
                 }
 
-                _timestamps = value;
-                this.RaisePropertyChanged(nameof(Timestamps));
-
+                this._timestamps = value;
                 if (value != null)
                 {
-                    value.CollectionChanged += handler;
+                    value.CollectionChanged += _timestampsCollectionChangedHandler;
                 }
+                this.RaisePropertyChanged(nameof(Timestamps));
             }
         }
     }

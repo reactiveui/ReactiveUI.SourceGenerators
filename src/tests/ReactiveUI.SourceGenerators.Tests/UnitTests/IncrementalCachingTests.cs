@@ -57,6 +57,28 @@ public class IncrementalCachingTests
         "Save()",
         "Store()");
 
+    /// <summary>A command name override invalidates only its owner's guarded command output.</summary>
+    /// <returns>A task to monitor the async.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task GuardedCommandsCacheByName() => AssertCachesPerType(
+        new ReactiveCommandGenerator(),
+        TrackingNames.ReactiveCommandTypes,
+        """
+        using ReactiveUI;
+        using ReactiveUI.SourceGenerators;
+        namespace TestNs;
+        public partial class First : ReactiveObject
+        {
+            public System.IObservable<bool> Ready => null!;
+            [ReactiveCommand(Name = "Persist", CanExecute = nameof(Ready), AwaitValueTask = true)]
+            private System.Threading.Tasks.ValueTask SaveAsync() => default;
+        }
+        public partial class Second : ReactiveObject { [ReactiveCommand] private void Load() { } }
+        """,
+        "Persist",
+        "Store");
+
     /// <summary>An unrelated edit leaves every <c>[ReactiveCollection]</c> type cached; editing one type reruns only that type.</summary>
     /// <returns>A task to monitor the async.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -74,6 +96,25 @@ public class IncrementalCachingTests
         """,
         "_alpha",
         "_gamma");
+
+    /// <summary>Changing an initializer affects user storage only. Both generated collection types remain cached.</summary>
+    /// <returns>A task to monitor the async.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Test]
+    public Task ReactiveCollectionIgnoresInitializerEdits() => AssertCachesPerType(
+        new ReactiveCollectionGenerator(),
+        TrackingNames.ReactiveCollectionTypes,
+        """
+        using System.Collections.ObjectModel;
+        using ReactiveUI;
+        using ReactiveUI.SourceGenerators;
+        namespace TestNs;
+        public partial class First : ReactiveObject { [ReactiveCollection] private ObservableCollection<int> _alpha = [1]; }
+        public partial class Second : ReactiveObject { [ReactiveCollection] private ObservableCollection<int> _beta = []; }
+        """,
+        "[1]",
+        "[2]",
+        TypeCount);
 
     /// <summary>An unrelated edit leaves every <c>[BindableDerivedList]</c> type cached; editing one type reruns only that type.</summary>
     /// <returns>A task to monitor the async.</returns>
@@ -199,8 +240,9 @@ public class IncrementalCachingTests
     /// <param name="source">Source declaring two types the generator writes for, the first of which is edited.</param>
     /// <param name="find">Text in the first type to change.</param>
     /// <param name="replace">Its replacement, which changes the first type's model.</param>
+    /// <param name="expectedReused">The number of unchanged models after the edit.</param>
     /// <returns>A task to monitor the async.</returns>
-    private static async Task AssertCachesPerType(IIncrementalGenerator generator, string stepName, string source, string find, string replace)
+    private static async Task AssertCachesPerType(IIncrementalGenerator generator, string stepName, string source, string find, string replace, int expectedReused = TypeCount - 1)
     {
         var parseOptions = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.CSharp13);
         var generated = CSharpSyntaxTree.ParseText(source, parseOptions, path: "Types.cs");
@@ -225,10 +267,10 @@ public class IncrementalCachingTests
         var afterUnrelated = Reasons(driver.RunGenerators(unrelatedEdit), stepName);
         await Assert.That(CountReused(afterUnrelated)).IsEqualTo(TypeCount);
 
-        // An edit that changes the first type's model: the second type's output is still reused.
+        // The edit affects the first type only when it changes a value the emitter needs.
         var relatedEdit = compilation.ReplaceSyntaxTree(generated, generated.WithChangedText(Microsoft.CodeAnalysis.Text.SourceText.From(source.Replace(find, replace, StringComparison.Ordinal))));
         var afterRelated = Reasons(driver.RunGenerators(relatedEdit), stepName);
-        await Assert.That(CountReused(afterRelated)).IsEqualTo(TypeCount - 1);
+        await Assert.That(CountReused(afterRelated)).IsEqualTo(expectedReused);
     }
 
     /// <summary>Counts the outputs the driver reused rather than produced again.</summary>

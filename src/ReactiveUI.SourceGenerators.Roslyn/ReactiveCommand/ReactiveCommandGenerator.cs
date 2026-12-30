@@ -4,11 +4,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Threading;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using ReactiveUI.SourceGenerators.CodeGeneration;
 using ReactiveUI.SourceGenerators.Extensions;
@@ -17,7 +14,7 @@ using ReactiveUI.SourceGenerators.Models;
 
 namespace ReactiveUI.SourceGenerators;
 
-/// <summary>A source generator for generating reactive properties.</summary>
+/// <summary>Generates reactive commands from attributed methods.</summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class ReactiveCommandGenerator : IIncrementalGenerator
 {
@@ -42,9 +39,6 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
     /// <summary>The factory method used for synchronous commands that execute on a background scheduler.</summary>
     private const string CreateB = ".CreateRunInBackground";
 
-    /// <summary>The attribute property used to specify the can-execute member.</summary>
-    private const string CanExecute = "CanExecute";
-
     /// <summary>The attribute property used to request background execution.</summary>
     private const string RunInBackground = "RunInBackground";
 
@@ -65,15 +59,6 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
 
     /// <summary>The access-modifier value for private-protected generated commands.</summary>
     private const int PrivateProtectedAccessibility = 5;
-
-    /// <summary>The length of the conventional <c>m_</c> field prefix.</summary>
-    private const int CommandNamePrefixLength = 2;
-
-    /// <summary>The suffix an asynchronous method's name drops in its command's name.</summary>
-    private const string AsyncSuffix = "Async";
-
-    /// <summary>The suffix every generated command property and field name ends with.</summary>
-    private const string CommandSuffix = "Command";
 
     /// <summary>The <c>GeneratedCode</c> attribute stamped on every generated command, built once.</summary>
     private static readonly string GeneratedCodeAttribute = SourceWriterExtensions.GeneratedCodeAttribute(GeneratorName, GeneratorVersion);
@@ -112,15 +97,33 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
         AttributeData attributeData,
         CancellationToken token)
     {
-        var (isTask, isObservable, realReturnType, isReturnTypeVoid) = GetCommandReturnInfo(methodSymbol, context.SemanticModel.Compilation);
-        var methodParameters = GetCommandParameters(methodSymbol, isTask);
-        if (methodParameters.Length > 1)
+        if (ReactiveCommandSignature.Read(methodSymbol, attributeData, Extensions.ISymbolExtensions.FullyQualifiedWithNullabilityFormat)
+            is not { IsValidName: true } signature)
         {
             return default;
         }
 
         token.ThrowIfCancellationRequested();
-        TryGetCanExecuteExpressionType(methodSymbol, attributeData, out var canExecuteObservableName, out var canExecuteTypeInfo);
+        var fieldName = GeneratedMemberNames.BackingField(signature.Name);
+        var owner = methodSymbol.ContainingType;
+        if (HasMember(owner, signature.Name) || HasMember(owner, fieldName))
+        {
+            return null;
+        }
+
+        var canExecute = attributeData.GetNamedArgument<string>(ReactiveCommandRules.CanExecuteArgument);
+        CanExecuteTypeInfo? condition = null;
+        if (canExecute is not null)
+        {
+            condition = ReactiveCommandRules.ResolveCondition(context.SemanticModel.Compilation, owner, canExecute);
+            if (condition is null)
+            {
+                return null;
+            }
+
+            canExecute = GeneratedMemberNames.Escape(canExecute);
+        }
+
         token.ThrowIfCancellationRequested();
         var outputScheduler = GetScheduler(context, methodSymbol, attributeData, ReactiveCommandRules.OutputSchedulerArgument);
         token.ThrowIfCancellationRequested();
@@ -131,94 +134,30 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
         token.ThrowIfCancellationRequested();
         using var builder = ArrayBuilder<DiagnosticInfo>.Rent();
         var methodSyntax = (MethodDeclarationSyntax)context.TargetNode;
-        context.GetForwardedAttributes(
-            builder,
-            methodSymbol,
-            methodSyntax.AttributeLists,
-            token,
-            out var forwardedPropertyAttributes);
+        context.GetForwardedAttributes(builder, methodSymbol, methodSyntax.AttributeLists, token, out var forwardedPropertyAttributes);
         token.ThrowIfCancellationRequested();
-        var targetInfo = TargetInfo.From(methodSymbol.ContainingType);
-        token.ThrowIfCancellationRequested();
-        var argumentTypeString = methodParameters.Length == 0
-            ? null
-            : methodParameters[0].Type.GetFullyQualifiedNameWithNullabilityAnnotations();
-        token.ThrowIfCancellationRequested();
-
         return new(
-            targetInfo,
-            methodSymbol.Name,
-            realReturnType.GetFullyQualifiedNameWithNullabilityAnnotations(),
-            argumentTypeString,
-            isTask,
-            isReturnTypeVoid,
-            isObservable,
-            canExecuteObservableName,
-            canExecuteTypeInfo,
+            TargetInfo.From(owner),
+            GeneratedMemberNames.Escape(methodSymbol.Name),
+            owner.GetMembers(methodSymbol.Name).Length > 1 || (signature.IsObservable && methodSymbol.ReturnType.IsValueType),
+            signature,
+            fieldName,
+            canExecute,
+            condition,
             outputScheduler,
             runInBackground,
             backgroundScheduler,
-            HasTrailingCancellationToken(methodSymbol),
             forwardedPropertyAttributes,
             accessModifier,
             context.TargetNode.HasDocumentationComment() ? GetXmlDocumentation(methodSymbol, token) : string.Empty);
     }
 
-    /// <summary>Gets the relevant return-type details for a command method.</summary>
-    /// <param name="methodSymbol">The command method.</param>
-    /// <param name="compilation">The active compilation.</param>
-    /// <returns>The async shape, unwrapped return type, and void status.</returns>
-    private static (bool IsTask, bool IsObservable, ITypeSymbol ReturnType, bool IsVoid) GetCommandReturnInfo(IMethodSymbol methodSymbol, Compilation compilation)
-    {
-        var isTask = methodSymbol.ReturnType.IsTaskReturnType();
-        var isObservable = methodSymbol.ReturnType.IsObservableReturnType();
-        var returnType = isTask || isObservable
-            ? methodSymbol.ReturnType.GetTaskReturnType(compilation)
-            : methodSymbol.ReturnType;
-        var isVoid = SymbolEqualityComparer.Default.Equals(returnType, compilation.GetSpecialType(SpecialType.System_Void));
-        return (isTask, isObservable, returnType, isVoid);
-    }
-
-    /// <summary>Gets the supported input parameters for a command method.</summary>
-    /// <param name="methodSymbol">The command method.</param>
-    /// <param name="isTask">Whether the method is task-backed.</param>
-    /// <returns>The parameters exposed by the generated command.</returns>
-    private static IParameterSymbol[] GetCommandParameters(IMethodSymbol methodSymbol, bool isTask)
-    {
-        using var builder = ArrayBuilder<IParameterSymbol>.Rent();
-        var hasCancellationToken = false;
-        foreach (var parameter in methodSymbol.Parameters)
-        {
-            if (parameter.Type.ToDisplayString() != "System.Threading.CancellationToken")
-            {
-                continue;
-            }
-
-            hasCancellationToken = true;
-            break;
-        }
-
-        if (isTask && hasCancellationToken && methodSymbol.Parameters.Length == 2)
-        {
-            builder.Add(methodSymbol.Parameters[0]);
-        }
-        else if (!hasCancellationToken)
-        {
-            foreach (var parameter in methodSymbol.Parameters)
-            {
-                builder.Add(parameter);
-            }
-        }
-
-        return builder.ToArray();
-    }
-
-    /// <summary>Determines whether a command method takes a <c>CancellationToken</c> as its last parameter.</summary>
-    /// <param name="methodSymbol">The command method.</param>
-    /// <returns><see langword="true"/> when the last parameter is a <c>CancellationToken</c>.</returns>
-    private static bool HasTrailingCancellationToken(IMethodSymbol methodSymbol) =>
-        !methodSymbol.Parameters.IsEmpty
-        && methodSymbol.Parameters[methodSymbol.Parameters.Length - 1].Type.ToDisplayString() == "System.Threading.CancellationToken";
+    /// <summary>Checks the names that a new member cannot reuse in a partial type.</summary>
+    /// <param name="owner">The type that declares the command.</param>
+    /// <param name="name">The property or field to introduce.</param>
+    /// <returns>Whether the name is already taken.</returns>
+    private static bool HasMember(INamedTypeSymbol owner, string name) =>
+        owner.Name == name || !owner.GetMembers(name).IsEmpty;
 
     /// <summary>Gets the generated command property's access modifier.</summary>
     /// <param name="attributeData">The command attribute.</param>
@@ -275,14 +214,22 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
 
         var depth = writer.OpenNamespace(target.TargetNamespace) + writer.OpenContainingTypes(target.ParentInfo);
         _ = writer.OpenPartialType(target);
-        for (var i = 0; i < commands.Length; i++)
+        var duplicates = FindDuplicateNames(commands.AsSpan());
+        var first = true;
+        foreach (var command in commands.AsSpan())
         {
-            if (i > 0)
+            if (duplicates is not null && (duplicates.Contains(command.Signature.Name) || duplicates.Contains(command.FieldName)))
+            {
+                continue;
+            }
+
+            if (!first)
             {
                 _ = writer.BlankLine();
             }
 
-            WriteCommand(writer, commands[i], integration);
+            first = false;
+            WriteCommand(writer, command, integration);
         }
 
         return writer.CloseBlock()
@@ -291,22 +238,46 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
             .ToStringAndReturn();
     }
 
-    /// <summary>Writes one command: its lazily-created backing field and the property exposing it.</summary>
+    /// <summary>Checks names after grouping so an unrelated edit never rescans the declaring type's symbols.</summary>
+    /// <param name="commands">All commands on one type, including its partial declarations.</param>
+    /// <returns>Only names claimed by multiple commands, or null if all are distinct.</returns>
+    private static HashSet<string>? FindDuplicateNames(ReadOnlySpan<CommandInfo> commands)
+    {
+        if (commands.Length == 1)
+        {
+            return null;
+        }
+
+        HashSet<string>? duplicates = null;
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var command in commands)
+        {
+            if (!names.Add(command.Signature.Name))
+            {
+                _ = (duplicates ??= [with(StringComparer.Ordinal)]).Add(command.Signature.Name);
+            }
+
+            if (!names.Add(command.FieldName))
+            {
+                _ = (duplicates ??= [with(StringComparer.Ordinal)]).Add(command.FieldName);
+            }
+        }
+
+        return duplicates;
+    }
+
+    /// <summary>Writes the lazy backing field and command property.</summary>
     /// <param name="writer">The writer, at the level of the type's members.</param>
     /// <param name="commandInfo">The command.</param>
     /// <param name="integration">The selected ReactiveUI API surface.</param>
     private static void WriteCommand(SourceWriter writer, CommandInfo commandInfo, ReactiveUiIntegration integration)
     {
-        var outputType = commandInfo.GetOutputTypeText(integration.VoidTypeName);
-        var inputType = commandInfo.GetInputTypeText(integration.VoidTypeName);
-        var methodName = commandInfo.MethodName;
-        var stemStart = GetCommandNameStem(methodName, commandInfo.IsTask, out var stemLength);
+        var outputType = commandInfo.Signature.Output ?? integration.VoidTypeName;
+        var inputType = commandInfo.Signature.Input ?? integration.VoidTypeName;
 
         _ = writer.Append("private ");
         WriteCommandType(writer, integration, inputType, outputType);
-        _ = writer.Append("? ");
-        WriteFieldName(writer, methodName, stemStart, stemLength);
-        _ = writer.EndStatement().BlankLine();
+        _ = writer.Append("? ").Append(commandInfo.FieldName).EndStatement().BlankLine();
 
         if (!string.IsNullOrEmpty(commandInfo.XmlComment))
         {
@@ -321,20 +292,18 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
 
         _ = writer.Append(commandInfo.AccessModifier).Append(' ');
         WriteCommandType(writer, integration, inputType, outputType);
-        _ = writer.Append(' ');
-        WriteCommandName(writer, methodName, stemStart, stemLength);
-        _ = writer.Append(" { get => ");
-        WriteFieldName(writer, methodName, stemStart, stemLength);
-        _ = writer.Append(" ??= ").Append(integration.Namespace).Append('.').Append(ReactiveCommand).Append(GetCommandFactoryMethod(commandInfo));
+        _ = writer.Append(' ').Append(commandInfo.Signature.Name)
+            .Append(" { get => ").Append(commandInfo.FieldName)
+            .Append(" ??= ").Append(integration.Namespace).Append('.').Append(ReactiveCommand).Append(GetCommandFactoryMethod(commandInfo));
         WriteGenericTypeArguments(writer, commandInfo, inputType, outputType);
         _ = writer.Append('(');
         WriteExecuteArgument(writer, commandInfo);
-        WriteCanExecuteArgument(writer, commandInfo);
+        WriteCanExecuteArgument(writer, commandInfo, integration);
         WriteSchedulerArguments(writer, commandInfo);
         _ = writer.Line("); }");
     }
 
-    /// <summary>Writes the execute argument: the method group, or for a background task a lambda starting it on the thread pool.</summary>
+    /// <summary>Writes a method group when possible, or a typed lambda to select or adapt the command method.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="commandInfo">The command.</param>
     /// <remarks>
@@ -343,37 +312,67 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
     /// </remarks>
     private static void WriteExecuteArgument(SourceWriter writer, CommandInfo commandInfo)
     {
-        if (!commandInfo.IsTask || !commandInfo.RunInBackground)
+        var signature = commandInfo.Signature;
+        var startTask = signature.IsTask && commandInfo.RunInBackground;
+        if (!startTask && !signature.IsValueTask && !commandInfo.NeedsLambda)
         {
             _ = writer.Append(commandInfo.MethodName);
             return;
         }
 
-        var hasArgument = commandInfo.ArgumentType is not null;
-        var hasToken = commandInfo.HasCancellationToken;
+        WriteArguments(writer, signature, true);
+        _ = writer.Append(" => ");
+        if (startTask)
+        {
+            _ = writer.Append(TaskRun).Append("(() => ");
+        }
+
+        _ = writer.Append(commandInfo.MethodName);
+        WriteArguments(writer, signature, false);
+        if (signature.IsValueTask)
+        {
+            _ = writer.Append(".AsTask()");
+        }
+
+        if (startTask)
+        {
+            _ = writer.Append(signature.HasCancellationToken ? ", ct)" : ")");
+        }
+    }
+
+    /// <summary>Writes the lambda parameters or the corresponding invocation arguments in the same order.</summary>
+    /// <param name="writer">The writer.</param>
+    /// <param name="signature">The command signature.</param>
+    /// <param name="declare">Whether to declare the parameters with explicit types.</param>
+    private static void WriteArguments(SourceWriter writer, in ReactiveCommandSignature signature, bool declare)
+    {
         _ = writer.Append('(');
-        if (hasArgument)
+        if (signature.Input is { } input)
         {
-            _ = writer.Append(commandInfo.ArgumentType).Append(" p");
-        }
+            if (declare)
+            {
+                _ = writer.Append(input).Append(' ');
+            }
 
-        if (hasToken)
-        {
-            _ = writer.Append(hasArgument ? ", " : null).Append(CancellationTokenType).Append(" ct");
-        }
-
-        _ = writer.Append(") => ").Append(TaskRun).Append("(() => ").Append(commandInfo.MethodName).Append('(');
-        if (hasArgument)
-        {
             _ = writer.Append('p');
         }
 
-        if (hasToken)
+        if (signature.HasCancellationToken)
         {
-            _ = writer.Append(hasArgument ? ", " : null).Append("ct");
+            if (signature.Input is not null)
+            {
+                _ = writer.Append(", ");
+            }
+
+            if (declare)
+            {
+                _ = writer.Append(CancellationTokenType).Append(' ');
+            }
+
+            _ = writer.Append("ct");
         }
 
-        _ = writer.Append(hasToken ? "), ct)" : "))");
+        _ = writer.Append(')');
     }
 
     /// <summary>Writes the closed command type, <c>{namespace}.ReactiveCommand&lt;{input}, {output}&gt;</c>.</summary>
@@ -392,13 +391,13 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
     /// <param name="outputType">The command output type.</param>
     private static void WriteGenericTypeArguments(SourceWriter writer, CommandInfo commandInfo, string inputType, string outputType)
     {
-        if (commandInfo.ArgumentType is null)
+        if (commandInfo.Signature.Input is null)
         {
             return;
         }
 
         _ = writer.Append('<').Append(inputType);
-        if (!commandInfo.IsReturnTypeVoid)
+        if (commandInfo.Signature.Output is not null)
         {
             _ = writer.Append(", ").Append(outputType);
         }
@@ -418,7 +417,7 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
     private static void WriteSchedulerArguments(SourceWriter writer, CommandInfo commandInfo)
     {
         var hasOutputScheduler = !string.IsNullOrEmpty(commandInfo.OutputScheduler);
-        if (commandInfo.RunInBackground && !commandInfo.IsTask && !commandInfo.IsObservable
+        if (commandInfo.RunInBackground && !commandInfo.Signature.IsTask && !commandInfo.Signature.IsObservable
             && (hasOutputScheduler || !string.IsNullOrEmpty(commandInfo.BackgroundScheduler)))
         {
             if (!hasOutputScheduler && string.IsNullOrEmpty(commandInfo.CanExecuteObservableName))
@@ -442,12 +441,12 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
     /// <returns>The factory method name.</returns>
     private static string GetCommandFactoryMethod(CommandInfo commandInfo)
     {
-        if (commandInfo.IsObservable)
+        if (commandInfo.Signature.IsObservable)
         {
             return CreateO;
         }
 
-        if (commandInfo.IsTask)
+        if (commandInfo.Signature.IsTask)
         {
             return CreateT;
         }
@@ -458,71 +457,24 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
     /// <summary>Writes the optional can-execute argument of a command factory call.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="commandInfo">The command.</param>
-    private static void WriteCanExecuteArgument(SourceWriter writer, CommandInfo commandInfo)
+    /// <param name="integration">The runtime providing property observation.</param>
+    private static void WriteCanExecuteArgument(SourceWriter writer, CommandInfo commandInfo, ReactiveUiIntegration integration)
     {
         if (string.IsNullOrEmpty(commandInfo.CanExecuteObservableName))
         {
             return;
         }
 
-        _ = writer.Append(", ")
-            .Append(commandInfo.CanExecuteObservableName)
+        _ = writer.Append(", ");
+        if (commandInfo.CanExecuteTypeInfo == CanExecuteTypeInfo.BooleanProperty)
+        {
+            _ = writer.Append(integration.ObservedProperty).Append(".Create(this, static vm => vm.").Append(commandInfo.CanExecuteObservableName)
+                .Append(", static vm => vm.").Append(commandInfo.CanExecuteObservableName).Append(')');
+            return;
+        }
+
+        _ = writer.Append(commandInfo.CanExecuteObservableName)
             .Append(commandInfo.CanExecuteTypeInfo == CanExecuteTypeInfo.MethodObservable ? "()" : null);
-    }
-
-    /// <summary>Tries to get the expression type for the "CanExecute" property, if available.</summary>
-    /// <param name="methodSymbol">The input <see cref="IMethodSymbol"/> instance to process.</param>
-    /// <param name="attributeData">The <see cref="AttributeData"/> instance for <paramref name="methodSymbol"/>.</param>
-    /// <param name="canExecuteMemberName">The resulting can execute member name, if available.</param>
-    /// <param name="canExecuteTypeInfo">The resulting expression type, if available.</param>
-    private static void TryGetCanExecuteExpressionType(
-        IMethodSymbol methodSymbol,
-        AttributeData attributeData,
-        out string? canExecuteMemberName,
-        out CanExecuteTypeInfo? canExecuteTypeInfo)
-    {
-        // Get the can execute member, if any
-        if (!attributeData.TryGetNamedArgument(CanExecute, out string? memberName) || memberName is null)
-        {
-            canExecuteMemberName = null;
-            canExecuteTypeInfo = null;
-
-            return;
-        }
-
-        var canExecuteSymbols = methodSymbol.ContainingType!.GetAllMembers(memberName);
-        var symbolCount = 0;
-        ISymbol? canExecuteSymbol = null;
-        foreach (var symbol in canExecuteSymbols)
-        {
-            symbolCount++;
-            canExecuteSymbol = symbol;
-            if (symbolCount > 1)
-            {
-                break;
-            }
-        }
-
-        if (symbolCount == 0)
-        {
-            // Special case for when the target member is a generated property from [ObservableProperty]
-            if (TryGetCanExecuteMemberFromGeneratedProperty(memberName, methodSymbol.ContainingType, out canExecuteTypeInfo))
-            {
-                canExecuteMemberName = memberName;
-
-                return;
-            }
-        }
-        else if (symbolCount == 1
-                 && TryGetCanExecuteExpressionFromSymbol(canExecuteSymbol!, out canExecuteTypeInfo))
-        {
-            canExecuteMemberName = memberName;
-
-            return;
-        }
-
-        canExecuteMemberName = null;
-        canExecuteTypeInfo = null;
     }
 
     /// <summary>Gets the scheduler an attribute property names, as an expression generated code can use.</summary>
@@ -547,163 +499,4 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
             out var expression)
             ? expression
             : null;
-
-    /// <summary>Gets the expression type for the can execute logic, if possible.</summary>
-    /// <param name="canExecuteSymbol">The can execute member symbol (either a method or a property).</param>
-    /// <param name="canExecuteTypeInfo">The resulting can execute expression type, if available.</param>
-    /// <returns>Whether or not <paramref name="canExecuteTypeInfo"/> was set and the input symbol was valid.</returns>
-    private static bool TryGetCanExecuteExpressionFromSymbol(
-        ISymbol canExecuteSymbol,
-        [NotNullWhen(true)] out CanExecuteTypeInfo? canExecuteTypeInfo)
-    {
-        switch (canExecuteSymbol)
-        {
-            case IMethodSymbol methodSymbol when methodSymbol.ReturnType.IsObservableBoolType() && methodSymbol.Parameters.IsEmpty:
-            {
-                canExecuteTypeInfo = CanExecuteTypeInfo.MethodObservable;
-                return true;
-            }
-
-            case IPropertySymbol { GetMethod: not null } propertySymbol when propertySymbol.Type.IsObservableBoolType():
-            {
-                canExecuteTypeInfo = CanExecuteTypeInfo.PropertyObservable;
-                return true;
-            }
-
-            case IFieldSymbol fieldSymbol when fieldSymbol.Type.IsObservableBoolType():
-            {
-                canExecuteTypeInfo = CanExecuteTypeInfo.FieldObservable;
-                return true;
-            }
-
-            default:
-            {
-                canExecuteTypeInfo = null;
-                return false;
-            }
-        }
-    }
-
-    /// <summary>Gets the expression type for the can execute logic, if possible.</summary>
-    /// <param name="memberName">The member name passed to <c>[ReactiveCommand(CanExecute = ...)]</c>.</param>
-    /// <param name="containingType">The containing type for the method annotated with <c>[ReactiveCommand]</c>.</param>
-    /// <param name="canExecuteTypeInfo">The resulting can execute expression type, if available.</param>
-    /// <returns>Whether or not <paramref name="canExecuteTypeInfo"/> was set and the input symbol was valid.</returns>
-    private static bool TryGetCanExecuteMemberFromGeneratedProperty(
-        string memberName,
-        INamedTypeSymbol containingType,
-        [NotNullWhen(true)] out CanExecuteTypeInfo? canExecuteTypeInfo)
-    {
-        foreach (var memberSymbol in containingType.GetAllMembers())
-        {
-            // Only look for instance fields of Observable bool type
-            if (memberSymbol is not IFieldSymbol fieldSymbol || !fieldSymbol.Type.IsObservableBoolType())
-            {
-                continue;
-            }
-
-            // Only filter fields with the [Reactive] attribute
-            if (!HasReactiveAttribute(memberSymbol))
-            {
-                continue;
-            }
-
-            // Get the target property name either directly or matching the generated one
-            var propertyName = fieldSymbol.GetGeneratedPropertyName();
-
-            // If the generated property name matches, get the right expression type
-            if (memberName != propertyName)
-            {
-                continue;
-            }
-
-            canExecuteTypeInfo = CanExecuteTypeInfo.PropertyObservable;
-
-            return true;
-        }
-
-        canExecuteTypeInfo = null;
-
-        return false;
-    }
-
-    /// <summary>Determines whether a symbol has the <c>ReactiveAttribute</c>.</summary>
-    /// <param name="symbol">The symbol to inspect.</param>
-    /// <returns><see langword="true"/> when the attribute is present.</returns>
-    private static bool HasReactiveAttribute(ISymbol symbol)
-    {
-        foreach (var attribute in symbol.GetAttributes())
-        {
-            // Roslyn gives an attribute it cannot bind an error type, never a null class.
-            if (attribute.AttributeClass!.HasFullyQualifiedMetadataName(AttributeDefinitions.ReactiveAttributeType))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Locates the stem of a method name that the command's property and field names are built from.</summary>
-    /// <param name="methodName">The source method name.</param>
-    /// <param name="isAsync">Whether the method is asynchronous.</param>
-    /// <param name="length">The stem's length.</param>
-    /// <returns>The index the stem starts at.</returns>
-    /// <remarks>The stem drops an <c>m_</c> or leading-underscore prefix, and an <c>Async</c> suffix on an asynchronous method.</remarks>
-    private static int GetCommandNameStem(string methodName, bool isAsync, out int length)
-    {
-        var start = 0;
-        if (methodName.StartsWith("m_", StringComparison.Ordinal))
-        {
-            start = CommandNamePrefixLength;
-        }
-        else
-        {
-            while (start < methodName.Length && methodName[start] == '_')
-            {
-                start++;
-            }
-        }
-
-        length = methodName.Length - start;
-        if (isAsync
-            && length >= AsyncSuffix.Length
-            && string.CompareOrdinal(methodName, methodName.Length - AsyncSuffix.Length, AsyncSuffix, 0, AsyncSuffix.Length) == 0)
-        {
-            length -= AsyncSuffix.Length;
-        }
-
-        // Stripping left no identifier to name the command after, as for "_", "Async" or "_1x"; the whole name is one.
-        if (length <= 0 || !SyntaxFacts.IsIdentifierStartCharacter(methodName[start]))
-        {
-            length = methodName.Length;
-            return 0;
-        }
-
-        return start;
-    }
-
-    /// <summary>Writes the generated command property's name: the stem, capitalized, and <c>Command</c>.</summary>
-    /// <param name="writer">The writer.</param>
-    /// <param name="methodName">The source method name.</param>
-    /// <param name="stemStart">The index the stem starts at.</param>
-    /// <param name="stemLength">The stem's length.</param>
-    private static void WriteCommandName(SourceWriter writer, string methodName, int stemStart, int stemLength) =>
-        _ = writer.Append(char.ToUpper(methodName[stemStart], CultureInfo.InvariantCulture))
-            .Append(methodName, stemStart + 1, stemLength - 1)
-            .Append(CommandSuffix);
-
-    /// <summary>Writes the generated backing field's name: the command property's name, camel-cased behind an underscore.</summary>
-    /// <param name="writer">The writer.</param>
-    /// <param name="methodName">The source method name.</param>
-    /// <param name="stemStart">The index the stem starts at.</param>
-    /// <param name="stemLength">The stem's length.</param>
-    private static void WriteFieldName(SourceWriter writer, string methodName, int stemStart, int stemLength)
-    {
-        var first = char.ToUpper(methodName[stemStart], CultureInfo.InvariantCulture);
-        _ = writer.Append('_')
-            .Append(char.ToLower(first, CultureInfo.InvariantCulture))
-            .Append(methodName, stemStart + 1, stemLength - 1)
-            .Append(CommandSuffix);
-    }
 }

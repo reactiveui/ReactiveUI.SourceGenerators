@@ -72,8 +72,7 @@ internal static class InteractionExtractor
             ExtractorValidation.GetTypeDisplayName(semanticModel.GetTypeInfo(args[0].Expression, ct).Type),
             "view model type display name");
 
-        var filePath = invocation.SyntaxTree.FilePath;
-        var lineNumber = SyntaxHelpers.CallerLineNumber(invocation, ct);
+        var (filePath, lineNumber) = SyntaxHelpers.CallerLocation(invocation, ct);
         var expressionText = propertyNameArg.ToString();
 
         return new(

@@ -14,22 +14,36 @@ namespace Namespace1
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public global::System.Collections.ObjectModel.ObservableCollection<int>? Numbers
         {
-            get => _numbers;
+            get
+            {
+                if (_numbersCollectionChangedHandler is null)
+                {
+                    _numbersCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(Numbers));
+                    if (_numbers != null)
+                    {
+                        _numbers.CollectionChanged += _numbersCollectionChangedHandler;
+                    }
+                }
+                return _numbers;
+            }
             set
             {
-                var handler = _numbersCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(Numbers));
-                if (_numbers != null)
+                var previous = Numbers;
+                if (global::System.Object.ReferenceEquals(previous, value))
                 {
-                    _numbers.CollectionChanged -= handler;
+                    return;
+                }
+                if (previous != null)
+                {
+                    previous.CollectionChanged -= _numbersCollectionChangedHandler;
                 }
 
-                _numbers = value;
-                this.RaisePropertyChanged(nameof(Numbers));
-
+                this._numbers = value;
                 if (value != null)
                 {
-                    value.CollectionChanged += handler;
+                    value.CollectionChanged += _numbersCollectionChangedHandler;
                 }
+                this.RaisePropertyChanged(nameof(Numbers));
             }
         }
     }

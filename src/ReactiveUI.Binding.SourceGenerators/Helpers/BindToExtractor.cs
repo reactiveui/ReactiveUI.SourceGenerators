@@ -43,9 +43,7 @@ internal static class BindToExtractor
         }
 
         // The source value type is the T in the receiver's IObservable<T>.
-        var receiverType = semanticModel.GetTypeInfo(memberAccess.Expression, ct).Type;
-        var sourceValueType = GetObservableValueType(receiverType);
-        if (sourceValueType is null)
+        if (GetObservableValueType(semanticModel.GetTypeInfo(memberAccess.Expression, ct).Type) is not { } sourceValueType)
         {
             return null;
         }
@@ -74,11 +72,11 @@ internal static class BindToExtractor
         DetectConversionParameters(methodSymbol, out var hasConversionHint, out var hasConverterOverride);
 
         var targetValueType = ConversionPluginRegistry.SelectorType(targetPropertyArg, semanticModel, ct);
-        var targetExpressionText = targetPropertyArg.ToString();
+        var (filePath, lineNumber) = SyntaxHelpers.CallerLocation(invocation, ct);
 
         return new(
-            invocation.SyntaxTree.FilePath,
-            SyntaxHelpers.CallerLineNumber(invocation, ct),
+            filePath,
+            lineNumber,
             sourceValueTypeFullName,
             targetTypeName,
             new(targetPropertyPath),
@@ -86,7 +84,7 @@ internal static class BindToExtractor
             leaf.IsReferenceType,
             hasConversionHint,
             hasConverterOverride,
-            targetExpressionText,
+            targetPropertyArg.ToString(),
             InterceptableLocationReader.Read(semanticModel, invocation, ct))
         {
             TargetViewThreadInvoker = ViewThreadPluginRegistry.InvokerFor(targetType, semanticModel.Compilation),

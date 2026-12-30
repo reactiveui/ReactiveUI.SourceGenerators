@@ -146,6 +146,32 @@ public class RxCmdExtTests : TestBase<ReactiveCommandGenerator>
         return TestHelper.TestPass(sourceCode);
     }
 
+    /// <summary>Awaits opted-in value tasks and keeps collections of streams as ordinary command results.</summary>
+    /// <returns>The compilation and snapshot checks.</returns>
+    [Test]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task ResolvesCommandResultsAndNames() =>
+        TestHelper.TestPass("""
+            using System;
+            using System.Collections.Generic;
+            using System.Threading;
+            using System.Threading.Tasks;
+            using ReactiveUI;
+            using ReactiveUI.SourceGenerators;
+
+            public partial class Editor : ReactiveObject
+            {
+                [ReactiveCommand] private void Save() { }
+                [ReactiveCommand(Name = "SaveCopy", AwaitValueTask = true)]
+                private ValueTask<int> SaveAsync(string path, CancellationToken token) => new(path.Length);
+                [ReactiveCommand(AwaitValueTask = true, RunInBackground = true)]
+                private ValueTask RefreshAsync(CancellationToken token) => default;
+                [ReactiveCommand(AwaitValueTask = true)] private ValueTask ResetAsync() => default;
+                [ReactiveCommand] private List<IObservable<int>> GetStreams() => new();
+                [ReactiveCommand] private void @return() { }
+            }
+            """);
+
     /// <summary>Tests ReactiveCommand returning ValueTask.</summary>
     /// <returns>A task to monitor the async.</returns>
     [Test]

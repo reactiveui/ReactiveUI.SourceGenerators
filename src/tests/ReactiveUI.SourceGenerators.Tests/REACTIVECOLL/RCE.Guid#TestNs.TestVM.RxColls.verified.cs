@@ -14,22 +14,36 @@ namespace TestNs
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public global::System.Collections.ObjectModel.ObservableCollection<global::System.Guid>? Ids
         {
-            get => _ids;
+            get
+            {
+                if (_idsCollectionChangedHandler is null)
+                {
+                    _idsCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(Ids));
+                    if (_ids != null)
+                    {
+                        _ids.CollectionChanged += _idsCollectionChangedHandler;
+                    }
+                }
+                return _ids;
+            }
             set
             {
-                var handler = _idsCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(Ids));
-                if (_ids != null)
+                var previous = Ids;
+                if (global::System.Object.ReferenceEquals(previous, value))
                 {
-                    _ids.CollectionChanged -= handler;
+                    return;
+                }
+                if (previous != null)
+                {
+                    previous.CollectionChanged -= _idsCollectionChangedHandler;
                 }
 
-                _ids = value;
-                this.RaisePropertyChanged(nameof(Ids));
-
+                this._ids = value;
                 if (value != null)
                 {
-                    value.CollectionChanged += handler;
+                    value.CollectionChanged += _idsCollectionChangedHandler;
                 }
+                this.RaisePropertyChanged(nameof(Ids));
             }
         }
     }

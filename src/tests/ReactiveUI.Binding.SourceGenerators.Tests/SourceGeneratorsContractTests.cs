@@ -69,6 +69,12 @@ public class SourceGeneratorsContractTests
 
                 [ReactiveCommand]
                 private Task<int> LoadAsync(int value, CancellationToken cancellationToken) => Task.FromResult(value * 2);
+
+                [ReactiveCommand(Name = "Commit")]
+                private void Store() => Save();
+
+                [ReactiveCommand(Name = "Fetch", AwaitValueTask = true)]
+                private ValueTask<int> ReadAsync(int value, CancellationToken cancellationToken) => new(value * 2);
             }
 
             [IReactiveObject]
@@ -277,15 +283,23 @@ public class SourceGeneratorsContractTests
     /// <summary>Every member ReactiveUI.SourceGenerators writes binds, observes and writes at run time, in both runtimes.</summary>
     /// <param name="useReactiveRuntime">Whether to reference the System.Reactive flavour rather than the lean one.</param>
     /// <param name="intercept">Whether the build opts into interceptors.</param>
+    /// <param name="renamed">Whether to bind the explicit command names, including the awaited ValueTask command.</param>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]
-    [Arguments(false, false)]
-    [Arguments(true, false)]
-    [Arguments(false, true)]
-    [Arguments(true, true)]
-    public async Task EveryGeneratedMember_BindsAtRunTime(bool useReactiveRuntime, bool intercept)
+    [Arguments(false, false, false)]
+    [Arguments(true, false, false)]
+    [Arguments(false, true, false)]
+    [Arguments(true, true, false)]
+    [Arguments(false, false, true)]
+    [Arguments(true, false, true)]
+    [Arguments(false, true, true)]
+    [Arguments(true, true, true)]
+    public async Task EveryGeneratedMember_BindsAtRunTime(bool useReactiveRuntime, bool intercept, bool renamed)
     {
-        var result = RunBeside(Scenario, useReactiveRuntime, intercept);
+        var source = renamed
+            ? Scenario.Replace("x.SaveCommand", "x.Commit", StringComparison.Ordinal).Replace("x.LoadCommand", "x.Fetch", StringComparison.Ordinal)
+            : Scenario;
+        var result = RunBeside(source, useReactiveRuntime, intercept);
         await Assert.That(result.CompilationErrors.Select(static d => d.ToString())).IsEmpty();
 
         var (assembly, context) = TestHelper.EmitAndLoad(result);

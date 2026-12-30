@@ -60,9 +60,12 @@ internal static class ObservableAsPropertyGenerator
         var lean = context.SyntaxProvider.ForAttributeWithMetadataName(LeanAttributeName, isCandidate, extract).Collect();
         var reactive = context.SyntaxProvider.ForAttributeWithMetadataName(ReactiveAttributeName, isCandidate, extract).Collect();
 
+        var types = lean.Combine(reactive)
+            .SelectMany(static (data, ct) => GroupByType(RoslynArray.Unwrap(data.Left), RoslynArray.Unwrap(data.Right), ct))
+            .WithTrackingName("ObservableAsPropertyTypes");
         context.RegisterSourceOutput(
-            lean.Combine(reactive).Combine(languageFeatures),
-            static (ctx, data) => Emit(in ctx, RoslynArray.Unwrap(data.Left.Left), RoslynArray.Unwrap(data.Left.Right), data.Right));
+            types.Combine(languageFeatures),
+            static (ctx, data) => CodeGeneratorHelpers.AddGeneratedSource(ctx, data.Left[0].HintName, Generate(data.Left.AsSpan(), data.Right), data.Right));
     }
 
     /// <summary>Accepts only a partial property whose sole accessor is a bodiless getter, from syntax alone.</summary>
@@ -91,8 +94,11 @@ internal static class ObservableAsPropertyGenerator
         }
 
         var options = ObservableAsPropertyOptions.Read(context.Attributes[0]);
-        var (initialValue, storesInitialValue) = InitialValueFor(property.Type, options.InitialValue);
         var syntax = (PropertyDeclarationSyntax)context.TargetNode;
+        var valid = options.TryResolve(property, context.SemanticModel, syntax.SpanStart, ct, out var resolved);
+        var (initialValue, storesInitialValue) = valid && options.InitialValueMember is not null
+            ? (resolved, true)
+            : InitialValueFor(property.Type, valid ? resolved : null);
         return new(
             declaration,
             HintNameFor(type),
@@ -102,20 +108,21 @@ internal static class ObservableAsPropertyGenerator
             (options.UseProtected ? "protected" : "private") + (options.ReadOnly ? " readonly" : string.Empty),
             initialValue,
             storesInitialValue,
-            storesInitialValue ? UsingsOf(syntax) : new([]));
+            storesInitialValue && options.InitialValueMember is null ? UsingsOf(syntax, ct) : new([]));
     }
 
     /// <summary>Collects the directives an initial value expression was written against, in the order they appear.</summary>
     /// <param name="property">The property declaration.</param>
+    /// <param name="ct">Cancels syntax tree access.</param>
     /// <returns>The <c>extern alias</c> directives, then the <c>using</c> directives of the file and its namespaces.</returns>
     /// <remarks>
     /// The expression is copied into a generated file of its own, so it only binds the way it did in the consumer's file
     /// when that file's directives come with it. Namespace-level directives are lifted to the top of the generated file.
     /// </remarks>
-    internal static EquatableArray<string> UsingsOf(PropertyDeclarationSyntax property)
+    internal static EquatableArray<string> UsingsOf(PropertyDeclarationSyntax property, CancellationToken ct)
     {
         var directives = new List<string>();
-        var unit = (CompilationUnitSyntax)property.SyntaxTree.GetRoot();
+        var unit = (CompilationUnitSyntax)property.SyntaxTree.GetRoot(ct);
         foreach (var alias in unit.Externs)
         {
             directives.Add(alias.ToString().Trim());
@@ -161,27 +168,29 @@ internal static class ObservableAsPropertyGenerator
             : (null, false);
     }
 
-    /// <summary>Writes one file per type, holding every marked property the type declares.</summary>
-    /// <param name="context">The source production context.</param>
+    /// <summary>Groups marked properties by type so a change to one file only invalidates that file's output.</summary>
     /// <param name="lean">The properties marked with the lean runtime's attribute.</param>
     /// <param name="reactive">The properties marked with the System.Reactive runtime's attribute.</param>
-    /// <param name="features">The consumer compilation's language-feature snapshot.</param>
-    private static void Emit(
-        in SourceProductionContext context,
+    /// <param name="ct">Cancels grouping.</param>
+    /// <returns>One value-equatable model per output file.</returns>
+    private static EquatableArray<ObservableAsPropertyInfo>[] GroupByType(
         ObservableAsPropertyInfo?[] lean,
         ObservableAsPropertyInfo?[] reactive,
-        in LanguageFeatures features)
+        CancellationToken ct)
     {
         var byType = new Dictionary<string, List<ObservableAsPropertyInfo>>(StringComparer.Ordinal);
         var order = new List<string>();
         Group(lean, byType, order);
         Group(reactive, byType, order);
 
-        for (var i = 0; i < order.Count; i++)
+        var types = new EquatableArray<ObservableAsPropertyInfo>[order.Count];
+        for (var i = 0; i < types.Length; i++)
         {
-            var properties = byType[order[i]];
-            CodeGeneratorHelpers.AddGeneratedSource(context, order[i], Generate(properties, features), features);
+            ct.ThrowIfCancellationRequested();
+            types[i] = new(byType[order[i]].ToArray());
         }
+
+        return types;
     }
 
     /// <summary>Collects properties under the file their type is written to.</summary>
@@ -215,10 +224,10 @@ internal static class ObservableAsPropertyGenerator
     /// <param name="properties">The properties one type declares.</param>
     /// <param name="features">The consumer compilation's language-feature snapshot.</param>
     /// <returns>The file's text.</returns>
-    private static string Generate(List<ObservableAsPropertyInfo> properties, in LanguageFeatures features)
+    private static string Generate(ReadOnlySpan<ObservableAsPropertyInfo> properties, in LanguageFeatures features)
     {
         var declaration = properties[0].Declaration;
-        var sb = SourceWriter.Rent(CodeGeneratorHelpers.PerInvocationBufferCapacity * properties.Count)
+        var sb = SourceWriter.Rent(CodeGeneratorHelpers.PerInvocationBufferCapacity * properties.Length)
             .FileHeader(features.EmitGeneratedCodeMarkers, enableNullable: true)
             .BlankLine();
 
@@ -228,7 +237,7 @@ internal static class ObservableAsPropertyGenerator
         }
 
         CodeGeneratorHelpers.OpenPartialDeclaration(sb, declaration);
-        for (var i = 0; i < properties.Count; i++)
+        for (var i = 0; i < properties.Length; i++)
         {
             if (i > 0)
             {
@@ -247,10 +256,10 @@ internal static class ObservableAsPropertyGenerator
     /// <param name="sb">The writer, at the top of the file.</param>
     /// <param name="properties">The properties one type declares.</param>
     /// <returns><see langword="true"/> when any directive was written.</returns>
-    private static bool AppendUsings(SourceWriter sb, List<ObservableAsPropertyInfo> properties)
+    private static bool AppendUsings(SourceWriter sb, ReadOnlySpan<ObservableAsPropertyInfo> properties)
     {
         HashSet<string>? written = null;
-        for (var i = 0; i < properties.Count; i++)
+        for (var i = 0; i < properties.Length; i++)
         {
             var usings = properties[i].Usings;
             for (var j = 0; j < usings.Length; j++)

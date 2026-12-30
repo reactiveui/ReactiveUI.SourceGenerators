@@ -14,7 +14,7 @@ namespace TestNs
         public string Value
         {
             get => value;
-            [global::System.Diagnostics.CodeAnalysis.MemberNotNull("this.value")]
+            [global::System.Diagnostics.CodeAnalysis.MemberNotNull("value")]
             set
             {
                 this.RaiseAndSetIfChanged(ref this.value, value);

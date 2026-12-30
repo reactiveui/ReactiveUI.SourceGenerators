@@ -524,6 +524,7 @@ internal static class BindCommandCodeGenerator
     {
         var extraArgs = group.HasObservableParameter ? ObservableParameterArgument : string.Empty;
 
+        var callerPaths = CallerPath.Resolve(group.Invocations);
         for (var i = 0; i < group.Invocations.Length; i++)
         {
             var inv = group.Invocations[i];
@@ -531,7 +532,7 @@ internal static class BindCommandCodeGenerator
                 sb,
                 i,
                 inv.CallerLineNumber,
-                inv.CallerFilePath,
+                callerPaths[i],
                 WorkerMethodPrefix + MethodSuffix(inv),
                 WorkerArguments + extraArgs);
         }

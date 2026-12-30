@@ -2,6 +2,8 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using Microsoft.CodeAnalysis;
+
 namespace ReactiveUI.SourceGenerators.Helpers;
 
 /// <summary>The metadata names of the attributes the generators read, and names the generated code uses.</summary>
@@ -18,10 +20,10 @@ internal static class AttributeDefinitions
     public const string ReactiveObjectAttributeType = "ReactiveUI.SourceGenerators.IReactiveObjectAttribute";
 
     /// <summary>The metadata name of <c>[ReactiveCommand]</c>.</summary>
-    public const string ReactiveCommandAttributeType = "ReactiveUI.SourceGenerators.ReactiveCommandAttribute";
+    public const string ReactiveCommandAttributeType = $"ReactiveUI.SourceGenerators.{CommandName}";
 
     /// <summary>The metadata name of <c>[Reactive]</c>.</summary>
-    public const string ReactiveAttributeType = "ReactiveUI.SourceGenerators.ReactiveAttribute";
+    public const string ReactiveAttributeType = $"ReactiveUI.SourceGenerators.{ReactiveName}";
 
     /// <summary>The metadata name of <c>[IViewFor("...")]</c>.</summary>
     public const string IViewForAttributeType = "ReactiveUI.SourceGenerators.IViewForAttribute";
@@ -64,4 +66,21 @@ internal static class AttributeDefinitions
 
     /// <summary>The attribute that excludes a generated control host from code coverage.</summary>
     public const string ExcludeFromCodeCoverage = "[global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]";
+
+    /// <summary>The unqualified name of the command attribute.</summary>
+    internal const string CommandName = "ReactiveCommandAttribute";
+
+    /// <summary>The unqualified name of the property attribute.</summary>
+    internal const string ReactiveName = "ReactiveAttribute";
+
+    /// <summary>Checks an attribute's exact namespace without formatting a symbol for each candidate.</summary>
+    /// <param name="type">The attribute class.</param>
+    /// <param name="name">The expected unqualified metadata name.</param>
+    /// <returns>Whether this is a top-level attribute of the generator package.</returns>
+    internal static bool IsGeneratorAttribute(INamedTypeSymbol type, string name) =>
+        type.MetadataName == name && type.ContainingSymbol is INamespaceSymbol
+        {
+            Name: "SourceGenerators",
+            ContainingNamespace: { Name: ReactiveUI, ContainingNamespace.IsGlobalNamespace: true },
+        };
 }

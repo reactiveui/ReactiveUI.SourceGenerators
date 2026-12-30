@@ -4,8 +4,8 @@
 
 using CsCheck;
 using Microsoft.CodeAnalysis.CSharp;
-using ReactiveUI.Binding.SourceGenerators.Helpers;
 using ReactiveUI.Binding.SourceGenerators.Tests.Helpers;
+using ReactiveUI.SourceGenerators.CodeGeneration;
 using CultureInfo = System.Globalization.CultureInfo;
 using MethodImpl = System.Runtime.CompilerServices.MethodImplAttribute;
 using MethodImplOptions = System.Runtime.CompilerServices.MethodImplOptions;
@@ -71,7 +71,7 @@ public class SourceGeneratorsMemberNameTests
         {
             var actual = string.Empty;
 
-            await Assert.That(() => actual = SourceGeneratorsMemberExtractor.PropertyName(name)).ThrowsNothing();
+            await Assert.That(() => actual = GeneratedMemberNames.Property(name)).ThrowsNothing();
             await Assert.That(actual).IsEqualTo(ModelPropertyName(name));
             await Assert.That(SyntaxFacts.IsValidIdentifier(actual)).IsTrue();
         });
@@ -85,7 +85,7 @@ public class SourceGeneratorsMemberNameTests
         {
             var actual = string.Empty;
 
-            await Assert.That(() => actual = SourceGeneratorsMemberExtractor.CommandName(name, isAsync)).ThrowsNothing();
+            await Assert.That(() => actual = GeneratedMemberNames.Command(name, isAsync)).ThrowsNothing();
             await Assert.That(actual).IsEqualTo(ModelCommandName(name, isAsync));
             await Assert.That(SyntaxFacts.IsValidIdentifier(actual)).IsTrue();
         });

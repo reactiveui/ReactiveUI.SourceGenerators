@@ -29,8 +29,13 @@
   <!-- The netstandard2.0 polyfills, shared with the generators. -->
   <ItemGroup>
     <Compile Include="..\ReactiveUI.Binding.Shared\Polyfills\*.cs" LinkBase="Polyfills"/>
+    <Compile Include="..\ReactiveUI.SourceGenerators.Roslyn\AttributeDefinitions.cs" Link="Shared\AttributeDefinitions.cs"/>
     <!-- The command generator's rules, so the analyzer reports exactly what the generator skips. -->
     <Compile Include="..\ReactiveUI.SourceGenerators.Roslyn\ReactiveCommand\ReactiveCommandRules.cs" Link="Shared\ReactiveCommandRules.cs"/>
+    <Compile Include="..\ReactiveUI.SourceGenerators.Roslyn\ReactiveCommand\Models\CanExecuteTypeInfo.cs" Link="Shared\CanExecuteTypeInfo.cs"/>
+    <Compile Include="..\ReactiveUI.SourceGenerators.Shared\CodeGeneration\GeneratedMemberNames.cs" Link="Shared\GeneratedMemberNames.cs"/>
+    <Compile Include="..\ReactiveUI.SourceGenerators.Shared\CodeGeneration\PooledStringBuilder.cs" Link="Shared\PooledStringBuilder.cs"/>
+    <Compile Include="..\ReactiveUI.SourceGenerators.Shared\CodeGeneration\ReactiveCommandSignature.cs" Link="Shared\ReactiveCommandSignature.cs"/>
     <!-- The hosts' view API rules, so the analyzer reports exactly the hosts the generator writes without ObservedProperty. -->
     <Compile Include="..\ReactiveUI.SourceGenerators.Roslyn\Core\Helpers\ViewApiRules.cs" Link="Shared\ViewApiRules.cs"/>
   </ItemGroup>

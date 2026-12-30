@@ -10,6 +10,7 @@ namespace ReactiveUI.Binding.Documentation.Bindings;
 
 /// <summary>The account detail strip: the name of the selected account in a box the customer could type into.</summary>
 [System.Diagnostics.DebuggerDisplay("AccountNameView: ViewModel = {ViewModel}")]
+[ExcludeFromViewRegistration]
 public sealed class AccountNameView : ObservableObject, IViewFor<AccountsViewModel>
 {
     /// <summary>Gets or sets the view model the view shows.</summary>

@@ -46,18 +46,18 @@ internal static class WhenAnyObservableCodeGenerator
 
     /// <summary>Generates a concrete typed extension method overload with dispatch logic for WhenAnyObservable.</summary>
     /// <param name="sb">The writer, at the class's member level.</param>
-    /// <param name="group">The type group containing invocations that share a signature.</param>
+    /// <param name="workers">The overload and its shared observation bodies.</param>
     /// <param name="supportsCallerArgExpr">Whether the target language version supports CallerArgumentExpression.</param>
     /// <param name="supportsNullable">Whether the target supports nullable reference types (C# 8+).</param>
     /// <param name="stubHasExpressionParameters">Whether the runtime stub declares the expression parameters this overload has to match.</param>
     internal static void GenerateConcreteOverload(
         SourceWriter sb,
-        TypeGroup group,
+        ObservationWorkers<TypeGroup, WhenAnyObservableInvocationInfo> workers,
         bool supportsCallerArgExpr,
         bool supportsNullable,
         bool stubHasExpressionParameters)
     {
-        var first = group.First;
+        var first = workers.Group.First;
         var propCount = first.PropertyPaths.Length;
         var hasSelector = first.HasSelector;
 
@@ -70,7 +70,7 @@ internal static class WhenAnyObservableCodeGenerator
 
         _ = sb.OpenBlock();
 
-        EmitDispatchTable(sb, group, supportsCallerArgExpr, propCount, hasSelector);
+        EmitDispatchTable(sb, workers, supportsCallerArgExpr, propCount, hasSelector);
 
         GenerateRuntimeFallback(sb, propCount, hasSelector);
 
@@ -294,15 +294,16 @@ internal static class WhenAnyObservableCodeGenerator
             }
             : group;
 
+        var workers = new ObservationWorkers<TypeGroup, WhenAnyObservableInvocationInfo>(emitted, includeLocation: true);
         if (features.SupportsInterceptors)
         {
-            GenerateInterceptors(sb, emitted, in features);
+            GenerateInterceptors(sb, workers, in features);
         }
         else
         {
             GenerateConcreteOverload(
                 sb,
-                emitted,
+                workers,
                 features.SupportsCallerArgExpr,
                 features.SupportsNullable,
                 features.StubHasExpressionParameters);
@@ -310,31 +311,30 @@ internal static class WhenAnyObservableCodeGenerator
 
         _ = sb.BlankLine();
 
-        for (var i = 0; i < emitted.Invocations.Length; i++)
+        foreach (var (inv, suffix) in workers.Bodies)
         {
-            var inv = emitted.Invocations[i];
             GenerateObservationMethod(
                 sb,
                 inv,
                 CodeGeneratorHelpers.ResolveObservedTypeInfo(allClasses, inv.SourceTypeFullName, inv.PropertyPaths[0]),
-                ObservationMethodSuffix(inv));
+                suffix);
         }
     }
 
     /// <summary>Emits one interceptor per generated observation, claiming every call site that reaches it.</summary>
     /// <param name="sb">The string builder to append to.</param>
-    /// <param name="group">The group of call sites being claimed.</param>
+    /// <param name="workers">The overload and its shared observation bodies.</param>
     /// <param name="features">The consumer compilation's language-feature snapshot.</param>
-    private static void GenerateInterceptors(SourceWriter sb, TypeGroup group, in LanguageFeatures features)
+    private static void GenerateInterceptors(SourceWriter sb, ObservationWorkers<TypeGroup, WhenAnyObservableInvocationInfo> workers, in LanguageFeatures features)
     {
         var supportsCallerArgExpr = features.SupportsCallerArgExpr;
         var supportsNullable = features.SupportsNullable;
         var stubHasExpressionParameters = features.StubHasExpressionParameters;
 
         foreach (var entry in InterceptorEmitter.GroupCallSites(
-            group.Invocations,
+            workers.Group.Invocations,
             static x => x.Interceptor,
-            ObservationMethodSuffix))
+            workers.WorkerSuffix))
         {
             var first = entry.Value[0];
 
@@ -440,17 +440,19 @@ internal static class WhenAnyObservableCodeGenerator
 
     /// <summary>Emits the if/else-if dispatch table that routes each matched invocation to its generated method.</summary>
     /// <param name="sb">The string builder to append to.</param>
-    /// <param name="group">The type group containing invocations that share a signature.</param>
+    /// <param name="workers">The overload and its shared observation bodies.</param>
     /// <param name="supportsCallerArgExpr">Whether the target language version supports CallerArgumentExpression.</param>
     /// <param name="propCount">The number of observable expressions.</param>
     /// <param name="hasSelector">Whether a selector function is present.</param>
     private static void EmitDispatchTable(
         SourceWriter sb,
-        TypeGroup group,
+        ObservationWorkers<TypeGroup, WhenAnyObservableInvocationInfo> workers,
         bool supportsCallerArgExpr,
         int propCount,
         bool hasSelector)
     {
+        var group = workers.Group;
+        var callerPaths = supportsCallerArgExpr ? [] : CallerPath.Resolve(group.Invocations);
         for (var i = 0; i < group.Invocations.Length; i++)
         {
             var inv = group.Invocations[i];
@@ -470,25 +472,14 @@ internal static class WhenAnyObservableCodeGenerator
                     sb,
                     i,
                     inv.CallerLineNumber,
-                    CodeGeneratorHelpers.ComputePathSuffix(inv.CallerFilePath));
+                    callerPaths[i]);
             }
 
-            _ = sb.BeginReturn().Append("__WhenAnyObservable_").Append(ObservationMethodSuffix(inv)).Append("(objectToMonitor")
+            _ = sb.BeginReturn().Append("__WhenAnyObservable_").Append(workers.WorkerSuffix(inv)).Append("(objectToMonitor")
                 .Append(hasSelector ? SelectorArgument : string.Empty).Line(");")
                 .CloseBlock();
         }
     }
-
-    /// <summary>Names the generated observation method a call site dispatches to.</summary>
-    /// <param name="inv">The call site.</param>
-    /// <returns>The stable suffix its method is named with.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string ObservationMethodSuffix(WhenAnyObservableInvocationInfo inv) =>
-        CodeGeneratorHelpers.ComputeStableMethodSuffix(
-            inv.SourceTypeFullName,
-            inv.CallerFilePath,
-            inv.CallerLineNumber,
-            inv.ExpressionTexts);
 
     /// <summary>Groups invocations by source type and observable type signature for overload generation.</summary>
     /// <param name="First">The first invocation in the group, used for type information.</param>

@@ -14,22 +14,36 @@ namespace TestNs
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public global::System.Collections.ObjectModel.ObservableCollection<global::TestNs.IItem>? Items
         {
-            get => _items;
+            get
+            {
+                if (_itemsCollectionChangedHandler is null)
+                {
+                    _itemsCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(Items));
+                    if (_items != null)
+                    {
+                        _items.CollectionChanged += _itemsCollectionChangedHandler;
+                    }
+                }
+                return _items;
+            }
             set
             {
-                var handler = _itemsCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(Items));
-                if (_items != null)
+                var previous = Items;
+                if (global::System.Object.ReferenceEquals(previous, value))
                 {
-                    _items.CollectionChanged -= handler;
+                    return;
+                }
+                if (previous != null)
+                {
+                    previous.CollectionChanged -= _itemsCollectionChangedHandler;
                 }
 
-                _items = value;
-                this.RaisePropertyChanged(nameof(Items));
-
+                this._items = value;
                 if (value != null)
                 {
-                    value.CollectionChanged += handler;
+                    value.CollectionChanged += _itemsCollectionChangedHandler;
                 }
+                this.RaisePropertyChanged(nameof(Items));
             }
         }
 
@@ -39,22 +53,36 @@ namespace TestNs
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public global::System.Collections.ObjectModel.ObservableCollection<global::System.IDisposable>? Disposables
         {
-            get => _disposables;
+            get
+            {
+                if (_disposablesCollectionChangedHandler is null)
+                {
+                    _disposablesCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(Disposables));
+                    if (_disposables != null)
+                    {
+                        _disposables.CollectionChanged += _disposablesCollectionChangedHandler;
+                    }
+                }
+                return _disposables;
+            }
             set
             {
-                var handler = _disposablesCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(Disposables));
-                if (_disposables != null)
+                var previous = Disposables;
+                if (global::System.Object.ReferenceEquals(previous, value))
                 {
-                    _disposables.CollectionChanged -= handler;
+                    return;
+                }
+                if (previous != null)
+                {
+                    previous.CollectionChanged -= _disposablesCollectionChangedHandler;
                 }
 
-                _disposables = value;
-                this.RaisePropertyChanged(nameof(Disposables));
-
+                this._disposables = value;
                 if (value != null)
                 {
-                    value.CollectionChanged += handler;
+                    value.CollectionChanged += _disposablesCollectionChangedHandler;
                 }
+                this.RaisePropertyChanged(nameof(Disposables));
             }
         }
     }

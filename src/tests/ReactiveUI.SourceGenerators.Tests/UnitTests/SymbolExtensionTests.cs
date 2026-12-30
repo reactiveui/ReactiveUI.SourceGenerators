@@ -2,9 +2,13 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+extern alias RoslynSourceGenerator;
+
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using ReactiveUI.SourceGenerators.Extensions;
 using ReactiveUI.SourceGenerators.Models;
+using ReactiveCommandRules = RoslynSourceGenerator::ReactiveUI.SourceGenerators.Helpers.ReactiveCommandRules;
+using ReactiveCommandSignature = RoslynSourceGenerator::ReactiveUI.SourceGenerators.CodeGeneration.ReactiveCommandSignature;
 
 namespace ReactiveUI.SourceGenerator.Tests;
 
@@ -25,6 +29,18 @@ public sealed class SymbolExtensionTests
         namespace T;
         public class C { }
         """;
+
+    /// <summary>A compilation missing its framework references must never produce a command with a dropped guard.</summary>
+    /// <param name="ct">Cancels parsing.</param>
+    /// <returns>The missing contract assertion.</returns>
+    [Test]
+    public async Task MissingObservableContractCannotResolveCondition(CancellationToken ct)
+    {
+        var tree = CSharpSyntaxTree.ParseText("class Model { public object Ready; }", cancellationToken: ct);
+        var compilation = CSharpCompilation.Create("MissingFramework", [tree]);
+        var owner = compilation.GetTypeByMetadataName("Model")!;
+        await Assert.That(ReactiveCommandRules.ResolveCondition(compilation, owner, "Ready")).IsNull();
+    }
 
     /// <summary>GetFullyQualifiedName returns the global:: prefixed name.</summary>
     /// <returns>A task to monitor the async.</returns>
@@ -427,25 +443,22 @@ public sealed class SymbolExtensionTests
         var nullableText = GetFieldType(shape, "NullableText");
         ITypeSymbol? missing = null;
 
-        await Assert.That(task.IsTaskReturnType()).IsTrue();
-        await Assert.That(plain.IsTaskReturnType()).IsFalse();
-        await Assert.That(missing.IsTaskReturnType()).IsFalse();
-        await Assert.That(observableBool.IsObservableReturnType()).IsTrue();
-        await Assert.That(plain.IsObservableReturnType()).IsFalse();
-        await Assert.That(missing.IsObservableReturnType()).IsFalse();
+        await Assert.That(ReactiveCommandSignature.TaskType(task, false)).IsNotNull();
+        await Assert.That(ReactiveCommandSignature.TaskType(plain, false)).IsNull();
+        await Assert.That(ReactiveCommandSignature.ObservableType(observableBool)).IsNotNull();
+        await Assert.That(ReactiveCommandSignature.ObservableType(plain)).IsNull();
         await Assert.That(sequencer.IsSchedulerType(ReactiveUiApi.Primitives)).IsTrue();
         await Assert.That(sequencer.IsSchedulerType(ReactiveUiApi.SystemReactive)).IsFalse();
         await Assert.That(scheduler.IsSchedulerType(ReactiveUiApi.SystemReactive)).IsTrue();
         await Assert.That(scheduler.IsSchedulerType(ReactiveUiApi.Primitives)).IsFalse();
         await Assert.That(missing.IsSchedulerType(ReactiveUiApi.Primitives)).IsFalse();
-        await Assert.That(observableBool.IsObservableBoolType()).IsTrue();
-        await Assert.That(observableInt.IsObservableBoolType()).IsFalse();
-        await Assert.That(missing.IsObservableBoolType()).IsFalse();
+        await Assert.That(ReactiveCommandSignature.ObservableType(observableBool)!.TypeArguments[0].SpecialType).IsEqualTo(SpecialType.System_Boolean);
+        await Assert.That(ReactiveCommandSignature.ObservableType(observableInt)!.TypeArguments[0].SpecialType).IsEqualTo(SpecialType.System_Int32);
         await Assert.That(nullableText.IsNullableType()).IsTrue();
         await Assert.That(plain.IsNullableType()).IsFalse();
         await Assert.That(missing.IsNullableType()).IsFalse();
-        await Assert.That(taskOfInt.GetTaskReturnType(compilation).SpecialType).IsEqualTo(SpecialType.System_Int32);
-        await Assert.That(task.GetTaskReturnType(compilation).SpecialType).IsEqualTo(SpecialType.System_Void);
+        await Assert.That(ReactiveCommandSignature.TaskType(taskOfInt, false)!.TypeArguments[0].SpecialType).IsEqualTo(SpecialType.System_Int32);
+        await Assert.That(ReactiveCommandSignature.TaskType(task, false)!.TypeArguments.IsEmpty).IsTrue();
     }
 
     /// <summary>GetFullyQualifiedMetadataName returns dotted name without global:: prefix.</summary>

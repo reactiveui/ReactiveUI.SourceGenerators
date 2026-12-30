@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -20,9 +21,8 @@ namespace ReactiveUI.Binding.Analyzer.Analyzers;
 /// <remarks>
 /// <para>
 /// Analyzers read the compilation with every generator's output in it, so a call that the generator bound either resolves
-/// to a generated overload or is claimed by a generated interceptor. A call that still resolves to the runtime stub, and
-/// that no interceptor claims, got nothing. That covers every cause at once, including a member another source generator
-/// adds, which the generator cannot see.
+/// to a generated overload or is claimed by a generated interceptor. An overload may handle other calls with the
+/// same signature but have no branch for this call, so its caller arguments are checked against the actual branches.
 /// </para>
 /// <para>
 /// The call would throw, so it is an error. The one exception is a member that only generated code declares: no generator
@@ -39,7 +39,7 @@ public class NoGeneratedBindingAnalyzer : DiagnosticAnalyzer
 {
     /// <summary>The diagnostics this analyzer reports.</summary>
     private static readonly ImmutableArray<DiagnosticDescriptor> ReportedDiagnostics =
-        new[] { DiagnosticWarnings.NoGeneratedBinding }.ToImmutableArray();
+        new[] { DiagnosticWarnings.NoGeneratedBinding, DiagnosticWarnings.AmbiguousCallerLocation }.ToImmutableArray();
 
     /// <inheritdoc/>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ReportedDiagnostics;
@@ -50,42 +50,99 @@ public class NoGeneratedBindingAnalyzer : DiagnosticAnalyzer
         ArgumentExceptionHelper.ThrowIfNull(context);
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
-        context.RegisterOperationAction(static operationContext => AnalyzeInvocation(in operationContext), OperationKind.Invocation);
+        context.RegisterCompilationStartAction(static start =>
+        {
+            var dispatches = new ConcurrentDictionary<(SyntaxTree Tree, int Start), GeneratedBindingDispatch>();
+            start.RegisterOperationAction(operation => AnalyzeInvocation(operation, dispatches), OperationKind.Invocation);
+        });
     }
 
-    /// <summary>Reports a call to a runtime stub that no generated binding replaces.</summary>
+    /// <summary>Reports a call without a unique generated implementation.</summary>
     /// <param name="context">The operation analysis context.</param>
-    internal static void AnalyzeInvocation(in OperationAnalysisContext context)
+    /// <param name="dispatches">Each generated overload, indexed only for the lifetime of this compilation.</param>
+    private static void AnalyzeInvocation(
+        in OperationAnalysisContext context,
+        ConcurrentDictionary<(SyntaxTree Tree, int Start), GeneratedBindingDispatch> dispatches)
     {
         var invocation = (IInvocationOperation)context.Operation;
         var method = invocation.TargetMethod;
-        if (!AnalyzerHelpers.IsGeneratedApiName(method.Name)
-            || !IsRuntimeStub(method.ContainingType)
-            || !Throws(method)
-            || AnalyzerHelpers.IsIntercepted(invocation, context.CancellationToken)
-            || IsReportedAsUnreachable(invocation, in context))
+        if (!AnalyzerHelpers.IsGeneratedApiName(method.Name))
         {
             return;
         }
 
+        if (IsRuntimeStub(method.ContainingType))
+        {
+            if (!Throws(method) || AnalyzerHelpers.IsIntercepted(invocation, context.CancellationToken))
+            {
+                return;
+            }
+        }
+        else if (DispatchDeclaration(method) is { } declaration)
+        {
+            var key = (declaration.SyntaxTree, declaration.Span.Start);
+            if (!dispatches.TryGetValue(key, out var dispatch))
+            {
+                dispatch = dispatches.GetOrAdd(key, new GeneratedBindingDispatch(declaration, context.CancellationToken));
+            }
+
+            if (dispatch.Contains(invocation, out var ambiguous))
+            {
+                if (ambiguous)
+                {
+                    context.ReportDiagnostic(Diagnostic.Create(DiagnosticWarnings.AmbiguousCallerLocation, invocation.Syntax.GetLocation(), method.Name));
+                }
+
+                return;
+            }
+        }
+        else
+        {
+            return;
+        }
+
+        ReportMissing(invocation, context);
+    }
+
+    /// <summary>Recognizes the overloads the generator owns in the current compilation.</summary>
+    /// <param name="method">The overload selected by the compiler.</param>
+    /// <returns>The generated declaration, or null for a different API.</returns>
+    private static SyntaxReference? DispatchDeclaration(IMethodSymbol method) =>
+        AnalyzerHelpers.IsBindingExtensionMethod(method)
+        && method.DeclaringSyntaxReferences is [var declaration]
+        && declaration.SyntaxTree.FilePath.EndsWith("Dispatch.g.cs", StringComparison.Ordinal)
+            ? declaration
+            : null;
+
+    /// <summary>Points to the exact member the generator could not see when it came from another generator.</summary>
+    /// <param name="invocation">The unclaimed call.</param>
+    /// <param name="context">The operation analysis context.</param>
+    private static void ReportMissing(IInvocationOperation invocation, in OperationAnalysisContext context)
+    {
+        if (IsReportedAsUnreachable(invocation, in context))
+        {
+            return;
+        }
+
+        var generated = GeneratedMember(invocation, context.CancellationToken);
         context.ReportDiagnostic(Diagnostic.Create(
             DiagnosticWarnings.NoGeneratedBinding,
-            invocation.Syntax.GetLocation(),
-            NamesAnotherGeneratorsMember(invocation, context.CancellationToken) ? DiagnosticSeverity.Warning : DiagnosticSeverity.Error,
+            generated ?? invocation.Syntax.GetLocation(),
+            generated is null ? DiagnosticSeverity.Error : DiagnosticSeverity.Warning,
             null,
             null,
-            method.Name));
+            invocation.TargetMethod.Name));
     }
 
     /// <summary>Determines whether a call's lambdas name a member that only generated code declares.</summary>
     /// <param name="invocation">The call.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns><see langword="true"/> when some member the call names is declared only in generated files.</returns>
+    /// <returns>The name of a member declared only in generated files, or null.</returns>
     /// <remarks>
     /// No generator sees another generator's output, so such a member is invisible to this one. The caller cannot change
     /// that, so this one cause stays a warning. Every other cause is something the caller can fix, and fails the build.
     /// </remarks>
-    internal static bool NamesAnotherGeneratorsMember(IInvocationOperation invocation, CancellationToken cancellationToken)
+    private static Location? GeneratedMember(IInvocationOperation invocation, CancellationToken cancellationToken)
     {
         var model = invocation.SemanticModel!;
         foreach (var argument in invocation.Arguments)
@@ -99,20 +156,21 @@ public class NoGeneratedBindingAnalyzer : DiagnosticAnalyzer
                  PathSyntax.IsMember(current);
                  current = PathSyntax.Link(PathSyntax.Receiver(current)))
             {
-                if (model.GetSymbolInfo(current, cancellationToken).Symbol is { } member && IsDeclaredOnlyInGeneratedCode(member))
+                if (model.GetSymbolInfo(current, cancellationToken).Symbol is { } member && IsDeclaredOnlyInGeneratedCode(member, cancellationToken))
                 {
-                    return true;
+                    return PathSyntax.Name(current).GetLocation();
                 }
             }
         }
 
-        return false;
+        return null;
     }
 
     /// <summary>Determines whether every declaration of a member sits in a generated file.</summary>
     /// <param name="member">The member.</param>
+    /// <param name="ct">Cancels reading a declaration.</param>
     /// <returns><see langword="true"/> when the member has declarations and all of them are generated.</returns>
-    internal static bool IsDeclaredOnlyInGeneratedCode(ISymbol member)
+    private static bool IsDeclaredOnlyInGeneratedCode(ISymbol member, CancellationToken ct)
     {
         var references = member.DeclaringSyntaxReferences;
         if (references.IsEmpty)
@@ -122,7 +180,7 @@ public class NoGeneratedBindingAnalyzer : DiagnosticAnalyzer
 
         foreach (var reference in references)
         {
-            if (!IsGeneratedFile(reference.SyntaxTree))
+            if (!IsGeneratedFile(reference.SyntaxTree, ct))
             {
                 return false;
             }
@@ -138,7 +196,7 @@ public class NoGeneratedBindingAnalyzer : DiagnosticAnalyzer
     /// An extension block declares its members in a grouping type nested in the static class. Its name is empty when read
     /// from source and starts with <c>&lt;</c> when read from metadata.
     /// </remarks>
-    internal static bool IsRuntimeStub(INamedTypeSymbol containingType) =>
+    private static bool IsRuntimeStub(INamedTypeSymbol containingType) =>
         IsStubName(containingType.Name)
         || ((containingType.Name.Length == 0 || containingType.Name[0] == '<') && IsStubName(containingType.ContainingType!.Name));
 
@@ -183,9 +241,10 @@ public class NoGeneratedBindingAnalyzer : DiagnosticAnalyzer
 
     /// <summary>Determines whether a file is generated, by its name or its auto-generated marker.</summary>
     /// <param name="tree">The file.</param>
+    /// <param name="ct">Cancels reading a declaration.</param>
     /// <returns><see langword="true"/> for a generated file.</returns>
-    private static bool IsGeneratedFile(SyntaxTree tree) =>
+    private static bool IsGeneratedFile(SyntaxTree tree, CancellationToken ct) =>
         tree.FilePath.EndsWith(".g.cs", StringComparison.OrdinalIgnoreCase)
         || tree.FilePath.EndsWith(".generated.cs", StringComparison.OrdinalIgnoreCase)
-        || tree.GetRoot().GetLeadingTrivia().ToString().IndexOf("<auto-generated", StringComparison.Ordinal) >= 0;
+        || tree.GetRoot(ct).GetLeadingTrivia().ToString().IndexOf("<auto-generated", StringComparison.Ordinal) >= 0;
 }

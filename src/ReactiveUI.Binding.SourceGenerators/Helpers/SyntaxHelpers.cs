@@ -13,16 +13,16 @@ namespace ReactiveUI.Binding.SourceGenerators.Helpers;
 /// <summary>Provides syntax-level helpers for extracting property paths from lambda expressions.</summary>
 internal static class SyntaxHelpers
 {
-    /// <summary>Gets the line the compiler passes to a <c>CallerLineNumber</c> parameter of an invocation.</summary>
+    /// <summary>Gets the file and line the compiler passes as caller information after applying line directives.</summary>
     /// <param name="invocation">The invocation.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <returns>The one-based line number.</returns>
+    /// <returns>The mapped path and one-based line number.</returns>
     /// <remarks>
     /// The compiler reports the line of the invoked member's name, not the line the invocation starts on. The two
     /// differ for a chained call written across lines, where the invocation of <c>.ToProperty(...)</c> on its own
     /// line starts back at the receiver on an earlier line.
     /// </remarks>
-    internal static int CallerLineNumber(InvocationExpressionSyntax invocation, CancellationToken ct)
+    internal static (string FilePath, int LineNumber) CallerLocation(InvocationExpressionSyntax invocation, CancellationToken ct)
     {
         var anchor = invocation.Expression switch
         {
@@ -31,7 +31,8 @@ internal static class SyntaxHelpers
             _ => invocation.Span,
         };
 
-        return invocation.SyntaxTree.GetLineSpan(anchor, ct).StartLinePosition.Line + 1;
+        var mapped = invocation.SyntaxTree.GetMappedLineSpan(anchor, ct);
+        return (mapped.Path, mapped.StartLinePosition.Line + 1);
     }
 
     /// <summary>Extracts the property path from a lambda expression, for code declared in a class of its own.</summary>

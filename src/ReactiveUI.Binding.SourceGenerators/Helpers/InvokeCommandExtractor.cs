@@ -64,13 +64,15 @@ internal static class InvokeCommandExtractor
             return null;
         }
 
+        var (filePath, lineNumber) = SyntaxHelpers.CallerLocation(invocation, ct);
+
         // A selector the compiler cannot read names no path, so nothing is generated and the stub throws,
         // naming the Unsafe overload that resolves it.
         return commandPropertyPath is not { Length: > 0 }
             ? null
             : new(
-                invocation.SyntaxTree.FilePath,
-                SyntaxHelpers.CallerLineNumber(invocation, ct),
+                filePath,
+                lineNumber,
                 sourceValueType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
                 targetTypeName,
                 new(commandPropertyPath),

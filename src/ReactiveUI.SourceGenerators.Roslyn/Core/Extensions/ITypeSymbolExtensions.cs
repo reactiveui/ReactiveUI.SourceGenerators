@@ -15,9 +15,6 @@ internal static class ITypeSymbolExtensions
     /// <summary>The root namespace of the framework types the classifiers look for.</summary>
     private const string SystemNamespace = "System";
 
-    /// <summary>The name of <c>System.IObservable&lt;T&gt;</c>.</summary>
-    private const string ObservableTypeName = "IObservable";
-
     /// <summary>Provides metadata-name and hierarchy operations for a type symbol.</summary>
     /// <param name="typeSymbol">The type symbol receiving the extension operation.</param>
     extension(ITypeSymbol typeSymbol)
@@ -148,43 +145,6 @@ internal static class ITypeSymbolExtensions
     /// <param name="typeSymbol">The type symbol receiving the extension operation.</param>
     extension(ITypeSymbol? typeSymbol)
     {
-    /// <summary>Determines whether a type symbol represents a task return type.</summary>
-    /// <returns>Whether the type symbol or a base type is <c>System.Threading.Tasks.Task</c>.</returns>
-    /// <remarks>Compares names structurally rather than through display strings, so no string is built per base type.</remarks>
-    internal bool IsTaskReturnType()
-    {
-        for (var current = typeSymbol; current is not null; current = current.BaseType)
-        {
-            if (current is INamedTypeSymbol { Name: "Task", Arity: 0, ContainingType: null } task
-                && IsNamespace(task.ContainingNamespace, "Tasks", "Threading", SystemNamespace))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Determines whether a type symbol represents an observable return type.</summary>
-    /// <returns>Whether the type symbol or a base type mentions <c>System.IObservable</c> anywhere in its name.</returns>
-    /// <remarks>
-    /// Matches what the fully qualified display string containing <c>global::System.IObservable</c> matched - the type,
-    /// its type arguments, array elements and containing types - without building the string.
-    /// </remarks>
-    internal bool IsObservableReturnType()
-    {
-        for (var current = typeSymbol; current is not null; current = current.BaseType)
-        {
-            if (MentionsType(
-                    current,
-                    static named => named.Name.StartsWith(ObservableTypeName, StringComparison.Ordinal) && IsNamespace(named.ContainingNamespace, SystemNamespace)))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
 
     /// <summary>Determines whether a type symbol represents the configured scheduler API.</summary>
     /// <param name="api">The ReactiveUI API family to inspect.</param>
@@ -210,38 +170,11 @@ internal static class ITypeSymbolExtensions
         return false;
     }
 
-    /// <summary>Determines whether a type symbol represents an observable Boolean value.</summary>
-    /// <returns>Whether the type symbol or a base type mentions <c>System.IObservable&lt;bool&gt;</c> anywhere in its name.</returns>
-    internal bool IsObservableBoolType()
-    {
-        for (var current = typeSymbol; current is not null; current = current.BaseType)
-        {
-            if (MentionsType(
-                    current,
-                    static named => named is { Name: ObservableTypeName, TypeArguments: [{ SpecialType: SpecialType.System_Boolean }] }
-                        && IsNamespace(named.ContainingNamespace, SystemNamespace)))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /// <summary>Determines whether [is nullable type].</summary>
     /// <returns>
     ///   <c>true</c> if [is nullable type] [the specified type symbol]; otherwise, <c>false</c>.
     /// </returns>
     internal bool IsNullableType() => typeSymbol?.NullableAnnotation == NullableAnnotation.Annotated;
-
-    /// <summary>Gets the type produced by a task-like generic return type.</summary>
-    /// <param name="compilation">The current compilation.</param>
-    /// <returns>The task result type, or <see cref="SpecialType.System_Void"/> when no result exists.</returns>
-    internal ITypeSymbol GetTaskReturnType(Compilation compilation) => typeSymbol switch
-    {
-        INamedTypeSymbol { TypeArguments.Length: 1 } namedTypeSymbol => namedTypeSymbol.TypeArguments[0],
-        _ => compilation.GetSpecialType(SpecialType.System_Void)
-    };
 
     }
 
@@ -326,41 +259,6 @@ internal static class ITypeSymbolExtensions
         }
 
         builder.AddRange(symbol.MetadataName.AsSpan());
-    }
-
-    /// <summary>Determines whether a type, or any type named in its display form, satisfies a check.</summary>
-    /// <param name="type">The type.</param>
-    /// <param name="check">The check applied to each named type.</param>
-    /// <returns>Whether any named type in the type's display form satisfies the check.</returns>
-    /// <remarks>
-    /// Walks what a fully qualified display string would spell out: the type itself, its containing types, its type
-    /// arguments (tuple elements included) and array and pointer element types.
-    /// </remarks>
-    private static bool MentionsType(ITypeSymbol type, Func<INamedTypeSymbol, bool> check) => type switch
-    {
-        INamedTypeSymbol named => check(named)
-            || (named.ContainingType is { } containing && MentionsType(containing, check))
-            || AnyTypeArgument(named, check),
-        IArrayTypeSymbol array => MentionsType(array.ElementType, check),
-        IPointerTypeSymbol pointer => MentionsType(pointer.PointedAtType, check),
-        _ => false,
-    };
-
-    /// <summary>Determines whether any type argument of a named type satisfies a check.</summary>
-    /// <param name="named">The named type.</param>
-    /// <param name="check">The check applied to each named type.</param>
-    /// <returns>Whether any type argument, at any depth, satisfies the check.</returns>
-    private static bool AnyTypeArgument(INamedTypeSymbol named, Func<INamedTypeSymbol, bool> check)
-    {
-        foreach (var argument in named.TypeArguments)
-        {
-            if (MentionsType(argument, check))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /// <summary>Determines whether a namespace is exactly a top-level namespace.</summary>

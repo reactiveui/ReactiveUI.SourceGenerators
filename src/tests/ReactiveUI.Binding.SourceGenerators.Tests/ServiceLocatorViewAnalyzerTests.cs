@@ -174,6 +174,46 @@ public class ServiceLocatorViewAnalyzerTests
         await Assert.That(none).IsEmpty();
     }
 
+    /// <summary>Competing views share a model and contract. Repeated discovery of the same view is harmless.</summary>
+    /// <param name="reactive">Whether to use the System.Reactive runtime.</param>
+    /// <returns>The names of the conflicting view declarations.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task CompetingViewsAreReportedByContract(bool reactive)
+    {
+        var source = $$"""
+            using ReactiveUI.Binding{{(reactive ? ".Reactive" : string.Empty)}};
+            using ReactiveUI.SourceGenerators;
+            namespace Other
+            {
+                public class ViewContractAttribute : System.Attribute
+                {
+                    public ViewContractAttribute(string name) { }
+                }
+            }
+            public class Document { }
+            public abstract class ViewBase<T> : IViewFor<T> where T : class
+            {
+                public T ViewModel { get; set; }
+                object IViewFor.ViewModel { get => ViewModel; set => ViewModel = (T)value; }
+            }
+            [IViewFor<Document>] public partial class Summary : ViewBase<Document> { }
+            public partial class Summary { }
+            [Other.ViewContract("unrelated")] public class Details : ViewBase<Document> { }
+            [ViewContract(null)] public class NullContract : ViewBase<Document> { }
+            [ExcludeFromViewRegistration] public class Hidden : ViewBase<Document> { }
+            [ViewContract("compact")] public class Compact : ViewBase<Document> { }
+            [ViewContract("print")] public class Print : ViewBase<Document> { }
+            [ViewContract("print")] public class OtherPrint : ViewBase<Document> { }
+            public class Open<T> : ViewBase<Document> { }
+            """;
+        var diagnostics = await AnalyzeAsync(source, reactive ? CodeFixRunner.Runtime.Reactive : CodeFixRunner.Runtime.Lean);
+        await Assert.That(diagnostics.Select(static d => d.Id).Distinct()).IsEquivalentTo(["RXUIBIND024"]);
+        await Assert.That(diagnostics.Select(d => source[d.Location.SourceSpan.Start..d.Location.SourceSpan.End]))
+            .IsEquivalentTo(["Summary", "Details", "NullContract", "Print", "OtherPrint"]);
+    }
+
     /// <summary>Runs the analyzer over a source.</summary>
     /// <param name="source">The source.</param>
     /// <param name="runtime">The runtime package the project references.</param>

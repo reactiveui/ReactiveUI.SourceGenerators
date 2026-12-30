@@ -141,6 +141,7 @@ internal static class BindInteractionCodeGenerator
 
         _ = sb.OpenBlock();
 
+        var callerPaths = CallerPath.Resolve(group.Invocations);
         for (var i = 0; i < group.Invocations.Length; i++)
         {
             var inv = group.Invocations[i];
@@ -148,7 +149,7 @@ internal static class BindInteractionCodeGenerator
                 sb,
                 i,
                 inv.CallerLineNumber,
-                inv.CallerFilePath,
+                callerPaths[i],
                 WorkerMethodPrefix + MethodSuffix(inv),
                 WorkerArguments);
         }

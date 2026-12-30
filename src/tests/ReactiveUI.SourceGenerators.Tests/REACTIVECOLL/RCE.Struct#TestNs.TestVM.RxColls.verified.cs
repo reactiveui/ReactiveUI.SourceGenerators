@@ -14,22 +14,36 @@ namespace TestNs
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public global::System.Collections.ObjectModel.ObservableCollection<global::TestNs.Point>? Points
         {
-            get => _points;
+            get
+            {
+                if (_pointsCollectionChangedHandler is null)
+                {
+                    _pointsCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(Points));
+                    if (_points != null)
+                    {
+                        _points.CollectionChanged += _pointsCollectionChangedHandler;
+                    }
+                }
+                return _points;
+            }
             set
             {
-                var handler = _pointsCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(Points));
-                if (_points != null)
+                var previous = Points;
+                if (global::System.Object.ReferenceEquals(previous, value))
                 {
-                    _points.CollectionChanged -= handler;
+                    return;
+                }
+                if (previous != null)
+                {
+                    previous.CollectionChanged -= _pointsCollectionChangedHandler;
                 }
 
-                _points = value;
-                this.RaisePropertyChanged(nameof(Points));
-
+                this._points = value;
                 if (value != null)
                 {
-                    value.CollectionChanged += handler;
+                    value.CollectionChanged += _pointsCollectionChangedHandler;
                 }
+                this.RaisePropertyChanged(nameof(Points));
             }
         }
     }

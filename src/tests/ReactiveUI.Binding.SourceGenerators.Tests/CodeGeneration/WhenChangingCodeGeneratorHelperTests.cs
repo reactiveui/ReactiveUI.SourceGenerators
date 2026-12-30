@@ -56,7 +56,7 @@ public class WhenChangingCodeGeneratorHelperTests
         var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { IsBeforeChange = true, MethodName = WhenChangingName });
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
-        ObservationCodeGenerator.GenerateConcreteOverload(sb, group, true, false, true, WhenChangingName);
+        ObservationCodeGenerator.GenerateConcreteOverload(sb, new(group), true, false, true, WhenChangingName);
 
         var result = sb.ToString();
         await Assert.That(result).Contains("CallerArgumentExpression");
@@ -72,7 +72,7 @@ public class WhenChangingCodeGeneratorHelperTests
         var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { IsBeforeChange = true, MethodName = WhenChangingName });
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
-        ObservationCodeGenerator.GenerateConcreteOverload(sb, group, false, false, false, WhenChangingName);
+        ObservationCodeGenerator.GenerateConcreteOverload(sb, new(group), false, false, false, WhenChangingName);
 
         var result = sb.ToString();
         await Assert.That(result).Contains("CallerFilePath");
@@ -88,7 +88,7 @@ public class WhenChangingCodeGeneratorHelperTests
         var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { IsBeforeChange = true, MethodName = WhenChangingName });
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
-        ObservationCodeGenerator.GenerateConcreteOverload(sb, group, true, false, true, WhenChangingName);
+        ObservationCodeGenerator.GenerateConcreteOverload(sb, new(group), true, false, true, WhenChangingName);
 
         var result = sb.ToString();
         await Assert.That(result).Contains("Expression ==");
@@ -112,7 +112,7 @@ public class WhenChangingCodeGeneratorHelperTests
         });
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
-        ObservationCodeGenerator.GenerateConcreteOverload(sb, group, false, false, false, WhenChangingName);
+        ObservationCodeGenerator.GenerateConcreteOverload(sb, new(group), false, false, false, WhenChangingName);
 
         var result = sb.ToString();
         await Assert.That(result).Contains("callerLineNumber == 42");

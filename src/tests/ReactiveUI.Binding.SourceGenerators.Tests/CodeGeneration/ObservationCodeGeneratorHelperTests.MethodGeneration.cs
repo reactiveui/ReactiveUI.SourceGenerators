@@ -24,7 +24,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var inv = ModelFactory.CreateInvocationInfo();
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
-        ObservationCodeGenerator.GenerateConcreteOverload(sb, group, true, false, true, WhenChangedName);
+        ObservationCodeGenerator.GenerateConcreteOverload(sb, new(group), true, false, true, WhenChangedName);
 
         var result = sb.ToString();
         await Assert.That(result).Contains("CallerArgumentExpression");
@@ -40,7 +40,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var inv = ModelFactory.CreateInvocationInfo();
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
-        ObservationCodeGenerator.GenerateConcreteOverload(sb, group, false, false, false, WhenChangedName);
+        ObservationCodeGenerator.GenerateConcreteOverload(sb, new(group), false, false, false, WhenChangedName);
 
         var result = sb.ToString();
         await Assert.That(result).Contains("callerLineNumber");
@@ -224,7 +224,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var inv2 = ModelFactory.CreateInvocationInfo(new InvocationOptions { CallerLineNumber = ModelFactory.SecondCallerLine, ExpressionTexts = new([AgeSelector]) });
         var group = new ObservationCodeGenerator.TypeGroup(inv1, [inv1, inv2]);
 
-        ObservationCodeGenerator.GenerateConcreteOverload(sb, group, true, false, true, WhenChangedName);
+        ObservationCodeGenerator.GenerateConcreteOverload(sb, new(group), true, false, true, WhenChangedName);
 
         var result = sb.ToString();
         await Assert.That(result).Contains("if (");
@@ -240,7 +240,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var inv = ModelFactory.CreateInvocationInfo(new InvocationOptions { ReturnTypeFullName = Int32TypeName, HasSelector = true });
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
-        ObservationCodeGenerator.GenerateConcreteOverload(sb, group, true, false, true, WhenChangedName);
+        ObservationCodeGenerator.GenerateConcreteOverload(sb, new(group), true, false, true, WhenChangedName);
 
         var result = sb.ToString();
         await Assert.That(result).Contains("Func<");
@@ -270,7 +270,7 @@ public partial class ObservationCodeGeneratorHelperTests
         });
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
-        ObservationCodeGenerator.GenerateConcreteOverload(sb, group, true, false, true, WhenChangedName);
+        ObservationCodeGenerator.GenerateConcreteOverload(sb, new(group), true, false, true, WhenChangedName);
 
         var result = sb.ToString();
         await Assert.That(result).Contains("property1Expression");
@@ -389,7 +389,7 @@ public partial class ObservationCodeGeneratorHelperTests
         var inv = ModelFactory.CreateInvocationInfo();
         var group = new ObservationCodeGenerator.TypeGroup(inv, [inv]);
 
-        ObservationCodeGenerator.GenerateConcreteOverload(sb, group, true, false, true, WhenChangedName);
+        ObservationCodeGenerator.GenerateConcreteOverload(sb, new(group), true, false, true, WhenChangedName);
 
         var result = sb.ToString();
         await Assert.That(result).DoesNotContain(ObservationAffinityCheckerName);

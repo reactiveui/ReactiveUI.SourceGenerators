@@ -24,3 +24,6 @@
  RXUIBIND020 | Usage    | Info     | View is registered only in the service locator
  RXUIBIND021 | Usage    | Error    | Binding call has no generated binding
  RXUIBIND022 | Usage    | Error    | Selector is not a property path
+ RXUIBIND023 | Usage    | Error    | Distinct selectors share a file and line in one dispatch overload
+ RXUIBIND024 | Usage    | Warning  | Multiple views claim the same model and contract in one assembly
+ RXUIBIND025 | Usage    | Error    | Invalid initial value for an observable-backed property

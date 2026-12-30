@@ -29,6 +29,8 @@ public class DiagnosticSeverityTests
     [Arguments("RXUIBIND015")]
     [Arguments("RXUIBIND016")]
     [Arguments("RXUIBIND021")]
+    [Arguments("RXUIBIND023")]
+    [Arguments("RXUIBIND025")]
     public async Task CallThatWouldThrow_IsAnError(string id) =>
         await Assert.That(Descriptor(id).DefaultSeverity).IsEqualTo(DiagnosticSeverity.Error);
 
@@ -47,6 +49,7 @@ public class DiagnosticSeverityTests
     [Arguments("RXUIBIND018")]
     [Arguments("RXUIBIND019")]
     [Arguments("RXUIBIND020")]
+    [Arguments("RXUIBIND024")]
     public async Task CallThatRuns_IsNotAnError(string id) =>
         await Assert.That(Descriptor(id).DefaultSeverity).IsNotEqualTo(DiagnosticSeverity.Error);
 

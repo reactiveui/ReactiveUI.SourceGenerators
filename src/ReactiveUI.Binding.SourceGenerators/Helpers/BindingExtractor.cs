@@ -32,13 +32,8 @@ internal static class BindingExtractor
 
         var semanticModel = context.SemanticModel;
         var methodSymbol = ExtractorValidation.ExtractMethodSymbol(semanticModel.GetSymbolInfo(invocation, ct));
-        if (methodSymbol is null)
-        {
-            return null;
-        }
-
-        // Verify this is our stub or generated method
-        if (!ExtractorValidation.IsRecognizedExtensionClass(methodSymbol.ContainingType)
+        if (methodSymbol is null
+            || !ExtractorValidation.IsRecognizedExtensionClass(methodSymbol.ContainingType)
             || !CallSiteHosting.TryResolve(context, methodSymbol, ct, out var scope))
         {
             return null;
@@ -72,10 +67,11 @@ internal static class BindingExtractor
 
         var sourceValueType = ConversionPluginRegistry.SelectorType(sourcePropertyArg, semanticModel, ct);
         var targetValueType = ConversionPluginRegistry.SelectorType(targetPropertyArg, semanticModel, ct);
+        var (filePath, lineNumber) = SyntaxHelpers.CallerLocation(invocation, ct);
 
         return new(
-            invocation.SyntaxTree.FilePath,
-            SyntaxHelpers.CallerLineNumber(invocation, ct),
+            filePath,
+            lineNumber,
             sides.SourceTypeFullName,
             new(sourcePropertyPath),
             sides.TargetTypeFullName,

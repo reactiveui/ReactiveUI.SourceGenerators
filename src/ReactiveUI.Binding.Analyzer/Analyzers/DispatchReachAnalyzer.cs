@@ -70,17 +70,9 @@ public class DispatchReachAnalyzer : DiagnosticAnalyzer
             return;
         }
 
-        // Read the language version from the tree rather than the compilation: it is a parse option, so a
-        // compilation can hold trees that differ, and the reach of a generated overload follows the file.
-        if (invocation.Syntax.SyntaxTree.Options is not CSharpParseOptions { LanguageVersion: < LanguageVersion.CSharp10 } parseOptions)
-        {
-            return;
-        }
-
-        // An interceptor replaces the call the compiler already bound, so nothing about it goes through
-        // extension-method lookup and no namespace has to be in reach. Where this build emits interceptors
-        // instead of overloads, the file's namespace stops deciding anything.
-        if (InterceptableLocationReader.IsInterceptionEnabled(parseOptions))
+        // The reach of the overload follows the file's language version. A file-local interception
+        // attribute needs C# 11, so listing the namespace cannot serve these callers.
+        if (invocation.Syntax.SyntaxTree.Options is not CSharpParseOptions { LanguageVersion: < LanguageVersion.CSharp10 })
         {
             return;
         }

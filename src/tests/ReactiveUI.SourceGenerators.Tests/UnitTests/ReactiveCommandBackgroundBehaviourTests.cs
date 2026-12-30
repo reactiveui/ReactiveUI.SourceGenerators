@@ -16,17 +16,90 @@ public class ReactiveCommandBackgroundBehaviourTests
         using System.Threading;
         using System.Threading.Tasks;
         using ReactiveUI;
+        using ReactiveUI.Primitives.Concurrency;
         using ReactiveUI.SourceGenerators;
 
         namespace Behaviour;
 
         public partial class ViewModel : ReactiveObject
         {
+            private readonly struct NumberStream : IObservable<int>, IDisposable
+            {
+                public IDisposable Subscribe(IObserver<int> observer)
+                {
+                    observer.OnNext(42);
+                    observer.OnCompleted();
+                    return this;
+                }
+
+                public void Dispose() { }
+            }
+
             public TaskCompletionSource<int> Ran { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
             public int Parameter { get; private set; }
 
             public bool CanCancel { get; private set; }
+
+            public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public TaskCompletionSource<bool> Cancelled { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+            public ReactiveProperty<bool> CanSave { get; } = new(false, Sequencer.Immediate, false, false);
+
+            public bool HasChanges
+            {
+                get => _hasChanges;
+                set => this.RaiseAndSetIfChanged(ref _hasChanges, value);
+            }
+
+            private bool _hasChanges;
+
+            [ReactiveCommand(CanExecute = nameof(CanSave), OutputScheduler = "Sequencer.Immediate")]
+            private void Save() { }
+
+            private IObservable<bool> Ready(int count) => throw new InvalidOperationException();
+            private IObservable<bool> Ready() => CanSave;
+
+            [ReactiveCommand(CanExecute = nameof(Ready), OutputScheduler = "Sequencer.Immediate")]
+            private void Publish() { }
+
+            [ReactiveCommand(CanExecute = nameof(HasChanges), OutputScheduler = "Sequencer.Immediate")]
+            private void Commit() { }
+
+            [ReactiveCommand(Name = "OpenLocal")]
+            private Task<string> OpenAsync() => Task.FromResult("local");
+
+            [ReactiveCommand(Name = "OpenRemote")]
+            private Task<string> OpenAsync(CancellationToken token) => Task.FromResult(token.CanBeCanceled ? "remote" : "missing");
+
+            [ReactiveCommand]
+            private NumberStream StreamNumbers() => new();
+
+            [ReactiveCommand(AwaitValueTask = true)]
+            private ValueTask<int> FailAsync() => ValueTask.FromException<int>(new InvalidOperationException("Request failed"));
+
+            [ReactiveCommand(AwaitValueTask = true)]
+            private async ValueTask WatchAsync(CancellationToken token)
+            {
+                Started.SetResult();
+                try
+                {
+                    await new TaskCompletionSource().Task.WaitAsync(token);
+                }
+                finally
+                {
+                    Cancelled.SetResult(token.IsCancellationRequested);
+                }
+            }
+
+            [ReactiveCommand(AwaitValueTask = true, Name = "Fetch")]
+            private ValueTask<int> FetchAsync(int value, CancellationToken token)
+            {
+                Parameter = value;
+                CanCancel = token.CanBeCanceled;
+                return ValueTask.FromResult(value);
+            }
 
             [ReactiveCommand(RunInBackground = true)]
             private Task Background()
@@ -58,6 +131,106 @@ public class ReactiveCommandBackgroundBehaviourTests
 
     /// <summary>How long a command is given to report that it ran.</summary>
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>Concrete streams and Boolean properties both gate the generated command.</summary>
+    /// <returns>The command-state assertions.</returns>
+    [Test]
+    public async Task CommandsTrackBothKindsOfCondition()
+    {
+        var model = CreateViewModel();
+        var save = (ICommand)GetProperty(model, "SaveCommand");
+        var publish = (ICommand)GetProperty(model, "PublishCommand");
+        var commit = (ICommand)GetProperty(model, "CommitCommand");
+        var canSave = (ReactiveProperty<bool>)GetProperty(model, "CanSave");
+        var changes = model.GetType().GetProperty("HasChanges")!;
+
+        await Assert.That(save.CanExecute(null)).IsFalse();
+        await Assert.That(publish.CanExecute(null)).IsFalse();
+        await Assert.That(commit.CanExecute(null)).IsFalse();
+        canSave.Value = true;
+        changes.SetValue(model, true);
+        await Assert.That(save.CanExecute(null)).IsTrue();
+        await Assert.That(publish.CanExecute(null)).IsTrue();
+        await Assert.That(commit.CanExecute(null)).IsTrue();
+        canSave.Value = false;
+        changes.SetValue(model, false);
+        await Assert.That(save.CanExecute(null)).IsFalse();
+        await Assert.That(publish.CanExecute(null)).IsFalse();
+        await Assert.That(commit.CanExecute(null)).IsFalse();
+    }
+
+    /// <summary>A value task yields its result and receives the command's cancellation token.</summary>
+    /// <param name="token">Cancels the wait for command output.</param>
+    /// <returns>The command-result assertions.</returns>
+    [Test]
+    public async Task AwaitsValueTaskOnce(CancellationToken token)
+    {
+        var model = CreateViewModel();
+        var fetch = (ReactiveCommand<int, int>)GetProperty(model, "Fetch");
+        var result = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = fetch.Execute(CommandParameter).Subscribe(result.SetResult);
+        await Assert.That(await result.Task.WaitAsync(Timeout, token)).IsEqualTo(CommandParameter);
+        await Assert.That((bool)GetProperty(model, "CanCancel")).IsTrue();
+    }
+
+    /// <summary>An explicit name disambiguates overloads with and without a cancellation token.</summary>
+    /// <param name="property">The name supplied to the generator.</param>
+    /// <param name="expected">The value the corresponding overload publishes.</param>
+    /// <param name="token">Cancels the wait for the result.</param>
+    /// <returns>The command-result assertions.</returns>
+    [Test]
+    [Arguments("OpenLocal", "local")]
+    [Arguments("OpenRemote", "remote")]
+    public async Task ExecutesTheNamedOverload(string property, string expected, CancellationToken token)
+    {
+        using var command = (ReactiveCommand<Primitives.RxVoid, string>)GetProperty(CreateViewModel(), property);
+        var result = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = command.Execute().Subscribe(result.SetResult);
+        await Assert.That(await result.Task.WaitAsync(Timeout, token)).IsEqualTo(expected);
+    }
+
+    /// <summary>A value type implementing an observable produces its element through the observable factory.</summary>
+    /// <param name="token">Cancels the wait for output.</param>
+    /// <returns>The emitted value assertion.</returns>
+    [Test]
+    public async Task ExecutesValueTypeObservable(CancellationToken token)
+    {
+        using var command = (ReactiveCommand<Primitives.RxVoid, int>)GetProperty(CreateViewModel(), "StreamNumbersCommand");
+        var result = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = command.Execute().Subscribe(result.SetResult);
+        await Assert.That(await result.Task.WaitAsync(Timeout, token)).IsEqualTo(CommandParameter);
+    }
+
+    /// <summary>A failed value task publishes its exception through the command's error stream.</summary>
+    /// <param name="token">Cancels the wait for error notification.</param>
+    /// <returns>The exception assertions.</returns>
+    [Test]
+    public async Task PublishesValueTaskFailure(CancellationToken token)
+    {
+        using var command = (ReactiveCommand<Primitives.RxVoid, int>)GetProperty(CreateViewModel(), "FailCommand");
+        var failure = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var errors = command.ThrownExceptions.Subscribe(failure.SetResult);
+        using var execution = command.Execute().Subscribe(static _ => { }, static _ => { });
+        var exception = await failure.Task.WaitAsync(Timeout, token);
+        await Assert.That(exception).IsTypeOf<InvalidOperationException>();
+        await Assert.That(exception.Message).IsEqualTo("Request failed");
+    }
+
+    /// <summary>Disposing the execution cancels a pending value task.</summary>
+    /// <param name="token">Cancels the wait for the execution to start and finish.</param>
+    /// <returns>The cancellation assertions.</returns>
+    [Test]
+    public async Task CancelsValueTaskOnDisposal(CancellationToken token)
+    {
+        var model = CreateViewModel();
+        using var command = (ReactiveCommand<Primitives.RxVoid, Primitives.RxVoid>)GetProperty(model, "WatchCommand");
+        using (command.Execute().Subscribe(static _ => { }))
+        {
+            await ((TaskCompletionSource)GetProperty(model, "Started")).Task.WaitAsync(Timeout, token);
+        }
+
+        await Assert.That(await ((TaskCompletionSource<bool>)GetProperty(model, "Cancelled")).Task.WaitAsync(Timeout, token)).IsTrue();
+    }
 
     /// <summary>A task command with <c>RunInBackground</c> runs its method on another thread.</summary>
     /// <returns>A task to monitor the async.</returns>

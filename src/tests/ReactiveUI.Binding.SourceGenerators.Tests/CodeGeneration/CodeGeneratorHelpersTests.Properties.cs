@@ -129,7 +129,7 @@ public partial class CodeGeneratorHelpersTests
 
     /// <summary>
     /// The path test parses for any suffix, and the call-site paths it accepts are exactly those that end with the suffix
-    /// spelled with either separator at its one slash, whatever the case.
+    /// spelled with forward slashes or backslashes, whatever the case.
     /// </summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]
@@ -137,14 +137,13 @@ public partial class CodeGeneratorHelpersTests
     public Task Property_AppendCallerFilePathTest_AcceptsEitherSeparatorIgnoringCase() =>
         Gen.Select(PathSuffixes, PathPrefixes, Gen.Int[0, PathVariants], Gen.Bool).SampleAsync(static async (suffix, prefix, variant, upper) =>
         {
-            var condition = CodeGeneratorHelpers.AppendCallerFilePathTest(new(), suffix).ToString();
+            var condition = CodeGeneratorHelpers.AppendCallerFilePathTest(new(), new(suffix)).ToString();
             var expression = SyntaxFactory.ParseExpression(condition);
 
             await Assert.That(expression.GetDiagnostics().Any()).IsFalse();
             await Assert.That(expression.FullSpan.Length).IsEqualTo(condition.Length);
 
-            var slash = suffix.IndexOf('/');
-            var alternate = slash < 0 ? suffix : $"{suffix[..slash]}\\{suffix[(slash + 1)..]}";
+            var alternate = suffix.Replace('/', '\\');
             var path = variant switch
             {
                 SameSpelling => $"{prefix}{suffix}",

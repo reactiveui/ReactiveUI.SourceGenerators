@@ -74,13 +74,18 @@ public partial class InterceptableLocationReaderTests
     public async Task IsOptedIn_ListOfSeparators_ReturnsFalse() =>
         await Assert.That(InterceptableLocationReader.IsOptedIn(WithNamespaces(";; ;"))).IsFalse();
 
-    /// <summary>
-    /// A call site is described where the compiler can describe one, and reported as undescribed where it
-    /// cannot. Both answers are handled the same way by every caller, so both are asserted here.
-    /// </summary>
+    /// <summary>Only calls that will be intercepted carry the compiler's position and file checksum.</summary>
+    /// <param name="version">The consumer's language version.</param>
+    /// <param name="optIn">Whether the compilation enables the interceptor namespace.</param>
+    /// <param name="ct">Cancels reading the syntax and interception data.</param>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]
-    public async Task Read_CallSite_MatchesWhatThisBuildSupports()
+    [Arguments(LanguageVersion.CSharp7_3, true)]
+    [Arguments(LanguageVersion.CSharp10, true)]
+    [Arguments(LanguageVersion.CSharp11, true)]
+    [Arguments(LanguageVersion.CSharp13, false)]
+    [Arguments(LanguageVersion.CSharp13, true)]
+    public async Task Read_CallSite_MatchesWhatThisBuildSupports(LanguageVersion version, bool optIn, CancellationToken ct)
     {
         const string Source = """
                               namespace Probe
@@ -92,17 +97,14 @@ public partial class InterceptableLocationReaderTests
                               }
                               """;
 
-        var compilation = TestHelper.CreateCompilation(Source, LanguageVersion.CSharp10);
+        var options = optIn ? TestHelper.InterceptingParseOptionsFor(version) : TestHelper.ParseOptionsFor(version);
+        var compilation = TestHelper.CreateCompilation(Source, options, false, "InterceptorConsumer", [], ct);
         var tree = compilation.SyntaxTrees.First();
-        var root = await tree.GetRootAsync();
+        var root = await tree.GetRootAsync(ct);
         var invocation = root.DescendantNodes().OfType<InvocationExpressionSyntax>().First();
 
-        var location = InterceptableLocationReader.Read(
-            compilation.GetSemanticModel(tree),
-            invocation,
-            CancellationToken.None);
-
-        await Assert.That(location.IsAvailable).IsEqualTo(InterceptableLocationReader.IsSupported);
+        var location = InterceptableLocationReader.Read(compilation.GetSemanticModel(tree), invocation, ct);
+        await Assert.That(location.IsAvailable).IsEqualTo(InterceptableLocationReader.IsSupported && optIn && version >= LanguageVersion.CSharp11);
     }
 
     /// <summary>
@@ -110,9 +112,10 @@ public partial class InterceptableLocationReaderTests
     /// callee here is an element of an array of delegates rather than a name the compiler can attach an
     /// interceptor to, which is a shape no interceptor can claim however new the compiler is.
     /// </summary>
+    /// <param name="ct">Cancels reading the syntax and interception data.</param>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]
-    public async Task Read_CallSiteTheCompilerCannotDescribe_ReportsNothingDescribed()
+    public async Task Read_CallSiteTheCompilerCannotDescribe_ReportsNothingDescribed(CancellationToken ct)
     {
         const string Source = """
                               namespace Probe
@@ -126,15 +129,13 @@ public partial class InterceptableLocationReaderTests
                               }
                               """;
 
-        var compilation = TestHelper.CreateCompilation(Source, LanguageVersion.CSharp10);
+        var options = TestHelper.InterceptingParseOptionsFor(LanguageVersion.CSharp13);
+        var compilation = TestHelper.CreateCompilation(Source, options, false, "DelegateArray", [], ct);
         var tree = compilation.SyntaxTrees.First();
-        var root = await tree.GetRootAsync();
+        var root = await tree.GetRootAsync(ct);
         var invocation = root.DescendantNodes().OfType<InvocationExpressionSyntax>().First();
 
-        var location = InterceptableLocationReader.Read(
-            compilation.GetSemanticModel(tree),
-            invocation,
-            CancellationToken.None);
+        var location = InterceptableLocationReader.Read(compilation.GetSemanticModel(tree), invocation, ct);
 
         await Assert.That(location.IsAvailable).IsFalse();
     }
