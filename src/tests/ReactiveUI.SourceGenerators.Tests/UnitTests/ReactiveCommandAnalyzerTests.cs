@@ -139,11 +139,13 @@ public sealed class ReactiveCommandAnalyzerTests
                 private IObservable<bool> Check(int count) => null!;
                 private IObservable<bool> Check() => null!;
                 private ReactiveProperty<bool> Ready { get; } = new(false);
+                [NonSerialized] private bool _canPublish;
                 [ReactiveCommand(CanExecute = nameof(Wrong))] private void Invalid() { }
                 [ReactiveCommand(CanExecute = nameof(Many))] private void InvalidArray() { }
                 [ReactiveCommand(CanExecute = nameof(Guard))] private void Overloaded() { }
                 [ReactiveCommand(CanExecute = nameof(Check))] private void Checked() { }
                 [ReactiveCommand(CanExecute = "Absent")] private void Missing() { }
+                [ReactiveCommand(CanExecute = "CanPublish")] private void MissingReactiveAttribute() { }
                 [ReactiveCommand(CanExecute = nameof(Ready))] private void Valid() { }
                 [ReactiveCommand] private Task Read(CancellationToken first, string path) => Task.CompletedTask;
                 [ReactiveCommand] private Task Run(CancellationToken first, CancellationToken last) => Task.CompletedTask;
@@ -160,7 +162,7 @@ public sealed class ReactiveCommandAnalyzerTests
             """;
         var references = TestCompilationReferences.CreateDefault();
         await Assert.That(await GetReported(InvalidConditionId, source, references)).IsEquivalentTo(
-            ["nameof(Wrong)", "nameof(Many)", "nameof(Guard)", "\"Absent\""]);
+            ["nameof(Wrong)", "nameof(Many)", "nameof(Guard)", "\"Absent\"", "\"CanPublish\""]);
         await Assert.That(await GetReported(NameCollisionId, source, references)).IsEquivalentTo(["Save", "SaveAsync", "Close"]);
         await Assert.That(await GetReported("RXUISG0026", source, references)).IsEquivalentTo(["\"not a name\""]);
         await Assert.That(await GetReported(InvalidSignatureId, source, references)).IsEquivalentTo(["Read", "Run", "Stop"]);
