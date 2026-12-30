@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -56,8 +57,10 @@ internal static class ReactiveCommandRules
                 return null;
             }
 
-            // A sibling generator's property has no symbol until all generators have run.
-            if (FindReactiveField(current, name) is { } field)
+            // Only this module can still gain properties from a sibling generator. Referenced assemblies
+            // can retain the field attribute even when they never generated the property.
+            if (SymbolEqualityComparer.Default.Equals(current.ContainingModule, compilation.SourceModule)
+                && FindReactiveField(current, name.AsSpan()) is { } field)
             {
                 return PropertyCondition(compilation, field.Type);
             }
@@ -160,12 +163,13 @@ internal static class ReactiveCommandRules
     /// <param name="type">The type declaring the field.</param>
     /// <param name="name">The property name.</param>
     /// <returns>The field, or null when the type gains no such property.</returns>
-    private static IFieldSymbol? FindReactiveField(INamedTypeSymbol type, string name)
+    private static IFieldSymbol? FindReactiveField(INamedTypeSymbol type, ReadOnlySpan<char> name)
     {
         foreach (var member in type.GetMembers())
         {
-            if (member is IFieldSymbol { IsStatic: false, IsImplicitlyDeclared: false } field && IsReactiveField(field)
-                && GeneratedMemberNames.Property(field.Name) == name)
+            if (member is IFieldSymbol { IsStatic: false, IsImplicitlyDeclared: false } field
+                && GeneratedMemberNames.MatchesProperty(field.Name.AsSpan(), name)
+                && IsReactiveField(field))
             {
                 return field;
             }

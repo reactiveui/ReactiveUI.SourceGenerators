@@ -74,6 +74,11 @@ public class SourceGeneratorsMemberNameTests
             await Assert.That(() => actual = GeneratedMemberNames.Property(name)).ThrowsNothing();
             await Assert.That(actual).IsEqualTo(ModelPropertyName(name));
             await Assert.That(SyntaxFacts.IsValidIdentifier(actual)).IsTrue();
+            await Assert.That(GeneratedMemberNames.MatchesProperty(name, actual)).IsTrue();
+            await Assert.That(GeneratedMemberNames.MatchesProperty(name, actual.AsSpan(1))).IsFalse();
+            await Assert.That(GeneratedMemberNames.MatchesProperty(name, name)).IsEqualTo(actual == name);
+            var upper = name.ToUpperInvariant();
+            await Assert.That(GeneratedMemberNames.MatchesProperty(name, upper)).IsEqualTo(actual == upper);
         });
 
     /// <summary>The command name for a method never throws, is the stripping model's name, and is a valid identifier.</summary>

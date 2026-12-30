@@ -330,6 +330,56 @@ public sealed class ReactiveCommandAnalyzerTests
         await Assert.That(await generated.WithAnalyzers([new ReactiveCommandAnalyzer()]).GetAnalyzerDiagnosticsAsync(ct)).IsEmpty();
     }
 
+    /// <summary>Only the properties a referenced assembly actually exposes can guard a command.</summary>
+    /// <param name="ct">Cancels compilation and analysis.</param>
+    /// <returns>The generated source and invalid condition assertions.</returns>
+    [Test]
+    public async Task ConditionsUsePublishedPropertiesOfReferencedTypes(CancellationToken ct)
+    {
+        const string library = """
+            #define REACTIVEUI_SOURCEGENERATORS_KEEP_ATTRIBUTES
+            using ReactiveUI;
+            using ReactiveUI.SourceGenerators;
+            public class ReviewBase : ReactiveObject
+            {
+                [Reactive] protected bool _ready;
+                public bool Reviewed => true;
+            }
+            """;
+        const string source = """
+            using ReactiveUI.SourceGenerators;
+            public partial class Editor : ReviewBase
+            {
+                [ReactiveCommand(CanExecute = "Ready")] private void Send() { }
+                [ReactiveCommand(CanExecute = nameof(Reviewed))] private void Publish() { }
+                public object Command => PublishCommand;
+            }
+            """;
+        var options = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.CSharp13);
+        var references = TestCompilationReferences.CreateDefault();
+        var parent = CSharpCompilation.Create(
+            "ReviewModels",
+            [CSharpSyntaxTree.ParseText(library, options, cancellationToken: ct)],
+            references,
+            new(OutputKind.DynamicallyLinkedLibrary));
+        await using var image = new MemoryStream();
+        await Assert.That(parent.Emit(image, cancellationToken: ct).Success).IsTrue();
+        image.Position = 0;
+        var child = CSharpCompilation.Create(
+            "ReviewPage",
+            [CSharpSyntaxTree.ParseText(source, options, cancellationToken: ct)],
+            references.Add(MetadataReference.CreateFromStream(image)),
+            new(OutputKind.DynamicallyLinkedLibrary));
+        var driver = CSharpGeneratorDriver.Create([new ReactiveCommandGenerator().AsSourceGenerator()], parseOptions: options)
+            .RunGeneratorsAndUpdateCompilation(child, out var generated, out var errors, ct);
+        await Assert.That(errors).IsEmpty();
+        await Assert.That(generated.GetDiagnostics(ct).Where(static d => d.Severity == DiagnosticSeverity.Error)).IsEmpty();
+        var diagnostics = await generated.WithAnalyzers([new ReactiveCommandAnalyzer()]).GetAnalyzerDiagnosticsAsync(ct);
+        await Assert.That(diagnostics.Select(static d => d.Id)).IsEquivalentTo([InvalidConditionId]);
+        await Assert.That(diagnostics[0].Location.SourceSpan.Start).IsEqualTo(source.IndexOf("\"Ready\"", StringComparison.Ordinal));
+        await GeneratorSnapshot.VerifyAsync(driver, "REACTIVECMD", nameof(ReactiveCommandAnalyzerTests), nameof(ConditionsUsePublishedPropertiesOfReferencedTypes));
+    }
+
     /// <summary>Rejects signatures whose types or passing convention cannot appear on a command property.</summary>
     /// <returns>The diagnostic assertions.</returns>
     [Test]

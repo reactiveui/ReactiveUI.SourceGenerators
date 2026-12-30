@@ -32,11 +32,25 @@ internal static class GeneratedMemberNames
     /// <returns>The original name when stripping the prefix would leave no valid identifier.</returns>
     internal static string Property(string name)
     {
-        var stem = StripPrefix(name.AsSpan());
-        return stem.IsEmpty || !SyntaxFacts.IsIdentifierStartCharacter(stem[0])
+        var stem = PropertyStem(name.AsSpan());
+        return stem.IsEmpty
             ? name
             : new PooledStringBuilder(stem.Length)
                 .Append(char.ToUpper(stem[0], CultureInfo.InvariantCulture)).Append(stem.Slice(1)).ToStringAndReturn();
+    }
+
+    /// <summary>Checks a potential backing field without allocating its generated name.</summary>
+    /// <param name="field">The field name.</param>
+    /// <param name="property">The property to find.</param>
+    /// <returns>Whether the generated name matches exactly.</returns>
+    internal static bool MatchesProperty(ReadOnlySpan<char> field, ReadOnlySpan<char> property)
+    {
+        var stem = PropertyStem(field);
+        return stem.IsEmpty
+            ? field.SequenceEqual(property)
+            : stem.Length == property.Length
+                && char.ToUpper(stem[0], CultureInfo.InvariantCulture) == property[0]
+                && stem.Slice(1).SequenceEqual(property.Slice(1));
     }
 
     /// <summary>Gets the default command name for a method.</summary>
@@ -67,6 +81,15 @@ internal static class GeneratedMemberNames
     internal static string BackingField(ReadOnlySpan<char> name) =>
         new PooledStringBuilder(name.Length + 1)
             .Append('_').Append(char.ToLower(name[0], CultureInfo.InvariantCulture)).Append(name.Slice(1)).ToStringAndReturn();
+
+    /// <summary>Finds the part of a field name to capitalise.</summary>
+    /// <param name="field">The declared field name.</param>
+    /// <returns>The stem, or an empty span when the original name must be preserved.</returns>
+    private static ReadOnlySpan<char> PropertyStem(ReadOnlySpan<char> field)
+    {
+        var stem = StripPrefix(field);
+        return stem.IsEmpty || !SyntaxFacts.IsIdentifierStartCharacter(stem[0]) ? default : stem;
+    }
 
     /// <summary>Strips a single member prefix or all leading underscores.</summary>
     /// <param name="name">The original identifier.</param>
