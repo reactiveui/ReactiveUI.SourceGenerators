@@ -76,7 +76,11 @@ jobs:
       - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net10.0
       - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net11.0
       - run: dotnet run --project examples/Platforms/PlatformBindingsVerification -c Release -f net10.0-windows10.0.19041.0 -- --verify
-      - run: dotnet run --project examples/Documentation/Pages/threading -c Release -f net10.0-windows10.0.19041.0
+      # The shared MAUI models pull in the Windows App SDK. Carry its runtime with the sample
+      # so startup never waits for an interactive installation prompt on a clean runner.
+      - name: Run the WPF threading example
+        timeout-minutes: 10
+        run: dotnet run --project examples/Documentation/Pages/threading -c Release -f net10.0-windows10.0.19041.0 -p:Platform=x64 -p:WindowsAppSDKSelfContained=true -v minimal
 
   # The branch ruleset requires only this check. It waits for every other job and fails when any of them
   # failed or was cancelled, so skipped jobs and matrix legs count correctly and a new job needs no ruleset change.
