@@ -194,7 +194,7 @@ internal static class ViewRegistrationExtractor
             return null;
         }
 
-        var contract = FindAttribute(view, prefix + ContractAttributeName, compilation) is { ConstructorArguments: [{ Value: string name }] }
+        var contract = FindAttribute(view, prefix + ContractAttributeName, compilation) is { ConstructorArguments: [{ Value: string { Length: > 0 } name }] }
             ? name
             : null;
 
@@ -204,7 +204,22 @@ internal static class ViewRegistrationExtractor
             HasAccessibleParameterlessConstructor(view),
             contract,
             isSingleInstance || FindAttribute(view, prefix + SingleInstanceAttributeName, compilation) is not null,
-            isDeclaredByAttribute);
+            isDeclaredByAttribute) { Specificity = Specificity(viewModel) };
+    }
+
+    /// <summary>Counts distinct supertypes without formatting or retaining their symbols.</summary>
+    /// <param name="model">The view model named by the view.</param>
+    /// <returns>A rank strictly greater than any base type's rank.</returns>
+    private static int Specificity(ITypeSymbol model)
+    {
+        // An interface also converts to object, although Roslyn reports no BaseType for it.
+        var rank = model.AllInterfaces.Length + (model.TypeKind == TypeKind.Interface ? 1 : 0);
+        for (var parent = model.BaseType; parent is not null; parent = parent.BaseType)
+        {
+            rank++;
+        }
+
+        return rank;
     }
 
     /// <summary>Checks whether a generated resolver can name the view type.</summary>

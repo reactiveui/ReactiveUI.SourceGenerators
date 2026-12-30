@@ -295,7 +295,7 @@ internal static class ViewLocatorDispatchGenerator
     /// <param name="registrations">The deduplicated registrations.</param>
     private static void EmitDispatchBranches(SourceWriter sb, List<ViewRegistrationInfo> registrations)
     {
-        var viewModelOrder = new List<string>(registrations.Count);
+        var viewModelOrder = new List<(int Specificity, int Index)>(registrations.Count);
         var viewModelGroupIndices = new Dictionary<string, List<int>>(registrations.Count);
         for (var i = 0; i < registrations.Count; i++)
         {
@@ -304,15 +304,19 @@ internal static class ViewLocatorDispatchGenerator
             {
                 indices = [];
                 viewModelGroupIndices[viewModelFqn] = indices;
-                viewModelOrder.Add(viewModelFqn);
+                viewModelOrder.Add((registrations[i].Specificity, i));
             }
 
             indices.Add(i);
         }
 
+        // Test derived models first. If their contract does not match, the base model can still answer.
+        viewModelOrder.Sort(static (left, right) => left.Specificity == right.Specificity
+            ? left.Index.CompareTo(right.Index)
+            : right.Specificity.CompareTo(left.Specificity));
         for (var g = 0; g < viewModelOrder.Count; g++)
         {
-            var viewModelFqn = viewModelOrder[g];
+            var viewModelFqn = registrations[viewModelOrder[g].Index].ViewModelFullyQualifiedName;
             var indices = viewModelGroupIndices[viewModelFqn];
 
             if (indices.Count == 1)

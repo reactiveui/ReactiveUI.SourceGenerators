@@ -84,11 +84,13 @@ internal static class ToPropertyExtractor
             : selectorName;
         var target = ReadTarget(method, semanticModel.Compilation, openConstraint is not null);
 
+        var (filePath, lineNumber) = SyntaxHelpers.CallerLocation(invocation, ct);
+
         return string.IsNullOrWhiteSpace(propertyName) || target is not { } resolved
             ? null
             : new(
-                invocation.SyntaxTree.FilePath,
-                SyntaxHelpers.CallerLineNumber(invocation, ct),
+                filePath,
+                lineNumber,
                 resolved.SourceTypeFullName,
                 resolved.ValueTypeFullName,
                 resolved.ValueTypeDisplay,

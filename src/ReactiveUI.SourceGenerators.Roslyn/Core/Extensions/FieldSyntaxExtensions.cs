@@ -2,10 +2,8 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Globalization;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using ReactiveUI.SourceGenerators.CodeGeneration;
 using ReactiveUI.SourceGenerators.Helpers;
 
@@ -14,9 +12,6 @@ namespace ReactiveUI.SourceGenerators.Extensions;
 /// <summary>Extension methods for ReactiveUI field and property symbols.</summary>
 internal static class FieldSyntaxExtensions
 {
-    /// <summary>The number of characters in a member-style backing-field prefix.</summary>
-    private const int FieldPrefixLength = 2;
-
     /// <summary>The metadata name of ReactiveUI's observable object base type.</summary>
     private const string ReactiveObjectTypeName = "ReactiveUI.ReactiveObject";
 
@@ -27,36 +22,10 @@ internal static class FieldSyntaxExtensions
     /// <param name="fieldSymbol">The field symbol receiving the extension operation.</param>
     extension(IFieldSymbol fieldSymbol)
     {
-        /// <summary>Gets the generated property name for an input field.</summary>
+        /// <summary>Gets the property name shared with binding extraction and field migration.</summary>
         /// <returns>The generated property name.</returns>
-        internal string GetGeneratedPropertyName()
-        {
-            var fieldName = fieldSymbol.Name;
-            var start = 0;
-            if (fieldName.StartsWith("m_", System.StringComparison.Ordinal))
-            {
-                start = FieldPrefixLength;
-            }
-            else
-            {
-                while (start < fieldName.Length && fieldName[start] == '_')
-                {
-                    start++;
-                }
-            }
-
-            // Nothing usable is left to name a property after, as in "_", "m_" or "_1x". The unchanged name makes the
-            // generator report a name collision rather than write a property that does not compile.
-            if (start >= fieldName.Length || !SyntaxFacts.IsIdentifierStartCharacter(fieldName[start]))
-            {
-                return fieldName;
-            }
-
-            // Built in one pooled buffer: the name is cased and trimmed without intermediate strings.
-            var builder = PooledBuilder.Rent(fieldName.Length - start);
-            _ = builder.Append(char.ToUpper(fieldName[start], CultureInfo.InvariantCulture)).Append(fieldName, start + 1, fieldName.Length - start - 1);
-            return PooledBuilder.ToStringAndReturn(builder);
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal string GetGeneratedPropertyName() => GeneratedMemberNames.Property(fieldSymbol.Name);
 
         /// <summary>Gets nullability information for a generated property.</summary>
         /// <param name="semanticModel">The semantic model for the current run.</param>
@@ -81,13 +50,8 @@ internal static class FieldSyntaxExtensions
     {
         /// <summary>Gets the generated backing-field name for an input property.</summary>
         /// <returns>The generated backing-field name.</returns>
-        internal string GetGeneratedFieldName()
-        {
-            var propertyName = propertySymbol.Name;
-            var builder = PooledBuilder.Rent(propertyName.Length + 1);
-            _ = builder.Append('_').Append(char.ToLower(propertyName[0], CultureInfo.InvariantCulture)).Append(propertyName, 1, propertyName.Length - 1);
-            return PooledBuilder.ToStringAndReturn(builder);
-        }
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        internal string GetGeneratedFieldName() => GeneratedMemberNames.BackingField(propertySymbol.Name);
 
         /// <summary>Gets nullability information for a generated property.</summary>
         /// <param name="semanticModel">The semantic model for the current run.</param>

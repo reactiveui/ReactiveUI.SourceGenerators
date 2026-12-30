@@ -14,22 +14,36 @@ namespace TestNs
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public global::System.Collections.ObjectModel.ObservableCollection<byte[]>? BinaryData
         {
-            get => _binaryData;
+            get
+            {
+                if (_binaryDataCollectionChangedHandler is null)
+                {
+                    _binaryDataCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(BinaryData));
+                    if (_binaryData != null)
+                    {
+                        _binaryData.CollectionChanged += _binaryDataCollectionChangedHandler;
+                    }
+                }
+                return _binaryData;
+            }
             set
             {
-                var handler = _binaryDataCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(BinaryData));
-                if (_binaryData != null)
+                var previous = BinaryData;
+                if (global::System.Object.ReferenceEquals(previous, value))
                 {
-                    _binaryData.CollectionChanged -= handler;
+                    return;
+                }
+                if (previous != null)
+                {
+                    previous.CollectionChanged -= _binaryDataCollectionChangedHandler;
                 }
 
-                _binaryData = value;
-                this.RaisePropertyChanged(nameof(BinaryData));
-
+                this._binaryData = value;
                 if (value != null)
                 {
-                    value.CollectionChanged += handler;
+                    value.CollectionChanged += _binaryDataCollectionChangedHandler;
                 }
+                this.RaisePropertyChanged(nameof(BinaryData));
             }
         }
     }

@@ -152,7 +152,7 @@ public sealed class ReactiveUiIntegrationTests
             private void InvalidCanExecute() { }
 
             [ReactiveCommand(CanExecute = nameof(DuplicateCanRun))]
-            private void AmbiguousCanExecute() { }
+            private void OverloadedCanExecute() { }
 
             [ReactiveCommand(CanExecute = null)]
             private void NullCanExecute() { }
@@ -421,6 +421,8 @@ public sealed class ReactiveUiIntegrationTests
         await Assert.That(generatedSource.Contains("ReactiveCommand.Create(FieldCanExecute, _fieldCanRun)", StringComparison.Ordinal)).IsTrue();
         await Assert.That(generatedSource.Contains("ReactiveCommand.Create(PropertyCanExecute, PropertyCanRun)", StringComparison.Ordinal)).IsTrue();
         await Assert.That(generatedSource.Contains("ReactiveCommand.Create(MethodCanExecute, MethodCanRun())", StringComparison.Ordinal)).IsTrue();
+        await Assert.That(generatedSource).DoesNotContain("MissingCanExecuteCommand");
+        await Assert.That(generatedSource).Contains("ReactiveCommand.Create(OverloadedCanExecute, DuplicateCanRun())");
         await Assert.That(generatedSource).Contains("outputScheduler: _fieldSequencer");
         await Assert.That(generatedSource).Contains("outputScheduler: PropertySequencer");
         await Assert.That(generatedSource).Contains("outputScheduler: MethodScheduler()");
@@ -454,8 +456,8 @@ public sealed class ReactiveUiIntegrationTests
         await Assert.That(generatedSource.Contains("required string Required", StringComparison.Ordinal)).IsTrue();
         await Assert.That(generatedSource.Contains(" virtual string? ProtectedVirtual", StringComparison.Ordinal)).IsTrue();
         await Assert.That(generatedSource.Contains(" new string? InternalNew", StringComparison.Ordinal)).IsTrue();
-        await Assert.That(CountOccurrences(generatedSource, "RaisePropertyChanged(nameof(Other))")).IsEqualTo(1);
-        await Assert.That(generatedSource.Contains("RaisePropertyChanged(nameof(Value))", StringComparison.Ordinal)).IsFalse();
+        await Assert.That(CountOccurrences(generatedSource, "RaisePropertyChanged(\"Other\")")).IsEqualTo(1);
+        await Assert.That(generatedSource.Contains("RaisePropertyChanged(\"Value\")", StringComparison.Ordinal)).IsFalse();
         await Assert.That(generatedSource.Contains("Obsolete", StringComparison.Ordinal)).IsTrue();
         await Assert.That(diagnostics).IsEmpty();
         await Assert.That(GetErrors(compilation)).IsEmpty();

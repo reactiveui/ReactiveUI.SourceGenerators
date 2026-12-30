@@ -68,6 +68,23 @@ internal static class CodeFixRunner
         return await DiagnosticsAsync(document, analyzer, CancellationToken.None).ConfigureAwait(false);
     }
 
+    /// <summary>Applies the line split to a diagnostic obtained after source generation.</summary>
+    /// <param name="source">The consumer source.</param>
+    /// <param name="diagnostic">The ambiguous call.</param>
+    /// <param name="ct">Cancels the workspace operations.</param>
+    /// <returns>The edited source, or null when the two calls cannot be separated safely.</returns>
+    internal static async Task<string?> SplitBindingCallsAsync(string source, Diagnostic diagnostic, CancellationToken ct)
+    {
+        var document = CreateDocument(source, LanguageVersion.CSharp7_3, Runtime.Lean, ct);
+        using var workspace = document.Project.Solution.Workspace;
+        var provider = new analyzer::ReactiveUI.Binding.Analyzer.CodeFixes.SplitBindingCallsCodeFixProvider();
+        var actions = new List<CodeAction>();
+        await Assert.That(provider.GetFixAllProvider()).IsNotNull();
+        await Assert.That(provider.FixableDiagnosticIds).Contains(diagnostic.Id);
+        await provider.RegisterCodeFixesAsync(new(document, diagnostic, (action, _) => actions.Add(action), ct));
+        return actions.Count == 0 ? null : await ApplyAsync(document, actions.Single(), ct);
+    }
+
     /// <summary>Applies the code fix offered for the first fixable diagnostic.</summary>
     /// <param name="source">The consumer source.</param>
     /// <param name="languageVersion">The consumer's language version.</param>

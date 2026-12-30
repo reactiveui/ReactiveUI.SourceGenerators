@@ -71,6 +71,36 @@ public partial class ReactiveGeneratorTests : TestBase<ReactiveGenerator>
             }
             """;
 
+    /// <summary>Preserves keyword identifiers, getter visibility and init-only accessors.</summary>
+    /// <returns>The compilation and snapshot checks.</returns>
+    [Test]
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public Task PreservesStorageAndAccessors() =>
+        TestHelper.TestPass("""
+            using ReactiveUI;
+            using ReactiveUI.SourceGenerators;
+
+            public class BaseDocument : ReactiveObject
+            {
+                public virtual int Revision { get; protected set; }
+                public string? Caption { get; set; }
+                public int Priority { get; set; }
+            }
+
+            public partial class Document : BaseDocument
+            {
+                [Reactive] private string field = "Ada";
+                [Reactive] private int @event;
+                [Reactive] public required partial string Name { get; init; }
+                [Reactive] public partial int Code { private get; set; }
+                [Reactive] public partial int @class { get; private protected init; }
+                [Reactive] internal partial int Level { get; private set; }
+                [Reactive] public sealed override partial int Revision { get; protected set; }
+                [Reactive] public new partial string? Caption { get; set; }
+                [Reactive] public new virtual partial int Priority { get; set; }
+            }
+            """);
+
     /// <summary>Tests that the source generator correctly generates reactive properties.</summary>
     /// <returns>A task to monitor the async.</returns>
     [Test]

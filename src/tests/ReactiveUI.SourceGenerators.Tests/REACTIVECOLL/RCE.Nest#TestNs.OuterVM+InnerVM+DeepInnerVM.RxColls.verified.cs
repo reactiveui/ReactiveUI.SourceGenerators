@@ -18,22 +18,36 @@ namespace TestNs
                 [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
                 public global::System.Collections.ObjectModel.ObservableCollection<double>? DeepCollection
                 {
-                    get => _deepCollection;
+                    get
+                    {
+                        if (_deepCollectionCollectionChangedHandler is null)
+                        {
+                            _deepCollectionCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(DeepCollection));
+                            if (_deepCollection != null)
+                            {
+                                _deepCollection.CollectionChanged += _deepCollectionCollectionChangedHandler;
+                            }
+                        }
+                        return _deepCollection;
+                    }
                     set
                     {
-                        var handler = _deepCollectionCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(DeepCollection));
-                        if (_deepCollection != null)
+                        var previous = DeepCollection;
+                        if (global::System.Object.ReferenceEquals(previous, value))
                         {
-                            _deepCollection.CollectionChanged -= handler;
+                            return;
+                        }
+                        if (previous != null)
+                        {
+                            previous.CollectionChanged -= _deepCollectionCollectionChangedHandler;
                         }
 
-                        _deepCollection = value;
-                        this.RaisePropertyChanged(nameof(DeepCollection));
-
+                        this._deepCollection = value;
                         if (value != null)
                         {
-                            value.CollectionChanged += handler;
+                            value.CollectionChanged += _deepCollectionCollectionChangedHandler;
                         }
+                        this.RaisePropertyChanged(nameof(DeepCollection));
                     }
                 }
             }

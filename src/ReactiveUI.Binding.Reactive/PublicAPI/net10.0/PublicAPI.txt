@@ -622,6 +622,7 @@ namespace ReactiveUI.Binding.Reactive
         public ObservableAsPropertyAttribute() { }
         public ReactiveUI.Binding.Reactive.ObservableAsPropertyInheritance Inheritance { get; set; }
         public string? InitialValue { get; set; }
+        public string? InitialValueMember { get; set; }
         public string? PropertyName { get; set; }
         public bool ReadOnly { get; set; }
         public bool UseProtected { get; set; }

@@ -27,6 +27,9 @@ public class AnalyzerBenchmarks
     /// <summary>The analyzer for <c>[Reactive]</c> on members that are not partial.</summary>
     private readonly ReactiveAttributeMisuseAnalyzer _misuseAnalyzer = new();
 
+    /// <summary>The analyzer for writes that bypass the reactive setter.</summary>
+    private readonly ReactiveFieldAnalyzer _fieldAnalyzer = new();
+
     /// <summary>The analyzer for <c>[ReactiveCommand]</c> methods the generator skips.</summary>
     private readonly ReactiveCommandAnalyzer _commandAnalyzer = new();
 
@@ -58,6 +61,12 @@ public class AnalyzerBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Task<int> AnalyzeReactiveMisuse() => CountAsync(_misuseAnalyzer);
+
+    /// <summary>Runs the analyzer for reactive field writes and declarations.</summary>
+    /// <returns>The number of diagnostics reported.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Benchmark]
+    public Task<int> AnalyzeReactiveFields() => CountAsync(_fieldAnalyzer);
 
     /// <summary>Runs the analyzer for <c>[ReactiveCommand]</c> methods the generator skips.</summary>
     /// <returns>The number of diagnostics reported.</returns>

@@ -8,6 +8,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using ReactiveUI.Binding.SourceGenerators.Generators;
 using ReactiveUI.Binding.SourceGenerators.Helpers;
 using ReactiveUI.Binding.SourceGenerators.Models;
+using ReactiveUI.SourceGenerators.CodeGeneration;
 
 namespace ReactiveUI.Binding.SourceGenerators.Tests;
 
@@ -222,20 +223,46 @@ public class SourceGeneratorsDeclarationTests
     [Arguments("Task RunAsync() => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::ReactiveUI.Primitives.RxVoid> RunCommand")]
     [Arguments("Task<int> LoadAsync(int v, CancellationToken t) => null;", "ReactiveCommand<int, int> LoadCommand")]
     [Arguments("Task<int> FetchAsync(CancellationToken t) => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, int> FetchCommand")]
-    [Arguments("int Stop(CancellationToken t) => 0;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, int> StopCommand")]
     [Arguments("IObservable<string> Watch() => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, string> WatchCommand")]
     [Arguments("Task<IObservable<int>> Both() => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::System.IObservable<int>> BothCommand")]
-    [Arguments("IObservable<int>[] Many() => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::ReactiveUI.Primitives.RxVoid> ManyCommand")]
-    [Arguments("Holder<IObservable<int>>.Inner Held() => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::ReactiveUI.Primitives.RxVoid> HeldCommand")]
+    [Arguments("IObservable<int>[] Many() => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::System.IObservable<int>[]> ManyCommand")]
+    [Arguments("Holder<IObservable<int>>.Inner Held() => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::Holder<global::System.IObservable<int>>.Inner> HeldCommand")]
     [Arguments("Stream Derived() => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::System.IO.Stream> DerivedCommand")]
     [Arguments("int[] Plain() => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, int[]> PlainCommand")]
-    [Arguments("T Pick<T>() => default;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, T> PickCommand")]
     [Arguments("void m_Reset() { }", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::ReactiveUI.Primitives.RxVoid> ResetCommand")]
     [Arguments("void _clear() { }", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::ReactiveUI.Primitives.RxVoid> ClearCommand")]
     [Arguments("int SendAsync() => 0;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, int> SendAsyncCommand")]
     [Arguments("Task Async() => null;", "ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::ReactiveUI.Primitives.RxVoid> AsyncCommand")]
     public async Task ReactiveCommand_DeclaresTypedCommand(string method, string property) =>
         await Assert.That(Declarations(CommandModel(method), PrimitivesReactiveUI)).Contains($"public global::ReactiveUI.{property} {{ get {{ throw null; }} }}");
+
+    /// <summary>Type parameters must remain in scope on the generated command property.</summary>
+    /// <returns>The projected member assertions.</returns>
+    [Test]
+    public async Task ReactiveCommand_UsesOnlyTypeParametersInScope()
+    {
+        var model = CommandModel("T Pick() => default;").Replace("class Model", "class Model<T>", StringComparison.Ordinal);
+        await Assert.That(Declarations(model, PrimitivesReactiveUI)).Contains("ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, T> PickCommand");
+        await Assert.That(Declarations(CommandModel("T Pick<T>() => default;"), PrimitivesReactiveUI)).IsEqualTo(None);
+    }
+
+    /// <summary>Command overrides, asynchronous results and unsupported tokens match attribute generation.</summary>
+    /// <returns>The binding declaration assertions.</returns>
+    [Test]
+    public async Task ReactiveCommand_UsesTheDeclaredNameAndAwaitedResult()
+    {
+        const string source = """
+            using System.Threading.Tasks;
+            public partial class Model
+            {
+                [ReactiveCommand(Name = "LoadData", AwaitValueTask = true)]
+                private ValueTask<int> ReadAsync(string key) => default;
+            }
+            """;
+        await Assert.That(Declarations(source, PrimitivesReactiveUI)).Contains("ReactiveCommand<string, int> LoadData");
+        await Assert.That(Declarations(CommandModel("int Stop(CancellationToken t) => 0;"), PrimitivesReactiveUI)).IsEqualTo(None);
+        await Assert.That(Declarations(CommandModel("Task Start(CancellationToken t, int x) => null;"), PrimitivesReactiveUI)).IsEqualTo(None);
+    }
 
     /// <summary>A method with more than one parameter the command could carry gets no command.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
@@ -383,9 +410,9 @@ public class SourceGeneratorsDeclarationTests
     [Test]
     public async Task NamingRules_MatchSourceGenerators()
     {
-        await Assert.That(SourceGeneratorsMemberExtractor.PropertyName("m_value")).IsEqualTo("Value");
-        await Assert.That(SourceGeneratorsMemberExtractor.CommandName("SaveAsync", true)).IsEqualTo("SaveCommand");
-        await Assert.That(SourceGeneratorsMemberExtractor.CommandName("SaveAsync", false)).IsEqualTo("SaveAsyncCommand");
+        await Assert.That(GeneratedMemberNames.Property("m_value")).IsEqualTo("Value");
+        await Assert.That(GeneratedMemberNames.Command("SaveAsync", true)).IsEqualTo("SaveCommand");
+        await Assert.That(GeneratedMemberNames.Command("SaveAsync", false)).IsEqualTo("SaveAsyncCommand");
     }
 
     /// <summary>Places a command method in a partial view model, beside the types the return types name.</summary>

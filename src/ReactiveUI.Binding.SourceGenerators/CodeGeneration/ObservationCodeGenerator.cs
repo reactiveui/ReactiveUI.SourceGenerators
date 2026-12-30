@@ -422,20 +422,20 @@ internal static class ObservationCodeGenerator
 
     /// <summary>Generates a concrete typed extension method overload with its dispatch table.</summary>
     /// <param name="sb">The writer, at the class's member level.</param>
-    /// <param name="group">The type group containing invocations that share a signature.</param>
+    /// <param name="workers">The implementations to which the overload dispatches.</param>
     /// <param name="supportsCallerArgExpr">Whether the target language version supports CallerArgumentExpression.</param>
     /// <param name="supportsNullable">Whether the target supports nullable reference types (C# 8+).</param>
     /// <param name="stubHasExpressionParameters">Whether the runtime stub declares the expression parameters this overload has to match.</param>
     /// <param name="methodPrefix">The method name prefix.</param>
     internal static void GenerateConcreteOverload(
         SourceWriter sb,
-        TypeGroup group,
+        ObservationWorkers<TypeGroup, InvocationInfo> workers,
         bool supportsCallerArgExpr,
         bool supportsNullable,
         bool stubHasExpressionParameters,
         string methodPrefix)
     {
-        var first = group.First;
+        var first = workers.Group.First;
         var propCount = first.PropertyPaths.Length;
         var hasSelector = first.HasSelector;
 
@@ -443,7 +443,7 @@ internal static class ObservationCodeGenerator
 
         // A registration that outranks the generated mechanism is honoured where the observation is built,
         // one property at a time, so the dispatch itself has nothing to decide.
-        EmitDispatchTable(sb, group, supportsCallerArgExpr, methodPrefix, propCount, hasSelector);
+        EmitDispatchTable(sb, workers, supportsCallerArgExpr, methodPrefix, propCount, hasSelector);
 
         GenerateRuntimeFallback(sb, first, methodPrefix, propCount, hasSelector);
 
@@ -919,21 +919,6 @@ internal static class ObservationCodeGenerator
         sb.Append("new ").Append(UniqueSignal).Append('<').Append(valueType).Append(">(")
             .Append(source).Append(", ").Append(EqualityComparerOpen).Append(valueType).Append(">.Default)");
 
-    /// <summary>
-    /// Computes the worker-method suffix for an observation invocation, keyed only by the source type and
-    /// property expression(s) — not the call site. Call sites that share the same type and expression(s)
-    /// produce an identical worker, so they resolve to a single generated method.
-    /// </summary>
-    /// <param name="inv">The invocation info.</param>
-    /// <returns>The stable, call-site-independent method-name suffix.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string MethodSuffix(InvocationInfo inv) =>
-        CodeGeneratorHelpers.ComputeStableMethodSuffix(
-            inv.SourceTypeFullName,
-            string.Empty,
-            0,
-            inv.ExpressionTexts);
-
     /// <summary>Generates the concrete overload and per-invocation observation methods for a single type group.</summary>
     /// <param name="sb">The writer, at the class's member level.</param>
     /// <param name="group">The type group to generate code for.</param>
@@ -947,16 +932,17 @@ internal static class ObservationCodeGenerator
         in LanguageFeatures features,
         string methodPrefix)
     {
-        // Either claim each call site outright, or emit the overload that competes for them all.
+        // Worker names are local to this emission. The pipeline's type group stays value-equatable.
+        var workers = new ObservationWorkers<TypeGroup, InvocationInfo>(group);
         if (features.SupportsInterceptors)
         {
-            GenerateInterceptors(sb, group, methodPrefix, in features);
+            GenerateInterceptors(sb, workers, methodPrefix, in features);
         }
         else
         {
             GenerateConcreteOverload(
                 sb,
-                group,
+                workers,
                 features.SupportsCallerArgExpr,
                 features.SupportsNullable,
                 features.StubHasExpressionParameters,
@@ -965,19 +951,9 @@ internal static class ObservationCodeGenerator
 
         _ = sb.BlankLine();
 
-        // Generate the observation methods for each invocation in this group. Call sites that share the
-        // same source type and property expression(s) produce an identical worker, so the method is keyed
-        // by (type, expressions) and emitted only once — avoiding duplicate, identical methods.
-        var emittedMethods = new HashSet<string>();
-        for (var i = 0; i < group.Invocations.Length; i++)
+        // The selector is passed to the worker. Its body and the lambda parameter names never enter the observation.
+        foreach (var (inv, suffix) in workers.Bodies)
         {
-            var inv = group.Invocations[i];
-            var suffix = MethodSuffix(inv);
-            if (!emittedMethods.Add(suffix))
-            {
-                continue;
-            }
-
             var classInfo = CodeGeneratorHelpers.ResolveObservedTypeInfo(
                 allClasses,
                 inv.SourceTypeFullName,
@@ -989,7 +965,7 @@ internal static class ObservationCodeGenerator
 
     /// <summary>Emits one interceptor per generated observation, claiming every call site that reaches it.</summary>
     /// <param name="sb">The writer, at the class's member level.</param>
-    /// <param name="group">The type group whose call sites are being claimed.</param>
+    /// <param name="workers">The implementations the interceptors call.</param>
     /// <param name="methodPrefix">The method name prefix.</param>
     /// <param name="features">The consumer compilation's language-feature snapshot.</param>
     /// <remarks>
@@ -1001,14 +977,14 @@ internal static class ObservationCodeGenerator
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void GenerateInterceptors(
         SourceWriter sb,
-        TypeGroup group,
+        ObservationWorkers<TypeGroup, InvocationInfo> workers,
         string methodPrefix,
         in LanguageFeatures features) =>
         InterceptorEmitter.GenerateInterceptors(
             sb,
-            group,
+            workers.Group,
             methodPrefix,
-            MethodSuffix,
+            workers.WorkerSuffix,
             in features,
             static (SourceWriter builder, InvocationInfo first, in LanguageFeatures snapshot) => AppendParameterList(
                 builder,
@@ -1138,14 +1114,14 @@ internal static class ObservationCodeGenerator
 
     /// <summary>Emits the if/else-if dispatch table that routes each matched invocation to its generated method.</summary>
     /// <param name="sb">The writer, inside the overload's body.</param>
-    /// <param name="group">The type group containing invocations that share a signature.</param>
+    /// <param name="workers">The implementations the dispatch branches call.</param>
     /// <param name="supportsCallerArgExpr">Whether the target language version supports CallerArgumentExpression.</param>
     /// <param name="methodPrefix">The method name prefix.</param>
     /// <param name="propCount">The number of property expressions.</param>
     /// <param name="hasSelector">Whether a selector function is present.</param>
     private static void EmitDispatchTable(
         SourceWriter sb,
-        TypeGroup group,
+        ObservationWorkers<TypeGroup, InvocationInfo> workers,
         bool supportsCallerArgExpr,
         string methodPrefix,
         int propCount,
@@ -1154,9 +1130,11 @@ internal static class ObservationCodeGenerator
         // CallerArgumentExpression dispatch keys solely on the expression text, so call sites that share
         // the same expression(s) collapse to one branch (duplicates would be identical and unreachable).
         // CallerFilePath dispatch keeps one branch per call site (distinct file/line) but routes to the
-        // same expression-keyed worker. 'branchIndex' tracks emitted branches so the first uses "if".
+        // same path's worker. 'branchIndex' tracks emitted branches so the first uses "if".
         var emittedConditions = new HashSet<EquatableArray<string>>();
         var branchIndex = 0;
+        var group = workers.Group;
+        var callerPaths = supportsCallerArgExpr ? [] : CallerPath.Resolve(group.Invocations);
         for (var i = 0; i < group.Invocations.Length; i++)
         {
             var inv = group.Invocations[i];
@@ -1176,11 +1154,11 @@ internal static class ObservationCodeGenerator
                     sb,
                     branchIndex,
                     inv.CallerLineNumber,
-                    CodeGeneratorHelpers.ComputePathSuffix(inv.CallerFilePath));
+                    callerPaths[i]);
             }
 
             branchIndex++;
-            _ = sb.BeginReturn().Append("__").Append(methodPrefix).Append('_').Append(MethodSuffix(inv)).Append('(').Append(MonitoredObjectName)
+            _ = sb.BeginReturn().Append("__").Append(methodPrefix).Append('_').Append(workers.WorkerSuffix(inv)).Append('(').Append(MonitoredObjectName)
                 .Append(hasSelector ? ", selector" : string.Empty).Line(");")
                 .CloseBlock();
         }

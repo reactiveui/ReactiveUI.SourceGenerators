@@ -53,12 +53,41 @@ jobs:
   trimmed:
     uses: ./.github/workflows/trimmed.yml
 
+  windows-examples:
+    name: Run the Windows binding examples
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet workload restore examples/Platforms/PlatformBindingsVerification/PlatformBindingsVerification.csproj
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net47
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net471
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net472
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net48
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net481
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net10.0
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net11.0
+      - run: dotnet run --project examples/Platforms/PlatformBindingsVerification -c Release -f net10.0-windows10.0.19041.0 -- --verify
+      # The shared MAUI models pull in the Windows App SDK. Carry its runtime with the sample
+      # so startup never waits for an interactive installation prompt on a clean runner.
+      - name: Run the WPF threading example
+        timeout-minutes: 10
+        run: dotnet run --project examples/Documentation/Pages/threading -c Release -f net10.0-windows10.0.19041.0 -p:Platform=x64 -p:WindowsAppSDKSelfContained=true -v minimal
+
   # The branch ruleset requires only this check. It waits for every other job and fails when any of them
   # failed or was cancelled, so skipped jobs and matrix legs count correctly and a new job needs no ruleset change.
   ci-result:
     name: ci-result
     if: always()
-    needs: [build, native-aot, trimmed]
+    needs: [build, native-aot, trimmed, windows-examples]
     runs-on: ubuntu-latest
     permissions: {}
     steps:

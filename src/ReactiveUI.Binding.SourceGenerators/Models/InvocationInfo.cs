@@ -38,7 +38,7 @@ internal sealed record InvocationInfo(
     string MethodName,
     EquatableArray<string> ExpressionTexts,
     InterceptorLocation Interceptor,
-    GenericResult GenericResult) : IClaimableCallSite
+    GenericResult GenericResult) : IObservationCallSite
 {
     /// <summary>
     /// Gets or initializes the class the call's generated code is declared in, when only that class can name the

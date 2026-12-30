@@ -25,4 +25,8 @@ internal sealed record ViewRegistrationInfo(
     bool HasParameterlessConstructor,
     string? Contract,
     bool IsSingleInstance,
-    bool IsDeclaredByAttribute);
+    bool IsDeclaredByAttribute)
+{
+    /// <summary>Gets the number of less specific classes and interfaces assignable from the view model.</summary>
+    public int Specificity { get; init; }
+}

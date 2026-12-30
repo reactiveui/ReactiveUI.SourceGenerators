@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using System.Runtime.CompilerServices;
 
 namespace ReactiveUI.SourceGenerators.CodeGeneration;
@@ -78,15 +79,16 @@ internal sealed class PooledStringBuilder
     /// <summary>Appends a string.</summary>
     /// <param name="value">The string to append, which may be null or empty.</param>
     /// <returns>This builder, for chaining.</returns>
-    internal PooledStringBuilder Append(string? value)
-    {
-        if (string.IsNullOrEmpty(value))
-        {
-            return this;
-        }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal PooledStringBuilder Append(string? value) => Append(value.AsSpan());
 
-        EnsureCapacity(_position + value!.Length);
-        value.CopyTo(0, _buffer, _position, value.Length);
+    /// <summary>Copies a slice without allocating a substring.</summary>
+    /// <param name="value">The characters to append.</param>
+    /// <returns>This builder, for chaining.</returns>
+    internal PooledStringBuilder Append(ReadOnlySpan<char> value)
+    {
+        EnsureCapacity(_position + value.Length);
+        value.CopyTo(_buffer.AsSpan(_position));
         _position += value.Length;
         return this;
     }

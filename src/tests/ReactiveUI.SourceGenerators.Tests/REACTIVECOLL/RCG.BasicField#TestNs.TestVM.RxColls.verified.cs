@@ -14,22 +14,36 @@ namespace TestNs
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
         public global::System.Collections.ObjectModel.ObservableCollection<int>? PublicObservableCollectionTest
         {
-            get => _publicObservableCollectionTest;
+            get
+            {
+                if (_publicObservableCollectionTestCollectionChangedHandler is null)
+                {
+                    _publicObservableCollectionTestCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(PublicObservableCollectionTest));
+                    if (_publicObservableCollectionTest != null)
+                    {
+                        _publicObservableCollectionTest.CollectionChanged += _publicObservableCollectionTestCollectionChangedHandler;
+                    }
+                }
+                return _publicObservableCollectionTest;
+            }
             set
             {
-                var handler = _publicObservableCollectionTestCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(PublicObservableCollectionTest));
-                if (_publicObservableCollectionTest != null)
+                var previous = PublicObservableCollectionTest;
+                if (global::System.Object.ReferenceEquals(previous, value))
                 {
-                    _publicObservableCollectionTest.CollectionChanged -= handler;
+                    return;
+                }
+                if (previous != null)
+                {
+                    previous.CollectionChanged -= _publicObservableCollectionTestCollectionChangedHandler;
                 }
 
-                _publicObservableCollectionTest = value;
-                this.RaisePropertyChanged(nameof(PublicObservableCollectionTest));
-
+                this._publicObservableCollectionTest = value;
                 if (value != null)
                 {
-                    value.CollectionChanged += handler;
+                    value.CollectionChanged += _publicObservableCollectionTestCollectionChangedHandler;
                 }
+                this.RaisePropertyChanged(nameof(PublicObservableCollectionTest));
             }
         }
     }

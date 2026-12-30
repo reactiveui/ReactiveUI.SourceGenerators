@@ -67,6 +67,14 @@ public sealed class ObservableAsPropertyAttribute : Attribute
     /// </summary>
     public string? InitialValue { get; set; }
 
+    /// <summary>Gets or sets the name of a static field, readable property or parameterless method that supplies the initial value.</summary>
+    /// <value>
+    /// Use <c>nameof(DefaultCount)</c> to reference a member of the declaring type or a base type. Its value must
+    /// convert implicitly to the property's type. The generator reads it once per instance, including for strings.
+    /// Specify only one of <see cref="InitialValue"/> and <see cref="InitialValueMember"/>.
+    /// </value>
+    public string? InitialValueMember { get; set; }
+
     /// <summary>
     /// Gets or sets the modifier the code fix gives the property it writes for a field. A partial property carries its
     /// own modifiers.

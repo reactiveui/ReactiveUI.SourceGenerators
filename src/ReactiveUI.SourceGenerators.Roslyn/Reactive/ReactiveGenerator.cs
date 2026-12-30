@@ -5,9 +5,7 @@
 using System;
 using System.Threading;
 using Microsoft.CodeAnalysis;
-#if ROSYLN_412 || ROSYLN_500
 using Microsoft.CodeAnalysis.CSharp;
-#endif
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using ReactiveUI.SourceGenerators.CodeGeneration;
 using ReactiveUI.SourceGenerators.Extensions;
@@ -53,6 +51,9 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
 
     /// <summary>The inheritance value for a new property.</summary>
     private const int NewInheritanceModifier = 3;
+
+    /// <summary>The C# 14 keyword for compiler-owned property storage.</summary>
+    private const string FieldKeyword = "field";
 
     /// <summary>The <c>GeneratedCode</c> attribute stamped on every generated property, built once.</summary>
     private static readonly string GeneratedCodeAttribute = SourceWriterExtensions.GeneratedCodeAttribute(GeneratorName, GeneratorVersion);
@@ -179,12 +180,10 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
         CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        var propertyAccessModifier = GetAccessibilityText(propertySymbol.DeclaredAccessibility);
-        var setAccessModifier = GetSetAccessModifier(propertySymbol, propertyAccessModifier);
-        var inheritance = GetPropertyInheritance(propertySymbol);
+        var declaration = (PropertyDeclarationSyntax)context.TargetNode;
         var fieldName = GetPartialPropertyFieldName(context, propertySymbol);
         propertySymbol.GetNullabilityInfo(context.SemanticModel, out var isReferenceTypeOrUnconstraindTypeParameter, out var includeMemberNotNullOnSetAccessor);
-        context.GetForwardedAttributes(builder, propertySymbol, ((PropertyDeclarationSyntax)context.TargetNode).AttributeLists, token, out var forwardedAttributesString);
+        context.GetForwardedAttributes(builder, propertySymbol, declaration.AttributeLists, token, out var forwardedAttributesString);
         token.ThrowIfCancellationRequested();
         return new(
             TargetInfo.From(propertySymbol.ContainingType),
@@ -194,49 +193,43 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
             isReferenceTypeOrUnconstraindTypeParameter,
             includeMemberNotNullOnSetAccessor,
             forwardedAttributesString,
-            setAccessModifier,
-            inheritance,
+            Accessor(propertySymbol, propertySymbol.GetMethod, "get"),
+            Accessor(propertySymbol, propertySymbol.SetMethod, propertySymbol.SetMethod?.IsInitOnly == true ? "init" : "set"),
+            GetPropertyInheritance(declaration.Modifiers),
             propertySymbol.IsRequired ? "required " : string.Empty,
             true,
-            propertyAccessModifier,
+            propertySymbol.GetAccessibilityString(),
             GetAlsoNotifyValues(attributeData, propertySymbol.Name, context.SemanticModel, token),
             context.TargetNode.HasDocumentationComment() ? GetXmlDocumentation(propertySymbol, token) : string.Empty);
     }
 
-    /// <summary>Gets normalized C# accessibility text.</summary>
-    /// <param name="accessibility">The Roslyn accessibility value.</param>
-    /// <returns>The corresponding C# accessibility text.</returns>
-    private static string GetAccessibilityText(Accessibility accessibility)
-    {
-        var text = accessibility.ToString().ToLowerInvariant();
-        return text.Contains("protectedandinternal", StringComparison.Ordinal)
-            ? "private protected"
-            : text.Replace("and", " ").Replace("or", " ");
-    }
-
-    /// <summary>Gets the generated setter modifier for a partial property.</summary>
-    /// <param name="propertySymbol">The property symbol.</param>
-    /// <param name="propertyAccessModifier">The generated property modifier.</param>
-    /// <returns>The setter modifier text.</returns>
-    private static string GetSetAccessModifier(IPropertySymbol propertySymbol, string propertyAccessModifier)
-    {
-        var setAccessModifier = $"{GetAccessibilityText(propertySymbol.SetMethod?.DeclaredAccessibility ?? Accessibility.Public)} set";
-        return setAccessModifier == "public set" || setAccessModifier == $"{propertyAccessModifier} set"
-            ? "set"
-            : setAccessModifier;
-    }
+    /// <summary>Preserves an accessor's narrower visibility on both parts of the declaration.</summary>
+    /// <param name="property">The defining property.</param>
+    /// <param name="accessor">The accessor whose visibility must match.</param>
+    /// <param name="keyword">The get, set or init keyword.</param>
+    /// <returns>The accessor declaration before its body.</returns>
+    private static string Accessor(IPropertySymbol property, IMethodSymbol? accessor, string keyword) =>
+        accessor is not null && accessor.DeclaredAccessibility != property.DeclaredAccessibility
+            ? $"{accessor.GetAccessibilityString()} {keyword}"
+            : keyword;
 
     /// <summary>Gets the inheritance modifier for a partial property.</summary>
-    /// <param name="propertySymbol">The partial property symbol.</param>
+    /// <param name="modifiers">The defining declaration's modifiers, including an explicit <c>new</c>.</param>
     /// <returns>The inheritance modifier text.</returns>
-    private static string GetPropertyInheritance(IPropertySymbol propertySymbol)
+    private static string GetPropertyInheritance(in SyntaxTokenList modifiers)
     {
-        if (propertySymbol.IsVirtual)
+        if (modifiers.Any(SyntaxKind.OverrideKeyword))
         {
-            return " virtual";
+            return modifiers.Any(SyntaxKind.SealedKeyword) ? " sealed override" : " override";
         }
 
-        return propertySymbol.IsOverride ? " override" : string.Empty;
+        var isVirtual = modifiers.Any(SyntaxKind.VirtualKeyword);
+        if (modifiers.Any(SyntaxKind.NewKeyword))
+        {
+            return isVirtual ? " new virtual" : " new";
+        }
+
+        return isVirtual ? " virtual" : string.Empty;
     }
 
     /// <summary>Gets the backing-field name used for an attributed partial property.</summary>
@@ -245,7 +238,7 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
     /// <returns>The field name supported by the target language version.</returns>
     private static string GetPartialPropertyFieldName(in GeneratorAttributeSyntaxContext context, IPropertySymbol propertySymbol) =>
         context.SemanticModel.Compilation is CSharpCompilation { LanguageVersion: > LanguageVersion.CSharp13 }
-            ? "field"
+            ? FieldKeyword
             : propertySymbol.GetGeneratedFieldName();
 
     /// <summary>Formats symbol XML documentation for insertion into generated source.</summary>
@@ -336,6 +329,7 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
             isReferenceTypeOrUnconstraindTypeParameter,
             includeMemberNotNullOnSetAccessor,
             forwardedAttributesString,
+            "get",
             GetFieldSetAccessModifier(attributeData),
             GetFieldInheritance(attributeData),
             attributeData.GetNamedArgument<bool>("UseRequired") ? "required " : string.Empty,
@@ -409,10 +403,9 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
     /// <param name="propertyInfo">The property.</param>
     private static void WriteProperty(SourceWriter writer, PropertyInfo propertyInfo)
     {
-        var getFieldName = propertyInfo.FieldName;
-        var setFieldName = getFieldName == "value" ? "this.value" : getFieldName;
-
-        if (propertyInfo.IsProperty && getFieldName != "field")
+        // Only a partial property can use the C# 14 field keyword for compiler-owned storage.
+        var getFieldName = propertyInfo.IsProperty ? propertyInfo.FieldName : GeneratedMemberNames.Escape(propertyInfo.FieldName);
+        if (propertyInfo.IsProperty && getFieldName != FieldKeyword)
         {
             WriteLines(writer, propertyInfo.ForwardedAttributes);
             _ = writer.Append("private ").Append(propertyInfo.TypeNameWithNullabilityAnnotations).Append(' ').Append(getFieldName).EndStatement();
@@ -431,25 +424,49 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
             _ = writer.Append("partial ");
         }
 
-        _ = writer.Append(propertyInfo.TypeNameWithNullabilityAnnotations).Append(' ').Line(propertyInfo.PropertyName)
+        _ = writer.Append(propertyInfo.TypeNameWithNullabilityAnnotations).Append(' ').Line(GeneratedMemberNames.Escape(propertyInfo.PropertyName))
             .OpenBlock()
-            .Append("get => ").Append(getFieldName).EndStatement();
+            .Append(propertyInfo.GetAccessModifier).Append(" => ").Append(getFieldName).EndStatement();
 
-        if (propertyInfo.IncludeMemberNotNullOnSetAccessor || propertyInfo.IsReferenceTypeOrUnconstrainedTypeParameter)
+        if (getFieldName != FieldKeyword && (propertyInfo.IncludeMemberNotNullOnSetAccessor || propertyInfo.IsReferenceTypeOrUnconstrainedTypeParameter))
         {
-            _ = writer.Append("[global::System.Diagnostics.CodeAnalysis.MemberNotNull(\"").Append(setFieldName).Line("\")]");
+            _ = writer.Append("[global::System.Diagnostics.CodeAnalysis.MemberNotNull(\"").Append(propertyInfo.FieldName).Line("\")]");
         }
 
-        _ = writer.Line(propertyInfo.SetAccessModifier)
-            .OpenBlock()
-            .Append("this.RaiseAndSetIfChanged(ref ").Append(setFieldName).Line(", value);");
+        WriteSetter(writer, propertyInfo, getFieldName == "value" ? "this.value" : getFieldName);
+        _ = writer.CloseBlock();
+    }
 
-        foreach (var propertyName in propertyInfo.AlsoNotify.AsSpan())
+    /// <summary>Keeps the primary and dependent notifications under one equality check.</summary>
+    /// <param name="writer">The writer inside the property.</param>
+    /// <param name="propertyInfo">The property and its dependencies.</param>
+    /// <param name="setFieldName">The backing storage unambiguous within a setter.</param>
+    private static void WriteSetter(SourceWriter writer, PropertyInfo propertyInfo, string setFieldName)
+    {
+        _ = writer.Line(propertyInfo.SetAccessModifier).OpenBlock();
+        if (propertyInfo.AlsoNotify.IsEmpty)
         {
-            _ = writer.Append("this.RaisePropertyChanged(nameof(").Append(propertyName).Line("));");
+            _ = writer.Append("this.RaiseAndSetIfChanged(ref ").Append(setFieldName).Line(", value);");
+        }
+        else
+        {
+            // RaiseAndSetIfChanged returns the incoming value even on equality. Use one comparison for all notifications.
+            _ = writer.Append("if (!global::System.Collections.Generic.EqualityComparer<")
+                .Append(propertyInfo.TypeNameWithNullabilityAnnotations).Append(">.Default.Equals(").Append(setFieldName).Line(", value))")
+                .OpenBlock()
+                .Line("this.RaisePropertyChanging();")
+                .Append(setFieldName).Line(" = value;")
+                .Line("this.RaisePropertyChanged();");
+            foreach (var propertyName in propertyInfo.AlsoNotify.AsSpan())
+            {
+                // A misspelt dependency is diagnosed at the attribute. Keep it out of generated identifiers.
+                _ = writer.Append("this.RaisePropertyChanged(").AppendQuoted(propertyName).Line(");");
+            }
+
+            _ = writer.CloseBlock();
         }
 
-        _ = writer.CloseBlock().CloseBlock();
+        _ = writer.CloseBlock();
     }
 
     /// <summary>Writes a property's documentation: the partial property's own, or an <c>inheritdoc</c> of its source member.</summary>
@@ -465,7 +482,7 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
         }
 
         _ = string.IsNullOrWhiteSpace(propertyInfo.XmlComment)
-            ? writer.InheritDoc(propertyInfo.PropertyName)
+            ? writer.InheritDoc(GeneratedMemberNames.Escape(propertyInfo.PropertyName))
             : writer.Lines(propertyInfo.XmlComment!);
     }
 
@@ -547,7 +564,8 @@ public sealed class ReactiveGenerator : IIncrementalGenerator
     /// <param name="propertyName">The generated property name.</param>
     private static void AddAlsoNotifyValue(ArrayBuilder<string> builder, string? value, string propertyName)
     {
-        if (string.IsNullOrWhiteSpace(value) || string.Equals(value, propertyName, StringComparison.Ordinal))
+        if (string.IsNullOrWhiteSpace(value) || string.Equals(value, propertyName, StringComparison.Ordinal)
+            || builder.WrittenSpan.IndexOf(value!) >= 0)
         {
             return;
         }

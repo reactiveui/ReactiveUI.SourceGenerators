@@ -170,6 +170,7 @@ internal static class ToPropertyCodeGenerator
         AppendParameterList(sb, group, dispatchesOnExpressionText, features);
         _ = sb.OpenBlock();
 
+        var callerPaths = byName || dispatchesOnExpressionText ? [] : CallerPath.Resolve(group.Invocations);
         for (var i = 0; i < sites.Length; i++)
         {
             var inv = sites[i].Invocation;
@@ -187,7 +188,7 @@ internal static class ToPropertyCodeGenerator
                     sb,
                     i,
                     inv.CallerLineNumber,
-                    CodeGeneratorHelpers.ComputePathSuffix(inv.CallerFilePath));
+                    callerPaths[i]);
             }
 
             AppendWorkerCall(sb, group, sites[i].Suffix);

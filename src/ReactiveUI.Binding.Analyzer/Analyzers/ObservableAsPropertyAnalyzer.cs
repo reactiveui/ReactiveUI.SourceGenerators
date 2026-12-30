@@ -9,12 +9,13 @@ using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Diagnostics;
 using ReactiveUI.Binding.Helpers;
 using ReactiveUI.Binding.SourceGenerators;
+using ReactiveUI.Binding.SourceGenerators.Helpers;
 
 namespace ReactiveUI.Binding.Analyzer.Analyzers;
 
 /// <summary>
-/// Reports an <c>[ObservableAsProperty]</c> the generator writes nothing for (RXUIBIND018), and a method marked with it
-/// that takes parameters (RXUIBIND019).
+/// Reports unsupported <c>[ObservableAsProperty]</c> declarations (RXUIBIND018 and RXUIBIND019)
+/// and invalid initial values (RXUIBIND025).
 /// </summary>
 /// <remarks>
 /// The generator only writes the body of a partial get-only instance property. ReactiveUI's older source generator also
@@ -44,7 +45,12 @@ public class ObservableAsPropertyAnalyzer : DiagnosticAnalyzer
 
     /// <summary>The diagnostics this analyzer reports.</summary>
     private static readonly ImmutableArray<DiagnosticDescriptor> ReportedDiagnostics =
-        new[] { DiagnosticWarnings.ObservableAsPropertyNeedsPartialProperty, DiagnosticWarnings.ObservableAsPropertyMethodHasParameters }.ToImmutableArray();
+        new[]
+        {
+            DiagnosticWarnings.ObservableAsPropertyNeedsPartialProperty,
+            DiagnosticWarnings.ObservableAsPropertyMethodHasParameters,
+            DiagnosticWarnings.InvalidObservableInitialValue,
+        }.ToImmutableArray();
 
     /// <inheritdoc/>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ReportedDiagnostics;
@@ -65,6 +71,9 @@ public class ObservableAsPropertyAnalyzer : DiagnosticAnalyzer
             }
 
             var observable = start.Compilation.GetTypeByMetadataName("System.IObservable`1");
+            start.RegisterSyntaxNodeAction(
+                nodeContext => AnalyzeInitialValue(in nodeContext, lean, reactive),
+                SyntaxKind.AttributeArgument);
             start.RegisterSymbolAction(
                 symbolContext => AnalyzeSymbol(in symbolContext, lean, reactive, observable),
                 SymbolKind.Field,
@@ -128,6 +137,44 @@ public class ObservableAsPropertyAnalyzer : DiagnosticAnalyzer
         }
 
         return false;
+    }
+
+    /// <summary>Checks only the named arguments that can supply an initial value.</summary>
+    /// <param name="context">The attribute argument's syntax context.</param>
+    /// <param name="lean">The lean runtime's attribute type.</param>
+    /// <param name="reactive">The System.Reactive runtime's attribute type.</param>
+    private static void AnalyzeInitialValue(in SyntaxNodeAnalysisContext context, INamedTypeSymbol? lean, INamedTypeSymbol? reactive)
+    {
+        var argument = (AttributeArgumentSyntax)context.Node;
+        var name = InitialValueArgument(argument);
+        if (name is null || context.ContainingSymbol is not IPropertySymbol property)
+        {
+            return;
+        }
+
+        var declaration = (AttributeSyntax)argument.Parent!.Parent!;
+        if (FindAttribute(property, lean, reactive) is not { } attribute
+            || attribute.ApplicationSyntaxReference!.Span != declaration.Span
+            || !IsGeneratedForm(property))
+        {
+            return;
+        }
+
+        var options = ObservableAsPropertyOptions.Read(attribute);
+        var target = options.InitialValueMember is null ? ObservableAsPropertyOptions.ValueArgument : ObservableAsPropertyOptions.MemberArgument;
+        if (name == target && !options.TryResolve(property, context.SemanticModel, declaration.Parent!.Parent!.SpanStart, context.CancellationToken, out _))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(DiagnosticWarnings.InvalidObservableInitialValue, argument.Expression.GetLocation(), property.Type));
+        }
+    }
+
+    /// <summary>Filters out other arguments before requesting semantic information.</summary>
+    /// <param name="argument">The current attribute argument.</param>
+    /// <returns>The initial value argument name, or null.</returns>
+    private static string? InitialValueArgument(AttributeArgumentSyntax argument)
+    {
+        var name = argument.NameEquals?.Name.Identifier.ValueText;
+        return name is ObservableAsPropertyOptions.ValueArgument or ObservableAsPropertyOptions.MemberArgument ? name : null;
     }
 
     /// <summary>Reports a marked member the generator writes nothing for.</summary>

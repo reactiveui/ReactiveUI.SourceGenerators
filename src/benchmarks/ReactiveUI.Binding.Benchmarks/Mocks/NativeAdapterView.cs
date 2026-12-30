@@ -5,6 +5,7 @@
 namespace ReactiveUI.Binding.Benchmarks.Mocks;
 
 /// <summary>Exposes native control contracts to the generated bindings.</summary>
+[ExcludeFromViewRegistration]
 public sealed class NativeAdapterView : IViewFor<BenchmarkViewModel>
 {
     /// <summary>Initializes a new instance of the <see cref="NativeAdapterView"/> class.</summary>

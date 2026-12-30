@@ -523,11 +523,11 @@ public partial class CodeGeneratorHelpersTests
             expected,
             index,
             line,
-            CodeGeneratorHelpers.ComputePathSuffix(SrcTestcsName));
+            new(CodeGeneratorHelpers.ComputePathSuffix(SrcTestcsName)));
         CodeGeneratorHelpers.AppendDispatchReturn(expected, worker, arguments);
         var actual = new SourceWriter().Indent();
 
-        CodeGeneratorHelpers.AppendCallerInfoDispatchBranch(actual, index, line, SrcTestcsName, worker, arguments);
+        CodeGeneratorHelpers.AppendCallerInfoDispatchBranch(actual, index, line, new(CodeGeneratorHelpers.ComputePathSuffix(SrcTestcsName)), worker, arguments);
 
         await Assert.That(actual.ToString()).IsEqualTo(expected.ToString());
         await Assert.That(actual.ToString()).Contains($"{keyword} (callerLineNumber == {line}");

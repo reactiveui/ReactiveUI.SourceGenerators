@@ -23,16 +23,13 @@
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" PrivateAssets="all" VersionOverride="4.8.0"/>
   </ItemGroup>
 
-  <!-- Link shared diagnostic descriptors and constants from generator project. The interception reader comes
-       with them because a diagnostic about the reach of a dispatch overload only applies where dispatch
-       overloads are what this slot's generator emits, and both answer that from the same source. -->
+  <!-- Share the diagnostics and the generator's binding rules. -->
   <ItemGroup>
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\DiagnosticWarnings.cs" Link="DiagnosticWarnings.cs"/>
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Constants.cs" Link="Constants.cs"/>
-    <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Models\InterceptorLocation.cs" Link="Models\InterceptorLocation.cs"/>
-    <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Helpers\InterceptableLocationReader.cs" Link="Helpers\InterceptableLocationReader.cs"/>
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Helpers\ExtractorValidation.cs" Link="Helpers\ExtractorValidation.cs"/>
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Helpers\PathSyntax.cs" Link="Helpers\PathSyntax.cs"/>
+    <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Helpers\ObservableAsPropertyOptions.cs" Link="Helpers\ObservableAsPropertyOptions.cs"/>
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Helpers\NativeCommandMembers.cs" Link="Helpers\NativeCommandMembers.cs"/>
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Helpers\NativeTypeIdentity.cs" Link="Helpers\NativeTypeIdentity.cs"/>
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Plugins\CommandBinding\AppKitCommandSymbols.cs" Link="Helpers\AppKitCommandSymbols.cs"/>

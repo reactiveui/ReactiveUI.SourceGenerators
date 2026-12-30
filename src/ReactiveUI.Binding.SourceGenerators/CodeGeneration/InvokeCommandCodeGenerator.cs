@@ -132,6 +132,7 @@ internal static class InvokeCommandCodeGenerator
 
         _ = sb.OpenBlock();
 
+        var callerPaths = dispatchesOnExpressionText ? [] : CallerPath.Resolve(group.Invocations);
         for (var i = 0; i < group.Invocations.Length; i++)
         {
             var inv = group.Invocations[i];
@@ -147,7 +148,7 @@ internal static class InvokeCommandCodeGenerator
                     sb,
                     i,
                     inv.CallerLineNumber,
-                    CodeGeneratorHelpers.ComputePathSuffix(inv.CallerFilePath));
+                    callerPaths[i]);
             }
 
             CodeGeneratorHelpers.AppendDispatchReturn(sb, WorkerMethodPrefix + WorkerSuffix(inv), WorkerArguments);

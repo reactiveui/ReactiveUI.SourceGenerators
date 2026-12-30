@@ -69,9 +69,11 @@ internal static class CommandExtractor
 
         var controlBinding = ResolveControlBinding(methodSymbol, args, controlPropertyArg, semanticModel, ct);
 
+        var (filePath, lineNumber) = SyntaxHelpers.CallerLocation(invocation, ct);
+
         return new(
-            invocation.SyntaxTree.FilePath,
-            SyntaxHelpers.CallerLineNumber(invocation, ct),
+            filePath,
+            lineNumber,
             sides.ViewTypeFullName,
             sides.ViewModelTypeFullName,
             new(commandPropertyPath),

@@ -2,10 +2,8 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
-using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
-using Microsoft.CodeAnalysis.CSharp;
 using ReactiveUI.Binding.SourceGenerators.Models;
 using ReactiveUI.Binding.SourceGenerators.Plugins.PropertyRaise;
 
@@ -14,20 +12,11 @@ namespace ReactiveUI.Binding.SourceGenerators.Helpers;
 /// <summary>Describes the members ReactiveUI.SourceGenerators adds to a type, following its naming and typing rules.</summary>
 /// <remarks>
 /// A generator never sees another generator's output, so a call site that binds a property ReactiveUI.SourceGenerators
-/// writes has nothing to bind against. These rules repeat what that generator writes, so the call site can be read as
-/// if its output were already there. They follow ReactiveUI.SourceGenerators 4.0.0.
+/// writes has nothing to bind against. Both generators share member names and command signatures so that the
+/// binding model exposes exactly the command the consumer will see.
 /// </remarks>
 internal static class SourceGeneratorsMemberExtractor
 {
-    /// <summary>The prefix a Hungarian-style member name starts with.</summary>
-    private const string MemberPrefix = "m_";
-
-    /// <summary>The suffix an asynchronous command method's name drops.</summary>
-    private const string AsyncSuffix = "Async";
-
-    /// <summary>The suffix a generated command property's name ends with.</summary>
-    private const string CommandSuffix = "Command";
-
     /// <summary>The name of the attribute argument that sets the generated setter's accessibility.</summary>
     private const string SetModifierArgument = "SetModifier";
 
@@ -51,9 +40,6 @@ internal static class SourceGeneratorsMemberExtractor
 
     /// <summary>The void type a System.Reactive command carries.</summary>
     private const string UnitType = "global::System.Reactive.Unit";
-
-    /// <summary>The metadata name of <c>CancellationToken</c>, which a command method may take last.</summary>
-    private const string CancellationTokenName = "System.Threading.CancellationToken";
 
     /// <summary>The value of the <c>Protected</c> access modifier.</summary>
     private const int ProtectedModifier = 1;
@@ -145,30 +131,22 @@ internal static class SourceGeneratorsMemberExtractor
             return null;
         }
 
-        var returnType = method.ReturnType;
-        var isTask = IsTask(returnType);
-        var isObservable = IsObservable(returnType);
-        var output = isTask || isObservable ? Unwrap(returnType) : returnType;
-
-        if (CommandInput(method, isTask, out var input) is false)
+        if (ReactiveCommandSignature.Read(method, context.Attributes[0], SymbolDisplayFormat.FullyQualifiedFormat) is not { IsValidName: true } signature)
         {
             return null;
         }
 
         var (commandNamespace, voidType) = ReadCommandApi(context.SemanticModel.Compilation);
-        var outputName = output is null or { SpecialType: SpecialType.System_Void } ? voidType : TypeName(output);
-        var inputName = input is null ? voidType : TypeName(input);
-
         var property = new PooledStringBuilder()
             .Append(ReadAccessibility(context.Attributes[0]))
             .Append(' ')
             .Append(commandNamespace)
             .Append(".ReactiveCommand<")
-            .Append(inputName)
+            .Append(signature.Input ?? voidType)
             .Append(", ")
-            .Append(outputName)
+            .Append(signature.Output ?? voidType)
             .Append("> ")
-            .Append(CommandName(method.Name, isTask))
+            .Append(signature.Name)
             .Append(" { ")
             .Append(GetAccessor)
             .Append(" }")
@@ -231,44 +209,6 @@ internal static class SourceGeneratorsMemberExtractor
         return new(declaration, $"global::{prefix}IViewFor<{viewModelType}>", property);
     }
 
-    /// <summary>Gets the name ReactiveUI.SourceGenerators gives the property it generates from a field.</summary>
-    /// <param name="fieldName">The field's name.</param>
-    /// <returns>The name without an <c>m_</c> or leading-underscore prefix, its first letter upper case.</returns>
-    internal static string PropertyName(string fieldName)
-    {
-        var start = PrefixLength(fieldName);
-
-        // Nothing usable is left to name a property after, as in "_", "m_" or "_1x": ReactiveUI.SourceGenerators keeps the
-        // field's name there too, and reports a collision.
-        return start >= fieldName.Length || !SyntaxFacts.IsIdentifierStartCharacter(fieldName[start])
-            ? fieldName
-            : char.ToUpperInvariant(fieldName[start]) + fieldName.Substring(start + 1);
-    }
-
-    /// <summary>Gets the name ReactiveUI.SourceGenerators gives the command property it generates from a method.</summary>
-    /// <param name="methodName">The method's name.</param>
-    /// <param name="isAsync">Whether the method returns a task, which drops an <c>Async</c> suffix.</param>
-    /// <returns>The method name's stem, its first letter upper case, followed by <c>Command</c>.</returns>
-    internal static string CommandName(string methodName, bool isAsync)
-    {
-        var start = PrefixLength(methodName);
-        var length = methodName.Length - start;
-        if (isAsync && length >= AsyncSuffix.Length && methodName.EndsWith(AsyncSuffix, StringComparison.Ordinal))
-        {
-            length -= AsyncSuffix.Length;
-        }
-
-        // Stripping left no identifier to name the command after, as for "_", "Async" or "_1x": the whole name is one,
-        // as it is in ReactiveUI.SourceGenerators.
-        if (length <= 0 || !SyntaxFacts.IsIdentifierStartCharacter(methodName[start]))
-        {
-            start = 0;
-            length = methodName.Length;
-        }
-
-        return char.ToUpperInvariant(methodName[start]) + methodName.Substring(start + 1, length - 1) + CommandSuffix;
-    }
-
     /// <summary>Describes the property generated from a field.</summary>
     /// <param name="field">The field.</param>
     /// <param name="accessibility">The property's accessibility.</param>
@@ -276,7 +216,7 @@ internal static class SourceGeneratorsMemberExtractor
     /// <returns>The property, or null when its name would repeat the field's or its type is not partial.</returns>
     private static SourceGeneratorsMember? FromField(IFieldSymbol field, string accessibility, string? setter)
     {
-        var name = PropertyName(field.Name);
+        var name = GeneratedMemberNames.Property(field.Name);
         if (string.Equals(name, field.Name, StringComparison.Ordinal)
             || PartialTypeRaisePlugin.DescribeDeclaration(field.ContainingType) is not { } declaration)
         {
@@ -297,54 +237,6 @@ internal static class SourceGeneratorsMemberExtractor
         }
 
         return new(declaration, null, property.Append(" }").ToStringAndReturn());
-    }
-
-    /// <summary>Finds the parameter a command carries, the way ReactiveUI.SourceGenerators does.</summary>
-    /// <param name="method">The command method.</param>
-    /// <param name="isTask">Whether the method returns a task.</param>
-    /// <param name="input">The parameter's type, or null when the command takes none.</param>
-    /// <returns><see langword="false"/> when the method has more than one parameter to carry, and no command is generated.</returns>
-    /// <remarks>
-    /// A task method may take a <c>CancellationToken</c> after its one parameter. Any other method that takes a
-    /// <c>CancellationToken</c> carries no parameter.
-    /// </remarks>
-    private static bool CommandInput(IMethodSymbol method, bool isTask, out ITypeSymbol? input)
-    {
-        input = null;
-        var parameters = method.Parameters;
-        if (TakesCancellationToken(parameters))
-        {
-            if (isTask && parameters.Length == 2)
-            {
-                input = parameters[0].Type;
-            }
-
-            return true;
-        }
-
-        if (parameters.Length > 1)
-        {
-            return false;
-        }
-
-        input = parameters.IsEmpty ? null : parameters[0].Type;
-        return true;
-    }
-
-    /// <summary>Determines whether any of a method's parameters is a <c>CancellationToken</c>.</summary>
-    /// <param name="parameters">The method's parameters.</param>
-    /// <returns><see langword="true"/> when one of them is.</returns>
-    private static bool TakesCancellationToken(ImmutableArray<IParameterSymbol> parameters)
-    {
-        foreach (var parameter in parameters)
-        {
-            if (parameter.Type.ToDisplayString() == CancellationTokenName)
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /// <summary>Reads which ReactiveUI declares the command type, and the type a command without a value carries.</summary>
@@ -385,71 +277,6 @@ internal static class SourceGeneratorsMemberExtractor
         return false;
     }
 
-    /// <summary>Determines whether a type is, or derives from, <c>System.Threading.Tasks.Task</c>.</summary>
-    /// <param name="type">The method's return type.</param>
-    /// <returns><see langword="true"/> for <c>Task</c>, <c>Task&lt;T&gt;</c> and their subclasses.</returns>
-    private static bool IsTask(ITypeSymbol type)
-    {
-        for (var current = type; current is not null; current = current.BaseType)
-        {
-            if (current is INamedTypeSymbol { Name: "Task", Arity: 0, ContainingType: null } task
-                && task.ContainingNamespace.ToDisplayString() == "System.Threading.Tasks")
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Determines whether a type, or a type it derives from, mentions <c>System.IObservable</c>.</summary>
-    /// <param name="type">The method's return type.</param>
-    /// <returns><see langword="true"/> when the type, a containing type or a type argument is an <c>IObservable</c>.</returns>
-    private static bool IsObservable(ITypeSymbol type)
-    {
-        for (var current = type; current is not null; current = current.BaseType)
-        {
-            if (MentionsObservable(current))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Determines whether a type, its containing type or any type argument is <c>System.IObservable</c>.</summary>
-    /// <param name="type">The type.</param>
-    /// <returns><see langword="true"/> when an <c>IObservable</c> appears anywhere in the type's name.</returns>
-    private static bool MentionsObservable(ITypeSymbol type)
-    {
-        if (type is IArrayTypeSymbol array)
-        {
-            return MentionsObservable(array.ElementType);
-        }
-
-        if (type is not INamedTypeSymbol named)
-        {
-            return false;
-        }
-
-        if ((named.Name.StartsWith("IObservable", StringComparison.Ordinal) && named.ContainingNamespace.ToDisplayString() == "System")
-            || (named.ContainingType is { } containing && MentionsObservable(containing)))
-        {
-            return true;
-        }
-
-        foreach (var argument in named.TypeArguments)
-        {
-            if (MentionsObservable(argument))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /// <summary>Reads the generated property's accessibility from a <c>PropertyAccessModifier</c> argument.</summary>
     /// <param name="attribute">The attribute.</param>
     /// <returns>The accessibility keywords.</returns>
@@ -479,25 +306,6 @@ internal static class SourceGeneratorsMemberExtractor
         }
 
         return 0;
-    }
-
-    /// <summary>Gets the length of the prefix a generated name drops: <c>m_</c>, or any leading underscores.</summary>
-    /// <param name="name">The member name.</param>
-    /// <returns>The number of characters to skip.</returns>
-    private static int PrefixLength(string name)
-    {
-        if (name.StartsWith(MemberPrefix, StringComparison.Ordinal))
-        {
-            return MemberPrefix.Length;
-        }
-
-        var start = 0;
-        while (start < name.Length && name[start] == '_')
-        {
-            start++;
-        }
-
-        return start;
     }
 
     /// <summary>Finds the UI framework of the control a class derives from, among those <c>[IViewFor]</c> generates a view for.</summary>
@@ -533,11 +341,4 @@ internal static class SourceGeneratorsMemberExtractor
     /// <returns>The name, starting with <c>global::</c> where the type has a namespace.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static string TypeName(ITypeSymbol type) => type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-
-    /// <summary>Gets the value a task or observable produces.</summary>
-    /// <param name="type">The method's return type.</param>
-    /// <returns>Its one type argument, or null when it has none, as a plain <c>Task</c> does.</returns>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ITypeSymbol? Unwrap(ITypeSymbol type) =>
-        type is INamedTypeSymbol { TypeArguments.Length: 1 } wrapper ? wrapper.TypeArguments[0] : null;
 }

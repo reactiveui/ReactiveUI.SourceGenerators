@@ -35,6 +35,9 @@ internal static class CodeGeneratorHelpers
     /// <summary>The ordinal comparison a caller-file test matches the path with.</summary>
     private const string OrdinalIgnoreCaseArgument = $"\", {GeneratedTypeNames.OrdinalIgnoreCase})";
 
+    /// <summary>Preserves case for files whose names differ only by case.</summary>
+    private const string OrdinalArgument = "\", global::System.StringComparison.Ordinal)";
+
     /// <summary>Buffer capacity to reserve per property-path segment when building an access chain.</summary>
     private const int PerPathSegmentCapacity = 16;
 
@@ -271,22 +274,10 @@ internal static class CodeGeneratorHelpers
             return string.Empty;
         }
 
-        // Normalize separators (skip allocation on Unix paths that have no backslashes)
-        if (filePath.IndexOf('\\') >= 0)
-        {
-            filePath = filePath.Replace('\\', '/');
-        }
-
-        // Take the last 2 segments (e.g., "src/MyFile.cs" or "ViewModels/MyViewModel.cs")
-        var lastSlash = filePath.LastIndexOf('/');
-        if (lastSlash <= 0)
-        {
-            // A leading separator has no preceding character to search.
-            return filePath;
-        }
-
-        var secondLastSlash = filePath.LastIndexOf('/', lastSlash - 1);
-        return secondLastSlash < 0 ? filePath : filePath.Substring(secondLastSlash + 1);
+        var path = filePath.AsSpan();
+        var separator = path.LastIndexOfAny('/', '\\');
+        var start = separator <= 0 ? 0 : path.Slice(0, separator).LastIndexOfAny('/', '\\') + 1;
+        return filePath[start..].Replace('\\', '/');
     }
 
     /// <summary>Escapes a string for embedding in a C# string literal.</summary>
@@ -761,7 +752,7 @@ internal static class CodeGeneratorHelpers
         SourceWriter writer,
         int index,
         int callerLineNumber,
-        string pathSuffix) =>
+        in CallerPath pathSuffix) =>
         AppendCallerFilePathTest(
                 writer.BeginBranch(index).Append("callerLineNumber == ").Append(callerLineNumber)
                     .OpenContinuation()
@@ -774,7 +765,7 @@ internal static class CodeGeneratorHelpers
     /// <param name="writer">The writer, inside the overload's body.</param>
     /// <param name="index">The branch's position in the overload, which decides whether it opens with <c>if</c> or <c>else if</c>.</param>
     /// <param name="callerLineNumber">The line the call site sits on.</param>
-    /// <param name="callerFilePath">The file the call site sits in.</param>
+    /// <param name="callerFilePath">The file test for this call site within its overload.</param>
     /// <param name="workerName">The generated method the branch dispatches to.</param>
     /// <param name="arguments">The argument list to forward, in the worker's own parameter order.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -782,11 +773,11 @@ internal static class CodeGeneratorHelpers
         SourceWriter writer,
         int index,
         int callerLineNumber,
-        string callerFilePath,
+        in CallerPath callerFilePath,
         string workerName,
         string arguments)
     {
-        AppendCallerInfoDispatchCondition(writer, index, callerLineNumber, ComputePathSuffix(callerFilePath));
+        AppendCallerInfoDispatchCondition(writer, index, callerLineNumber, callerFilePath);
         AppendDispatchReturn(writer, workerName, arguments);
     }
 
@@ -840,7 +831,7 @@ internal static class CodeGeneratorHelpers
         SourceWriter writer,
         int index,
         int callerLineNumber,
-        string pathSuffix) =>
+        in CallerPath pathSuffix) =>
         AppendCallerFilePathTest(
                 writer.BeginBranch(index).Append("callerLineNumber == ").Append(callerLineNumber).Append(" && "),
                 pathSuffix)
@@ -848,23 +839,39 @@ internal static class CodeGeneratorHelpers
 
     /// <summary>Writes the test that the caller's file ends with a path suffix, whichever separator the path uses.</summary>
     /// <param name="writer">The writer, part way through a condition.</param>
-    /// <param name="pathSuffix">The last two segments of the call site's path, joined with a forward slash.</param>
+    /// <param name="pathSuffix">The distinguishing path suffix for this branch.</param>
     /// <returns>The writer, for chaining.</returns>
     /// <remarks>
-    /// <c>callerFilePath</c> holds the path exactly as the compiler saw it: backslashes on Windows, and after a path map
-    /// possibly a forward-slash root with backslashes below it. Only the one separator inside the two-segment suffix
-    /// can differ, so the suffix is tested with each; comparing both spellings allocates nothing at run time, where
-    /// normalising <c>callerFilePath</c> would allocate on every call.
+    /// Test each spelling in the generated branch so a Windows caller never allocates a normalized path.
+    /// A path map may leave a forward-slash root followed by a path with backslashes.
     /// </remarks>
-    internal static SourceWriter AppendCallerFilePathTest(SourceWriter writer, string pathSuffix)
+    internal static SourceWriter AppendCallerFilePathTest(SourceWriter writer, in CallerPath pathSuffix)
     {
-        var escaped = EscapeString(pathSuffix);
-        var separator = escaped.IndexOf('/');
-        return separator < 0
-            ? writer.Append("callerFilePath.EndsWith(\"").Append(escaped).Append(OrdinalIgnoreCaseArgument)
-            : writer.Append("(callerFilePath.EndsWith(\"").Append(escaped).Append(OrdinalIgnoreCaseArgument)
-                .Append(" || callerFilePath.EndsWith(\"").Append(escaped, 0, separator).Append(@"\\").Append(escaped, separator + 1, escaped.Length - separator - 1)
-                .Append(OrdinalIgnoreCaseArgument).Append(')');
+        var compare = pathSuffix.Exact ? "callerFilePath.Equals(\"" : "callerFilePath.EndsWith(\"";
+        var comparison = pathSuffix.MatchCase ? OrdinalArgument : OrdinalIgnoreCaseArgument;
+        var suffix = pathSuffix.Suffix;
+        if (pathSuffix.Exact || suffix.IndexOf('/') < 0)
+        {
+            return writer.Append(compare).AppendEscaped(suffix).Append(comparison);
+        }
+
+        var escaped = EscapeString(suffix);
+        _ = writer.Append('(').Append(compare).Append(escaped).Append(comparison)
+            .Append(" || ").Append(compare);
+        var start = 0;
+        while (escaped.IndexOf('/', start) is var separator and >= 0)
+        {
+            _ = writer.Append(escaped, start, separator - start).Append(@"\\");
+            start = separator + 1;
+        }
+
+        _ = writer.Append(escaped, start, escaped.Length - start).Append(comparison);
+        if (pathSuffix.Mixed is { } mixed)
+        {
+            _ = writer.Append(" || ").Append(compare).AppendEscaped(mixed).Append(comparison);
+        }
+
+        return writer.Append(')');
     }
 
     /// <summary>Writes the throw that closes a binding dispatch overload when no call site matched, and closes the overload.</summary>

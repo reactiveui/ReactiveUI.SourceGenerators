@@ -67,8 +67,7 @@ internal static class WhenAnyObservableExtractor
                 "inner observable types");
         var returnTypeFullName = genericResult.IsGeneric ? GenericResult.TypeParameterName : namedReturnTypeFullName;
 
-        var filePath = invocation.SyntaxTree.FilePath;
-        var lineNumber = SyntaxHelpers.CallerLineNumber(invocation, ct);
+        var (filePath, lineNumber) = SyntaxHelpers.CallerLocation(invocation, ct);
 
         return new(
             filePath,

@@ -127,6 +127,34 @@ internal static class DiagnosticWarnings
         true,
         ObservableAsPropertyNeedsPartialPropertyDescription);
 
+    /// <summary>RXUIBIND025: a property initializer cannot be used for this observable-backed property.</summary>
+    internal static readonly DiagnosticDescriptor InvalidObservableInitialValue = new(
+        "RXUIBIND025",
+        "Invalid initial value for observable-backed property",
+        "Use a value assignable to '{0}' or name a single accessible static field, property or parameterless method with InitialValueMember",
+        UsageCategory,
+        DiagnosticSeverity.Error,
+        true);
+
+    /// <summary>RXUIBIND024: multiple views claim the same model and contract in this assembly.</summary>
+    internal static readonly DiagnosticDescriptor CompetingViews = new(
+        "RXUIBIND024",
+        "Competing view registrations",
+        "Multiple views for '{0}' share the same contract. Specify a distinct [ViewContract] or use [ExcludeFromViewRegistration].",
+        UsageCategory,
+        DiagnosticSeverity.Warning,
+        true,
+        customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+    /// <summary>RXUIBIND023: two selectors on the same mapped line resolve to the same generated overload.</summary>
+    internal static readonly DiagnosticDescriptor AmbiguousCallerLocation = new(
+        "RXUIBIND023",
+        "Ambiguous binding location",
+        "Calls to '{0}' with different selectors share this file and line. Move each call to its own line.",
+        UsageCategory,
+        DiagnosticSeverity.Error,
+        true);
+
     /// <summary>RXUIBIND021: a binding call has no generated binding, so the runtime stub it resolves to throws.</summary>
     internal static readonly DiagnosticDescriptor NoGeneratedBinding = new(
         "RXUIBIND021",
