@@ -320,7 +320,8 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
             return;
         }
 
-        WriteArguments(writer, signature, true);
+        var parameters = LambdaParameters(commandInfo.MethodName);
+        WriteArguments(writer, signature, parameters, declare: true);
         _ = writer.Append(" => ");
         if (startTask)
         {
@@ -328,23 +329,37 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
         }
 
         _ = writer.Append(commandInfo.MethodName);
-        WriteArguments(writer, signature, false);
+        WriteArguments(writer, signature, parameters, declare: false);
         if (signature.IsValueTask)
         {
             _ = writer.Append(".AsTask()");
         }
 
-        if (startTask)
+        if (!startTask)
         {
-            _ = writer.Append(signature.HasCancellationToken ? ", ct)" : ")");
+            return;
         }
+
+        if (signature.HasCancellationToken)
+        {
+            _ = writer.Append(", ").Append(parameters.Token);
+        }
+
+        _ = writer.Append(')');
     }
+
+    /// <summary>Chooses lambda parameters that leave the command method visible inside the lambda.</summary>
+    /// <param name="methodName">The method the lambda calls.</param>
+    /// <returns>The names to use in the declaration, invocation and background task.</returns>
+    private static (string Input, string Token) LambdaParameters(string methodName) =>
+        (methodName == "p" ? "input" : "p", methodName == "ct" ? "token" : "ct");
 
     /// <summary>Writes the lambda parameters or the corresponding invocation arguments in the same order.</summary>
     /// <param name="writer">The writer.</param>
     /// <param name="signature">The command signature.</param>
+    /// <param name="parameters">The names chosen for this lambda.</param>
     /// <param name="declare">Whether to declare the parameters with explicit types.</param>
-    private static void WriteArguments(SourceWriter writer, in ReactiveCommandSignature signature, bool declare)
+    private static void WriteArguments(SourceWriter writer, in ReactiveCommandSignature signature, (string Input, string Token) parameters, bool declare)
     {
         _ = writer.Append('(');
         if (signature.Input is { } input)
@@ -354,7 +369,7 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
                 _ = writer.Append(input).Append(' ');
             }
 
-            _ = writer.Append('p');
+            _ = writer.Append(parameters.Input);
         }
 
         if (signature.HasCancellationToken)
@@ -369,7 +384,7 @@ public sealed class ReactiveCommandGenerator : IIncrementalGenerator
                 _ = writer.Append(CancellationTokenType).Append(' ');
             }
 
-            _ = writer.Append("ct");
+            _ = writer.Append(parameters.Token);
         }
 
         _ = writer.Append(')');

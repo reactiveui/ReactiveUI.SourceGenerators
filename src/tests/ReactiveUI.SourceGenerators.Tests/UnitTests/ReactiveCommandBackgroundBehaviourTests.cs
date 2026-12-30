@@ -101,6 +101,12 @@ public class ReactiveCommandBackgroundBehaviourTests
                 return ValueTask.FromResult(value);
             }
 
+            [ReactiveCommand(AwaitValueTask = true, Name = "Price")]
+            private ValueTask<int> p(int amount) => ValueTask.FromResult(amount);
+
+            [ReactiveCommand(RunInBackground = true, Name = "Count")]
+            private Task<int> ct(int count, CancellationToken token) => Task.FromResult(token.CanBeCanceled ? count : -1);
+
             [ReactiveCommand(RunInBackground = true)]
             private Task Background()
             {
@@ -171,6 +177,21 @@ public class ReactiveCommandBackgroundBehaviourTests
         using var subscription = fetch.Execute(CommandParameter).Subscribe(result.SetResult);
         await Assert.That(await result.Task.WaitAsync(Timeout, token)).IsEqualTo(CommandParameter);
         await Assert.That((bool)GetProperty(model, "CanCancel")).IsTrue();
+    }
+
+    /// <summary>A generated lambda parameter cannot hide the method it calls.</summary>
+    /// <param name="property">The command that adapts the method.</param>
+    /// <param name="token">Cancels the wait for command output.</param>
+    /// <returns>The forwarded argument assertion.</returns>
+    [Test]
+    [Arguments("Price")]
+    [Arguments("Count")]
+    public async Task LambdaParametersLeaveMethodVisible(string property, CancellationToken token)
+    {
+        using var command = (ReactiveCommand<int, int>)GetProperty(CreateViewModel(), property);
+        var result = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var subscription = command.Execute(CommandParameter).Subscribe(result.SetResult);
+        await Assert.That(await result.Task.WaitAsync(Timeout, token)).IsEqualTo(CommandParameter);
     }
 
     /// <summary>An explicit name disambiguates overloads with and without a cancellation token.</summary>

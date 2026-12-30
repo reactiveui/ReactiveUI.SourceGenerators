@@ -26,6 +26,16 @@ public partial class Editor
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
     public global::ReactiveUI.ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::ReactiveUI.Primitives.RxVoid> ResetCommand { get => _resetCommand ??= global::ReactiveUI.ReactiveCommand.CreateFromTask(() => ResetAsync().AsTask()); }
 
+    private global::ReactiveUI.ReactiveCommand<int, int>? _price;
+
+    [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+    public global::ReactiveUI.ReactiveCommand<int, int> Price { get => _price ??= global::ReactiveUI.ReactiveCommand.CreateFromTask<int, int>((int input) => p(input).AsTask()); }
+
+    private global::ReactiveUI.ReactiveCommand<int, int>? _count;
+
+    [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
+    public global::ReactiveUI.ReactiveCommand<int, int> Count { get => _count ??= global::ReactiveUI.ReactiveCommand.CreateFromTask<int, int>((int p, global::System.Threading.CancellationToken token) => global::System.Threading.Tasks.Task.Run(() => ct(p, token), token)); }
+
     private global::ReactiveUI.ReactiveCommand<global::ReactiveUI.Primitives.RxVoid, global::System.Collections.Generic.List<global::System.IObservable<int>>>? _getStreamsCommand;
 
     [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]

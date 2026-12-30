@@ -167,6 +167,10 @@ public class RxCmdExtTests : TestBase<ReactiveCommandGenerator>
                 [ReactiveCommand(AwaitValueTask = true, RunInBackground = true)]
                 private ValueTask RefreshAsync(CancellationToken token) => default;
                 [ReactiveCommand(AwaitValueTask = true)] private ValueTask ResetAsync() => default;
+                [ReactiveCommand(Name = "Price", AwaitValueTask = true)]
+                private static ValueTask<int> p(int amount) => new(amount);
+                [ReactiveCommand(Name = "Count", RunInBackground = true)]
+                private Task<int> ct(int count, CancellationToken token) => Task.FromResult(count);
                 [ReactiveCommand] private List<IObservable<int>> GetStreams() => new();
                 [ReactiveCommand] private void @return() { }
             }
