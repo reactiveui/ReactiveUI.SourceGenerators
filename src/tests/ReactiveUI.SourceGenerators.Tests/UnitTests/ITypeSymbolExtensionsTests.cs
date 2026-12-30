@@ -2,9 +2,12 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+extern alias RoslynSourceGenerator;
+
 using System.Runtime.CompilerServices;
 using ReactiveUI.SourceGenerators.Extensions;
 using ReactiveUI.SourceGenerators.Models;
+using ReactiveCommandSignature = RoslynSourceGenerator::ReactiveUI.SourceGenerators.CodeGeneration.ReactiveCommandSignature;
 
 namespace ReactiveUI.SourceGenerator.Tests;
 
@@ -28,8 +31,11 @@ public sealed class ITypeSymbolExtensionsTests
         using System;
         using System.Collections.Generic;
         public class Wrapper<T> { public class Inner { } }
+        public class Values : IObservable<int> { public IDisposable Subscribe(IObserver<int> observer) => null!; }
         public unsafe class Shapes<TParameter>
         {
+            public IObservable<int> Stream;
+            public Values Concrete;
             public IObservable<int>[] Array;
             public int* Pointer;
             public TParameter Parameter;
@@ -98,23 +104,25 @@ public sealed class ITypeSymbolExtensionsTests
         await Assert.That(parameter.HasFullyQualifiedMetadataName("TMethod")).IsTrue();
     }
 
-    /// <summary>An observable is found in an array element, a containing type and a type argument, and nowhere else.</summary>
+    /// <summary>Only the returned stream itself supplies the result type of an observable command.</summary>
     /// <param name="field">The field whose type is classified.</param>
-    /// <param name="observable">Whether the type mentions an observable.</param>
+    /// <param name="observable">Whether the type implements the observable interface.</param>
     /// <returns>A task that represents the asynchronous test operation.</returns>
     [Test]
-    [Arguments("Array", true)]
+    [Arguments("Stream", true)]
+    [Arguments("Concrete", true)]
+    [Arguments("Array", false)]
     [Arguments("Pointer", false)]
     [Arguments("Parameter", false)]
-    [Arguments("Nested", true)]
-    [Arguments("Argument", true)]
+    [Arguments("Nested", false)]
+    [Arguments("Argument", false)]
     [Arguments("Unrelated", false)]
-    public async Task IsObservableReturnType_FindsEveryNamedPart(string field, bool observable)
+    public async Task ObservableTypeRecognizesOnlyStreams(string field, bool observable)
     {
         var shapes = Compile(ObservableSource).GetTypeByMetadataName("Shapes`1")!;
         var type = ((IFieldSymbol)shapes.GetMembers(field)[0]).Type;
 
-        await Assert.That(type.IsObservableReturnType()).IsEqualTo(observable);
+        await Assert.That(ReactiveCommandSignature.ObservableType(type) is not null).IsEqualTo(observable);
     }
 
     /// <summary>Only a non-generic, top-level <c>ReactiveUI.Primitives.Concurrency.ISequencer</c> is the scheduler.</summary>

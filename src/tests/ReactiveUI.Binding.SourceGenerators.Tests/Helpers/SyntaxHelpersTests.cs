@@ -349,7 +349,7 @@ public class SyntaxHelpersTests
         const int ExpectedLine = 2;
         var invocation = InvocationIn("value\n    ?.Call()");
 
-        await Assert.That(SyntaxHelpers.CallerLineNumber(invocation, default)).IsEqualTo(ExpectedLine);
+        await Assert.That(SyntaxHelpers.CallerLocation(invocation, default).LineNumber).IsEqualTo(ExpectedLine);
     }
 
     /// <summary>A call through a plain name reports the line the call starts on.</summary>
@@ -359,7 +359,7 @@ public class SyntaxHelpersTests
     {
         var invocation = InvocationIn("Call()");
 
-        await Assert.That(SyntaxHelpers.CallerLineNumber(invocation, default)).IsEqualTo(1);
+        await Assert.That(SyntaxHelpers.CallerLocation(invocation, default).LineNumber).IsEqualTo(1);
     }
 
     /// <summary>Parses an expression and returns the outermost invocation in it.</summary>

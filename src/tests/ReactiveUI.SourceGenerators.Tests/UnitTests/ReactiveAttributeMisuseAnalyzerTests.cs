@@ -10,6 +10,48 @@ public sealed class ReactiveAttributeMisuseAnalyzerTests
     /// <summary>Identifies the diagnostic validated by this test class.</summary>
     private const string ReactivePartialDiagnosticId = "RXUISG0020";
 
+    /// <summary>Dependencies can name inherited and generated properties, but not methods or inaccessible getters.</summary>
+    /// <param name="token">Cancels generation and analysis.</param>
+    /// <returns>The asynchronous diagnostic checks.</returns>
+    [Test]
+    public async Task ChecksDependenciesAfterGeneration(CancellationToken token)
+    {
+        const string source = """
+            using ReactiveUI;
+            using ReactiveUI.SourceGenerators;
+            public class Parent : ReactiveObject
+            {
+                public int FromBase => 0;
+                public int Hidden { private get; set; }
+            }
+            public partial class Person : Parent
+            {
+                [Reactive(nameof(FromBase), nameof(Display), nameof(Refresh), "Missing", "Hidden", nameof(Global), "No.Property", "Broken\"Text")]
+                private int _age;
+                [Reactive] private string _display = "";
+                [Reactive(nameof(Age))] public partial bool Ready { get; set; }
+                public static int Global => 0;
+                public void Refresh() { }
+            }
+            """;
+
+        var options = CSharpParseOptions.Default.WithLanguageVersion(LanguageVersion.CSharp13);
+        var tree = CSharpSyntaxTree.ParseText(source, options, cancellationToken: token);
+        var compilation = CSharpCompilation.Create(
+            "Dependencies",
+            [tree],
+            TestCompilationReferences.CreatePortableDefault(),
+            new(OutputKind.DynamicallyLinkedLibrary));
+        _ = CSharpGeneratorDriver.Create([new ReactiveGenerator().AsSourceGenerator()], parseOptions: options)
+            .RunGeneratorsAndUpdateCompilation(compilation, out var generated, out _, token);
+        await Assert.That(generated.GetDiagnostics(token).Where(static d => d.Severity == DiagnosticSeverity.Error)).IsEmpty();
+        var diagnostics = await generated.WithAnalyzers([new ReactiveAttributeMisuseAnalyzer()]).GetAnalyzerDiagnosticsAsync(token);
+        var locations = diagnostics.Where(static diagnostic => diagnostic.Id == "RXUISG0023")
+            .Select(static diagnostic => source.Substring(diagnostic.Location.SourceSpan.Start, diagnostic.Location.SourceSpan.Length))
+            .ToArray();
+        await Assert.That(locations).IsEquivalentTo(["nameof(Refresh)", "\"Missing\"", "\"Hidden\"", "nameof(Global)", "\"No.Property\"", "\"Broken\\\"Text\""]);
+    }
+
     /// <summary>Verifies a non-partial property annotated with <c>[Reactive]</c> produces a warning.</summary>
     /// <returns>A task that represents the asynchronous test operation.</returns>
     [Test]

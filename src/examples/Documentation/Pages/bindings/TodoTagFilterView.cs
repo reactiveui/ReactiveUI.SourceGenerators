@@ -10,6 +10,7 @@ namespace ReactiveUI.Binding.Documentation.Bindings;
 
 /// <summary>A picker that narrows the to-do list to one tag. The picker holds its selection as an object.</summary>
 [System.Diagnostics.DebuggerDisplay("TodoTagFilterView: ViewModel = {ViewModel}")]
+[ExcludeFromViewRegistration]
 public sealed class TodoTagFilterView : ObservableObject, IViewFor<TodoListViewModel>
 {
     /// <summary>Gets or sets the view model the view shows.</summary>

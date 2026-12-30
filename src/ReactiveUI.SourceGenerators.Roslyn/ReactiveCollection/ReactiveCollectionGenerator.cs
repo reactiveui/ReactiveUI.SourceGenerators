@@ -139,7 +139,6 @@ public sealed class ReactiveCollectionGenerator : IIncrementalGenerator
     {
         var typeNameWithNullabilityAnnotations = fieldSymbol.Type.GetFullyQualifiedNameWithNullabilityAnnotations();
         var fieldDeclaration = (FieldDeclarationSyntax)context.TargetNode.Parent!.Parent!;
-        var initializer = GetInitializer(fieldDeclaration);
 
         token.ThrowIfCancellationRequested();
 
@@ -152,50 +151,15 @@ public sealed class ReactiveCollectionGenerator : IIncrementalGenerator
 
         token.ThrowIfCancellationRequested();
 
-        // Get the nullability info for the property
-        var (isReferenceTypeOrUnconstraindTypeParameter, includeMemberNotNullOnSetAccessor) =
-            GetNullabilityInfo(fieldSymbol, context.SemanticModel);
-
-        token.ThrowIfCancellationRequested();
-
-        // Get the containing type info
-        var targetInfo = TargetInfo.From(fieldSymbol.ContainingType);
-
         return new(
             new(
-                targetInfo,
+                TargetInfo.From(fieldSymbol.ContainingType),
                 typeNameWithNullabilityAnnotations,
                 fieldName,
                 propertyName,
-                initializer,
-                isReferenceTypeOrUnconstraindTypeParameter,
-                includeMemberNotNullOnSetAccessor,
                 forwardedPropertyAttributes),
             builder.ToEquatableArray());
     }
-
-    /// <summary>Gets nullability metadata for a generated reactive collection property.</summary>
-    /// <param name="fieldSymbol">The source field symbol.</param>
-    /// <param name="semanticModel">The semantic model for the source field.</param>
-    /// <returns>The reference-type and member-not-null metadata.</returns>
-    private static (bool IsReferenceType, bool IncludeMemberNotNull) GetNullabilityInfo(
-        IFieldSymbol fieldSymbol,
-        SemanticModel semanticModel)
-    {
-        fieldSymbol.GetNullabilityInfo(
-            semanticModel,
-            out var isReferenceTypeOrUnconstraindTypeParameter,
-            out var includeMemberNotNullOnSetAccessor);
-        return (isReferenceTypeOrUnconstraindTypeParameter, includeMemberNotNullOnSetAccessor);
-    }
-
-    /// <summary>Gets the first declared field initializer.</summary>
-    /// <param name="fieldDeclaration">The source field declaration.</param>
-    /// <returns>The initializer text, when present.</returns>
-    /// <remarks>A field declaration always declares at least one variable.</remarks>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string? GetInitializer(FieldDeclarationSyntax fieldDeclaration) =>
-        fieldDeclaration.Declaration.Variables[0].Initializer?.ToFullString();
 
     /// <summary>Generates the partial declaration holding one type's reactive collection properties.</summary>
     /// <param name="properties">The properties the type declares, all sharing one <see cref="TargetInfo"/>.</param>
@@ -232,14 +196,9 @@ public sealed class ReactiveCollectionGenerator : IIncrementalGenerator
     /// <summary>Writes one reactive collection property, which re-raises the collection's changes as property changes.</summary>
     /// <param name="writer">The writer, at the level of the type's members.</param>
     /// <param name="propertyInfo">The property.</param>
-    /// <remarks>
-    /// The handler is created once per property and kept in a field, so the setter unsubscribes the same instance it
-    /// subscribed: from the collection being replaced, not the new one. A handler made per call could never be removed,
-    /// so every replacement left one more subscribed and allocated three more.
-    /// </remarks>
     private static void WriteProperty(SourceWriter writer, ReactiveCollectionFieldInfo propertyInfo)
     {
-        var fieldName = propertyInfo.FieldName;
+        var fieldName = GeneratedMemberNames.Escape(propertyInfo.FieldName);
         var propertyName = propertyInfo.PropertyName;
 
         _ = writer.Append("private ").Append(HandlerType).Append("? ").Append(fieldName).Append(HandlerFieldSuffix).EndStatement()
@@ -252,25 +211,40 @@ public sealed class ReactiveCollectionGenerator : IIncrementalGenerator
             _ = writer.Line(attribute);
         }
 
+        // Both accessors enter through the getter to observe initializers. Subscribe before a handler can replace the collection.
         _ = writer.Append("public ").Append(propertyInfo.TypeNameWithNullabilityAnnotations).Append(' ').Line(propertyName)
             .OpenBlock()
-            .Append("get => ").Append(fieldName).EndStatement()
-            .Line("set")
+            .Line("get")
             .OpenBlock()
-            .Append("var handler = ").Append(fieldName).Append(HandlerFieldSuffix)
-            .Append(" ??= (_, _) => this.RaisePropertyChanged(nameof(").Append(propertyName).Line("));")
+            .Append("if (").Append(fieldName).Append(HandlerFieldSuffix).Line(" is null)")
+            .OpenBlock()
+            .Append(fieldName).Append(HandlerFieldSuffix)
+            .Append(" = (_, _) => this.RaisePropertyChanged(nameof(").Append(propertyName).Line("));")
             .Append("if (").Append(fieldName).Line(" != null)")
             .OpenBlock()
-            .Append(fieldName).Line(".CollectionChanged -= handler;")
+            .Append(fieldName).Append(".CollectionChanged += ").Append(fieldName).Append(HandlerFieldSuffix).EndStatement()
+            .CloseBlock()
+            .CloseBlock()
+            .Append("return ").Append(fieldName).EndStatement()
+            .CloseBlock()
+            .Line("set")
+            .OpenBlock()
+            .Append("var previous = ").Append(propertyName).EndStatement()
+            .Line("if (global::System.Object.ReferenceEquals(previous, value))")
+            .OpenBlock()
+            .Line("return;")
+            .CloseBlock()
+            .Line("if (previous != null)")
+            .OpenBlock()
+            .Append("previous.CollectionChanged -= ").Append(fieldName).Append(HandlerFieldSuffix).EndStatement()
             .CloseBlock()
             .BlankLine()
-            .Append(fieldName).Line(" = value;")
-            .Append("this.RaisePropertyChanged(nameof(").Append(propertyName).Line("));")
-            .BlankLine()
+            .Append("this.").Append(fieldName).Line(" = value;")
             .Line("if (value != null)")
             .OpenBlock()
-            .Line("value.CollectionChanged += handler;")
+            .Append("value.CollectionChanged += ").Append(fieldName).Append(HandlerFieldSuffix).EndStatement()
             .CloseBlock()
+            .Append("this.RaisePropertyChanged(nameof(").Append(propertyName).Line("));")
             .CloseBlock()
             .CloseBlock();
     }

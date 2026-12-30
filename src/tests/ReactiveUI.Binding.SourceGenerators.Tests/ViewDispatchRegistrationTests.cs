@@ -156,6 +156,57 @@ public class ViewDispatchRegistrationTests
         }
         """;
 
+    /// <summary>Derived classes and interfaces win for the requested contract regardless of declaration order.</summary>
+    /// <param name="derivedFirst">Whether the derived view appears before its base view.</param>
+    /// <returns>The resolution assertions in a consumer with its own locator.</returns>
+    [Test]
+    [Arguments(false)]
+    [Arguments(true)]
+    public async Task MostSpecificModelWins(bool derivedFirst)
+    {
+        const string ParentView = "public class DocumentView : ViewBase<Document> { }";
+        const string ChildView = "public class InvoiceView : ViewBase<Invoice> { }";
+        var source = $$"""
+            using ReactiveUI.Binding;
+            public interface IItem { }
+            public interface ILine : IItem { }
+            public class Row : ILine { }
+            public class Document : ILine { }
+            public class Invoice : Document { }
+            public class SpecialInvoice : Invoice { }
+            public abstract class ViewBase<T> : IViewFor<T> where T : class
+            {
+                public T ViewModel { get; set; }
+                object IViewFor.ViewModel { get => ViewModel; set => ViewModel = (T)value; }
+            }
+            public class ItemView : ViewBase<IItem> { }
+            public class RowView : ViewBase<ILine> { }
+            {{(derivedFirst ? ChildView : ParentView)}}
+            {{(derivedFirst ? ParentView : ChildView)}}
+            [ViewContract("compact")] public class CompactDocumentView : ViewBase<Document> { }
+            [ViewContract("print")] public class PrintDocumentView : ViewBase<Document> { }
+            [ViewContract("print")] public class PrintInvoiceView : ViewBase<Invoice> { }
+            public static class Usage
+            {
+                public static bool Run()
+                {
+                    var locator = new DefaultViewLocator();
+                    locator.Map<SpecialInvoice>(() => new InvoiceView(), "mapped");
+                    object invoice = new SpecialInvoice();
+                    return locator.ResolveView(invoice, null) is InvoiceView
+                        && locator.ResolveView(invoice, "compact") is CompactDocumentView
+                        && locator.ResolveView(invoice, "print") is PrintInvoiceView
+                        && locator.ResolveView(invoice, "mapped") is InvoiceView
+                        && locator.ResolveView(new Document(), null) is DocumentView
+                        && locator.ResolveView(new Row(), null) is RowView;
+                }
+            }
+            """;
+        var result = TestHelper.RunGenerator(source, LanguageVersion.CSharp10);
+        await result.CompilationSucceeds();
+        await AssertUsageResolvesView(result);
+    }
+
     /// <summary>Verifies the dispatch is in place before any code in the assembly runs, with no binding call made.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]

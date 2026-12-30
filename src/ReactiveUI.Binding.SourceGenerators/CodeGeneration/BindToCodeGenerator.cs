@@ -171,6 +171,7 @@ internal static class BindToCodeGenerator
 
         var extraArguments = FormatExtraArgs(group);
 
+        var callerPaths = CallerPath.Resolve(group.Invocations);
         for (var i = 0; i < group.Invocations.Length; i++)
         {
             var inv = group.Invocations[i];
@@ -179,7 +180,7 @@ internal static class BindToCodeGenerator
                 sb,
                 i,
                 inv.CallerLineNumber,
-                CodeGeneratorHelpers.ComputePathSuffix(inv.CallerFilePath));
+                callerPaths[i]);
             AppendWorkerInvocation(sb.BeginReturn(), BindToMethodSuffix(inv), extraArguments);
             _ = sb.CloseBlock();
         }

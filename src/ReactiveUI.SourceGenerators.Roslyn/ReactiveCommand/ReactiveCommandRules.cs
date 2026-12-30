@@ -2,10 +2,13 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using System.Diagnostics.CodeAnalysis;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
+using ReactiveUI.SourceGenerators.CodeGeneration;
+using ReactiveUI.SourceGenerators.Models;
 
 namespace ReactiveUI.SourceGenerators.Helpers;
 
@@ -22,30 +25,49 @@ internal static class ReactiveCommandRules
     /// <summary>The attribute property naming the scheduler a synchronous command runs on.</summary>
     internal const string BackgroundSchedulerArgument = "BackgroundScheduler";
 
-    /// <summary>The metadata name of the <c>CancellationToken</c> a task-returning method may take.</summary>
-    private const string CancellationTokenMetadataName = "System.Threading.CancellationToken";
-
-    /// <summary>Determines whether a method takes more command parameters than a command can pass.</summary>
-    /// <param name="method">The attributed method.</param>
-    /// <returns><see langword="true"/> when more than one parameter is not a <c>CancellationToken</c>.</returns>
-    internal static bool HasTooManyParameters(IMethodSymbol method)
-    {
-        var commandParameters = 0;
-        foreach (var parameter in method.Parameters)
-        {
-            if (parameter.Type.ToDisplayString() != CancellationTokenMetadataName)
-            {
-                commandParameters++;
-            }
-        }
-
-        return commandParameters > 1;
-    }
+    /// <summary>The attribute property naming the observable condition.</summary>
+    internal const string CanExecuteArgument = "CanExecute";
 
     /// <summary>Determines whether a method is <c>async void</c>, whose failures a command cannot observe.</summary>
     /// <param name="method">The attributed method.</param>
     /// <returns><see langword="true"/> when the method is <c>async</c> and returns <see langword="void"/>.</returns>
     internal static bool IsAsyncVoid(IMethodSymbol method) => method.IsAsync && method.ReturnsVoid;
+
+    /// <summary>Resolves a condition in the declaring type, respecting hiding and getter accessibility.</summary>
+    /// <param name="compilation">The consumer whose runtime determines supported conditions.</param>
+    /// <param name="owner">The type declaring the command.</param>
+    /// <param name="name">The condition name.</param>
+    /// <returns>The expression to generate, or null for an unusable condition.</returns>
+    internal static CanExecuteTypeInfo? ResolveCondition(Compilation compilation, INamedTypeSymbol owner, string name)
+    {
+        for (var current = owner; current is not null; current = current.BaseType)
+        {
+            var matches = current.GetMembers(name);
+            if (!matches.IsEmpty)
+            {
+                // Overloads taking arguments do not compete with the parameterless call we emit.
+                foreach (var member in matches)
+                {
+                    if (ClassifyCondition(compilation, owner, member) is { } condition)
+                    {
+                        return condition;
+                    }
+                }
+
+                return null;
+            }
+
+            // Only this module can still gain properties from a sibling generator. Referenced assemblies
+            // can retain the field attribute even when they never generated the property.
+            if (SymbolEqualityComparer.Default.Equals(current.ContainingModule, compilation.SourceModule)
+                && FindReactiveField(current, name.AsSpan()) is { } field)
+            {
+                return PropertyCondition(compilation, field.Type);
+            }
+        }
+
+        return null;
+    }
 
     /// <summary>Resolves the scheduler an attribute names to an expression generated code can use.</summary>
     /// <param name="semanticModel">The semantic model of the attributed method's tree.</param>
@@ -90,6 +112,86 @@ internal static class ReactiveCommandRules
 
         expression = $"{symbol.ContainingType.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat)}.{symbol.Name}{callSuffix}";
         return true;
+    }
+
+    /// <summary>Checks a single unambiguous member against the command factory's condition type.</summary>
+    /// <param name="compilation">The consumer compilation.</param>
+    /// <param name="owner">The generated property's declaring type.</param>
+    /// <param name="member">The condition named on the command.</param>
+    /// <returns>The supported condition kind, or null.</returns>
+    private static CanExecuteTypeInfo? ClassifyCondition(Compilation compilation, INamedTypeSymbol owner, ISymbol member)
+    {
+        if (member is IPropertySymbol { IsIndexer: false, GetMethod: { } getter } property
+            && compilation.IsSymbolAccessibleWithin(getter, owner))
+        {
+            return property.IsStatic && property.Type.SpecialType == SpecialType.System_Boolean
+                ? null
+                : PropertyCondition(compilation, property.Type);
+        }
+
+        return compilation.IsSymbolAccessibleWithin(member, owner) ? member switch
+        {
+            IFieldSymbol field when IsConditionStream(compilation, field.Type) => CanExecuteTypeInfo.FieldObservable,
+            IMethodSymbol { MethodKind: MethodKind.Ordinary, Arity: 0, Parameters.IsEmpty: true } method when IsConditionStream(compilation, method.ReturnType) => CanExecuteTypeInfo.MethodObservable,
+            _ => null,
+        } : null;
+    }
+
+    /// <summary>Recognises a stream or a property that the referenced binding runtime can observe.</summary>
+    /// <param name="compilation">The consumer compilation.</param>
+    /// <param name="type">The property's value type.</param>
+    /// <returns>The supported condition kind, or null.</returns>
+    private static CanExecuteTypeInfo? PropertyCondition(Compilation compilation, ITypeSymbol type)
+    {
+        if (type.SpecialType == SpecialType.System_Boolean && ViewApiRules.HasObservedProperty(compilation))
+        {
+            return CanExecuteTypeInfo.BooleanProperty;
+        }
+
+        return IsConditionStream(compilation, type) ? CanExecuteTypeInfo.PropertyObservable : null;
+    }
+
+    /// <summary>Checks the conversion that the factory will apply, including concrete stream implementations.</summary>
+    /// <param name="compilation">The consumer compilation.</param>
+    /// <param name="type">The field, property or method result type.</param>
+    /// <returns>Whether the value can be passed as an observable Boolean.</returns>
+    private static bool IsConditionStream(Compilation compilation, ITypeSymbol type) =>
+        compilation.GetTypeByMetadataName("System.IObservable`1") is { } stream
+        && compilation.ClassifyCommonConversion(type, stream.Construct(compilation.GetSpecialType(SpecialType.System_Boolean))).IsImplicit;
+
+    /// <summary>Finds the field that will introduce a reactive property.</summary>
+    /// <param name="type">The type declaring the field.</param>
+    /// <param name="name">The property name.</param>
+    /// <returns>The field, or null when the type gains no such property.</returns>
+    private static IFieldSymbol? FindReactiveField(INamedTypeSymbol type, ReadOnlySpan<char> name)
+    {
+        foreach (var member in type.GetMembers())
+        {
+            if (member is IFieldSymbol { IsStatic: false, IsImplicitlyDeclared: false } field
+                && GeneratedMemberNames.MatchesProperty(field.Name.AsSpan(), name)
+                && IsReactiveField(field))
+            {
+                return field;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Checks whether a field will introduce a reactive property.</summary>
+    /// <param name="field">The candidate backing field.</param>
+    /// <returns>Whether the field carries the reactive attribute.</returns>
+    private static bool IsReactiveField(IFieldSymbol field)
+    {
+        foreach (var attribute in field.GetAttributes())
+        {
+            if (AttributeDefinitions.IsGeneratorAttribute(attribute.AttributeClass!, AttributeDefinitions.ReactiveName))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Binds a name as an expression at a position.</summary>

@@ -30,7 +30,7 @@ public class WhenAnyObservableCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
 
-        WhenAnyObservableCodeGenerator.GenerateConcreteOverload(sb, SingleObservableGroup(), true, true, true);
+        WhenAnyObservableCodeGenerator.GenerateConcreteOverload(sb, new(SingleObservableGroup(), includeLocation: true), true, true, true);
 
         await Assert.That(sb.ToString()).Contains(NullableObservableParameter);
     }
@@ -45,7 +45,7 @@ public class WhenAnyObservableCodeGeneratorHelperTests
     {
         var sb = new SourceWriter();
 
-        WhenAnyObservableCodeGenerator.GenerateConcreteOverload(sb, SingleObservableGroup(), true, false, true);
+        WhenAnyObservableCodeGenerator.GenerateConcreteOverload(sb, new(SingleObservableGroup(), includeLocation: true), true, false, true);
 
         var result = sb.ToString();
         await Assert.That(result).Contains(PlainObservableParameter);

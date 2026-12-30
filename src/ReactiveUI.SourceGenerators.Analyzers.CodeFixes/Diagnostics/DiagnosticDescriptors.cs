@@ -9,6 +9,24 @@ namespace ReactiveUI.SourceGenerators.CodeFixers.Diagnostics;
 /// <summary>A container for all <see cref="DiagnosticDescriptor"/> instances for errors reported by analyzers in this project.</summary>
 internal static class DiagnosticDescriptors
 {
+    /// <summary>Writing to the backing field skips ReactiveUI's change notifications.</summary>
+    internal static readonly DiagnosticDescriptor ReactiveFieldWriteRule = new(
+        id: "RXUISG0027",
+        title: "Write through the reactive property",
+        messageFormat: "Writing to '{0}' skips change notifications. Assign to '{1}' to notify subscribers.",
+        category: typeof(ReactiveFieldAnalyzer).FullName,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    /// <summary>Offers a declaration fix on hosts with partial property support.</summary>
+    internal static readonly DiagnosticDescriptor ReactiveFieldToPartialPropertyRule = new(
+        id: "RXUISG0028",
+        title: "Declare the reactive property in source",
+        messageFormat: "Use a partial property for '{0}' to expose the property to other source generators",
+        category: typeof(ReactiveFieldAnalyzer).FullName,
+        defaultSeverity: DiagnosticSeverity.Hidden,
+        isEnabledByDefault: true);
+
     /// <summary>The property to field rule.</summary>
     internal static readonly DiagnosticDescriptor PropertyToReactiveFieldRule = new(
         id: "RXUISG0016",
@@ -20,15 +38,15 @@ internal static class DiagnosticDescriptors
         description: "Used to create a Read Write INPC Reactive Property for ReactiveUI, annotated with `[Reactive]`.",
         helpLinkUri: "https://www.reactiveui.net/docs/handbook/view-models/boilerplate-code.html");
 
-    /// <summary>A <c>[ReactiveCommand]</c> method takes more parameters than a command can pass it.</summary>
+    /// <summary>A <c>[ReactiveCommand]</c> method cannot be called by a command factory.</summary>
     internal static readonly DiagnosticDescriptor InvalidReactiveCommandMethodSignatureRule = new(
         id: "RXUISG0002",
         title: "Invalid [ReactiveCommand] method signature",
-        messageFormat: "`{0}` takes more than one parameter besides a CancellationToken, so no command is generated for it",
+        messageFormat: "'{0}' must be non-generic and use ordinary by-value types for its result and optional input. An asynchronous command may take a final CancellationToken.",
         category: typeof(ReactiveCommandAnalyzer).FullName,
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "A command passes at most one parameter to its method; a task-returning method may also take a CancellationToken.",
+        description: "Only an asynchronous command can supply a cancellation token. It must be the last parameter.",
         helpLinkUri: "https://www.reactiveui.net/docs/handbook/view-models/boilerplate-code.html");
 
     /// <summary>A <c>[ReactiveCommand]</c> method is <c>async void</c>.</summary>
@@ -54,6 +72,33 @@ internal static class DiagnosticDescriptors
             + "such as RxSchedulers.MainThreadScheduler, whose type is the scheduler type ReactiveUI's commands take.",
         helpLinkUri: "https://www.reactiveui.net/docs/handbook/view-models/boilerplate-code.html");
 
+    /// <summary>A command condition cannot be observed.</summary>
+    internal static readonly DiagnosticDescriptor InvalidCommandConditionRule = new(
+        id: "RXUISG0024",
+        title: "Invalid command condition",
+        messageFormat: "'{0}' must identify one accessible IObservable<bool> field, property or parameterless method, or an observable bool property",
+        category: typeof(ReactiveCommandAnalyzer).FullName,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A command would introduce a member that is already declared.</summary>
+    internal static readonly DiagnosticDescriptor CommandNameCollisionRule = new(
+        id: "RXUISG0025",
+        title: "Conflicting command member",
+        messageFormat: "The command for '{0}' conflicts with '{1}'. Choose a unique Name on [ReactiveCommand].",
+        category: typeof(ReactiveCommandAnalyzer).FullName,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
+    /// <summary>A command name override is not a valid identifier.</summary>
+    internal static readonly DiagnosticDescriptor InvalidCommandNameRule = new(
+        id: "RXUISG0026",
+        title: "Invalid command property name",
+        messageFormat: "'{0}' must be a valid C# property name",
+        category: typeof(ReactiveCommandAnalyzer).FullName,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
+
     /// <summary>A WinForms host follows its properties without ReactiveUI.Binding's <c>ObservedProperty</c>.</summary>
     internal static readonly DiagnosticDescriptor ControlHostWithoutObservedPropertyRule = new(
         id: "RXUISG0022",
@@ -64,6 +109,15 @@ internal static class DiagnosticDescriptors
         isEnabledByDefault: true,
         description: "The [RoutedControlHost] and [ViewModelControlHost] hosts use ReactiveUI.Binding's ObservedProperty when the referenced ReactiveUI.Binding has it.",
         helpLinkUri: "https://www.reactiveui.net/docs/handbook/view-models/boilerplate-code.html");
+
+    /// <summary>A dependent notification must name a readable instance property.</summary>
+    internal static readonly DiagnosticDescriptor InvalidReactiveDependencyRule = new(
+        id: "RXUISG0023",
+        title: "Invalid dependent property",
+        messageFormat: "'{0}' must name a readable instance property on '{1}'",
+        category: typeof(ReactiveAttributeMisuseAnalyzer).FullName,
+        defaultSeverity: DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 
     /// <summary>The `[Reactive]` attribute was used on a property, but required `partial` modifiers are missing.</summary>
     internal static readonly DiagnosticDescriptor ReactiveAttributeRequiresPartialRule = new(

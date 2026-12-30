@@ -4,6 +4,7 @@
 
 using System.Threading;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using ReactiveUI.Binding.SourceGenerators.Models;
 
@@ -46,21 +47,19 @@ internal static class InterceptableLocationReader
             return false;
         }
 
-        foreach (var candidate in namespaces.Split(';'))
+        var remaining = namespaces.AsSpan();
+        var target = Constants.InterceptorNamespace.AsSpan();
+        while (!remaining.IsEmpty)
         {
-            var trimmed = candidate.Trim();
-            if (trimmed.Length == 0)
-            {
-                continue;
-            }
-
-            if (string.Equals(trimmed, Constants.InterceptorNamespace, StringComparison.Ordinal)
-                || (Constants.InterceptorNamespace.Length > trimmed.Length
-                    && Constants.InterceptorNamespace[trimmed.Length] == '.'
-                    && Constants.InterceptorNamespace.StartsWith(trimmed, StringComparison.Ordinal)))
+            var separator = remaining.IndexOf(';');
+            var candidate = (separator < 0 ? remaining : remaining.Slice(0, separator)).Trim();
+            if (!candidate.IsEmpty && target.StartsWith(candidate, StringComparison.Ordinal)
+                && (candidate.Length == target.Length || target[candidate.Length] == '.'))
             {
                 return true;
             }
+
+            remaining = separator < 0 ? default : remaining.Slice(separator + 1);
         }
 
         return false;
@@ -70,14 +69,13 @@ internal static class InterceptableLocationReader
     /// <param name="parseOptions">The consumer's parse options, which carry the opt-in the build set.</param>
     /// <returns><see langword="true"/> when this build can describe a call site and the project listed the namespace.</returns>
     /// <remarks>
-    /// The one question both the generator and the analyzer ask before deciding whether the dispatch overloads
-    /// still matter, so the two answer it the same way. Which build is loaded settles the first half outright,
-    /// which is why the baseline never reads the options at all.
+    /// The generated file-local interception attribute needs C# 11. An older language always uses dispatch
+    /// overloads, including when a package lists the namespace in the build.
     /// </remarks>
     internal static bool IsInterceptionEnabled(ParseOptions parseOptions)
     {
 #if ROSLYN_4_13
-        return IsOptedIn(parseOptions);
+        return ((CSharpParseOptions)parseOptions).LanguageVersion >= LanguageVersion.CSharp11 && IsOptedIn(parseOptions);
 #else
 
         // The baseline compiler describes no call site, so there is no interceptor for a listing to honour.
@@ -86,7 +84,7 @@ internal static class InterceptableLocationReader
 #endif
     }
 
-    /// <summary>Describes a call site, when the host compiler can.</summary>
+    /// <summary>Describes a call site only when the generated code will intercept it.</summary>
     /// <param name="semanticModel">The model the invocation was bound in.</param>
     /// <param name="invocation">The call site.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
@@ -97,10 +95,14 @@ internal static class InterceptableLocationReader
         CancellationToken cancellationToken)
     {
 #if ROSLYN_4_13
-        var location = Microsoft.CodeAnalysis.CSharp.CSharpExtensions.GetInterceptableLocation(
-            semanticModel,
-            invocation,
-            cancellationToken);
+        // The description embeds the file checksum. Carrying it through a dispatch-only pipeline
+        // would invalidate every call after an unrelated edit in the file.
+        if (!IsInterceptionEnabled(invocation.SyntaxTree.Options))
+        {
+            return default;
+        }
+
+        var location = semanticModel.GetInterceptableLocation(invocation, cancellationToken);
 
         return location is null ? default : new InterceptorLocation(location.Version, location.Data);
 #else

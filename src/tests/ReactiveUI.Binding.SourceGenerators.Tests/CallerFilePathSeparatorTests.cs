@@ -145,6 +145,70 @@ public class CallerFilePathSeparatorTests
         await result.CompilationSucceeds();
     }
 
+    /// <summary>Two mapped locations with the same short path and line still read their own properties.</summary>
+    /// <param name="first">The first mapped path.</param>
+    /// <param name="second">The second mapped path.</param>
+    /// <returns>The generated dispatch and observed value assertions.</returns>
+    [Test]
+    [Arguments("/private/work/Client/Views/Screen.cs", "/private/work/Server/Views/Screen.cs")]
+    [Arguments(@"C:\private\work\Client\Views\Screen.cs", @"C:\private\work\Server\Views\Screen.cs")]
+    [Arguments(@"/mapped/Client/Views\Screen.cs", @"/mapped/Server/Views\Screen.cs")]
+    [Arguments("Views/Screen.cs", "Other/Views/Screen.cs")]
+    [Arguments("App/Views/Screen.cs", "MyApp/Views/Screen.cs")]
+    [Arguments("Views/Screen.cs", "Views/screen.cs")]
+    [Arguments("Views/Screen.cs", @"Views\Screen.cs")]
+    [Arguments("Views/Screen.cs", "Pages/Screen.cs")]
+    [Arguments("Views/Main.cs", "Views/Screen.cs")]
+    [Arguments("Views/Main.cs", "Client/VIEWS/Main.cs")]
+    public async Task DistinguishesMappedPathsOnOneLine(string first, string second)
+    {
+        var source = $$"""
+            using System;
+            using System.ComponentModel;
+            using ReactiveUI.Binding;
+            public class Quote : INotifyPropertyChanged
+            {
+                public event PropertyChangedEventHandler PropertyChanged;
+                public int Net => 10;
+                public int Gross => 12;
+                public static bool Run()
+                {
+                    var model = new Quote();
+                    var net = new Reader();
+                    var gross = new Reader();
+            #line 42 "{{first}}"
+                    model.WhenChanged(x => x.Net).Subscribe(net);
+            #line 42 "{{second}}"
+                    model.WhenChanged(x => x.Gross).Subscribe(gross);
+            #line default
+                    return net.Value == 10 && gross.Value == 12;
+                }
+                private class Reader : IObserver<int>
+                {
+                    public int Value;
+                    public void OnNext(int value) => Value = value;
+                    public void OnError(Exception error) => throw error;
+                    public void OnCompleted() { }
+                }
+            }
+            """;
+        var result = RunWithPath(source, WindowsPath);
+        await result.CompilationSucceeds();
+        var dispatch = result.GeneratedSources["WhenChangedDispatch.g.cs"];
+        await Assert.That(dispatch).Contains("callerLineNumber == 42");
+        await Assert.That(dispatch).DoesNotContain("private/work");
+        var (assembly, context) = TestHelper.EmitAndLoad(result);
+        try
+        {
+            var run = assembly.GetType("Quote")!.GetMethod("Run", BindingFlags.Public | BindingFlags.Static)!;
+            await Assert.That((bool)run.Invoke(null, null)!).IsTrue();
+        }
+        finally
+        {
+            context.Unload();
+        }
+    }
+
     /// <summary>A chained call written across lines, in a file with a Windows path, dispatches at run time.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]

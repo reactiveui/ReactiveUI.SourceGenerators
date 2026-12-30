@@ -12,6 +12,7 @@ namespace ReactiveUI.Binding.Documentation.Bindings;
 /// compiler generates (<c>TodoHeadingView.g.cs</c>), the way <c>x:Name="TitleLabel"</c> declares one.
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("TodoHeadingView: ViewModel = {ViewModel}")]
+[ExcludeFromViewRegistration]
 public sealed partial class TodoHeadingView : ObservableObject, IViewFor<TodoListViewModel>
 {
     /// <summary>Gets or sets the view model the view shows.</summary>

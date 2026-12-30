@@ -11,6 +11,7 @@ namespace ReactiveUI.Binding.Documentation.Threading;
 
 /// <summary>The transfer screen as a WPF window: the amount box, the reference box, the send button and the labels for validation and the receipt.</summary>
 [System.Diagnostics.DebuggerDisplay("WpfTransferWindow: ViewModel = {ViewModel}")]
+[ViewContract("WPF")]
 public sealed class WpfTransferWindow : Window, IViewFor<TransferViewModel>
 {
     /// <summary>Gets or sets the view model the window shows.</summary>

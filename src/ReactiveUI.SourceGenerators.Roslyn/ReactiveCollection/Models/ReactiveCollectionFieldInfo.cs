@@ -11,16 +11,10 @@ namespace ReactiveUI.SourceGenerators.Models;
 /// <param name="TypeNameWithNullabilityAnnotations">The property's fully qualified type name.</param>
 /// <param name="FieldName">The source field name.</param>
 /// <param name="PropertyName">The generated property name.</param>
-/// <param name="Initializer">The source field initializer, when present.</param>
-/// <param name="IsReferenceTypeOrUnconstrainedTypeParameter">Whether the field type permits null.</param>
-/// <param name="IncludeMemberNotNullOnSetAccessor">Whether a member-not-null annotation is required.</param>
 /// <param name="ForwardedAttributes">Attributes copied to the generated property.</param>
 internal sealed record ReactiveCollectionFieldInfo(
     TargetInfo TargetInfo,
     string TypeNameWithNullabilityAnnotations,
     string FieldName,
     string PropertyName,
-    string? Initializer,
-    bool IsReferenceTypeOrUnconstrainedTypeParameter,
-    bool IncludeMemberNotNullOnSetAccessor,
     EquatableArray<string> ForwardedAttributes);

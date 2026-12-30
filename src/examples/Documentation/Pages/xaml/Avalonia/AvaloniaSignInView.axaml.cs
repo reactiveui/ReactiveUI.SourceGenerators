@@ -11,6 +11,7 @@ namespace ReactiveUI.Binding.Documentation.Xaml;
 /// binding generator reads the view to bind them.
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("AvaloniaSignInView: ViewModel = {ViewModel}")]
+[ViewContract("Avalonia")]
 public partial class AvaloniaSignInView : UserControl, IViewFor<SignInViewModel>
 {
     /// <summary>Initializes a new instance of the <see cref="AvaloniaSignInView"/> class.</summary>

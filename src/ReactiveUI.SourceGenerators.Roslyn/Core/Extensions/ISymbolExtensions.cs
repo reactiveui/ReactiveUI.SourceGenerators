@@ -13,7 +13,7 @@ namespace ReactiveUI.SourceGenerators.Extensions;
 internal static class ISymbolExtensions
 {
     /// <summary>The fully qualified format with nullable reference type annotations, built once rather than per call.</summary>
-    private static readonly SymbolDisplayFormat FullyQualifiedWithNullabilityFormat =
+    internal static readonly SymbolDisplayFormat FullyQualifiedWithNullabilityFormat =
         SymbolDisplayFormat.FullyQualifiedFormat.AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
 
     /// <summary>Provides extension members for symbols.</summary>

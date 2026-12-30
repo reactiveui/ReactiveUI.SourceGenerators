@@ -17,9 +17,14 @@ namespace TestNs
             [global::System.Diagnostics.CodeAnalysis.MemberNotNull("_firstName")]
             set
             {
-                this.RaiseAndSetIfChanged(ref _firstName, value);
-                this.RaisePropertyChanged(nameof(FullName));
-                this.RaisePropertyChanged(nameof(DisplayName));
+                if (!global::System.Collections.Generic.EqualityComparer<string?>.Default.Equals(_firstName, value))
+                {
+                    this.RaisePropertyChanging();
+                    _firstName = value;
+                    this.RaisePropertyChanged();
+                    this.RaisePropertyChanged("FullName");
+                    this.RaisePropertyChanged("DisplayName");
+                }
             }
         }
 
@@ -31,9 +36,14 @@ namespace TestNs
             [global::System.Diagnostics.CodeAnalysis.MemberNotNull("_lastName")]
             set
             {
-                this.RaiseAndSetIfChanged(ref _lastName, value);
-                this.RaisePropertyChanged(nameof(FullName));
-                this.RaisePropertyChanged(nameof(DisplayName));
+                if (!global::System.Collections.Generic.EqualityComparer<string?>.Default.Equals(_lastName, value))
+                {
+                    this.RaisePropertyChanging();
+                    _lastName = value;
+                    this.RaisePropertyChanged();
+                    this.RaisePropertyChanged("FullName");
+                    this.RaisePropertyChanged("DisplayName");
+                }
             }
         }
     }

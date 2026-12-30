@@ -15,4 +15,7 @@ internal enum CanExecuteTypeInfo
 
     /// <summary>A field that provides an observable Boolean value.</summary>
     FieldObservable = 2,
+
+    /// <summary>An instance property followed through ReactiveUI.Binding notifications.</summary>
+    BooleanProperty = 3,
 }

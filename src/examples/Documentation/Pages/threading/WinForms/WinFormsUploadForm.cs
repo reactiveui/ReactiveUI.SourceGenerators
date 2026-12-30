@@ -11,6 +11,7 @@ namespace ReactiveUI.Binding.Documentation.Threading;
 
 /// <summary>The storage upload screen as a Windows Forms form: the progress bar of the running upload.</summary>
 [System.Diagnostics.DebuggerDisplay("WinFormsUploadForm: ViewModel = {ViewModel}")]
+[ViewContract("WinForms")]
 public sealed class WinFormsUploadForm : Form, IViewFor<StorageBrowserViewModel>
 {
     /// <summary>Gets or sets the view model the form shows.</summary>

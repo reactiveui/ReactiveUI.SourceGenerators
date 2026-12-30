@@ -10,6 +10,7 @@ namespace ReactiveUI.Binding.Documentation.Threading;
 
 /// <summary>The transfer screen as an Avalonia view: the amount box, the send button and the label for validation.</summary>
 [System.Diagnostics.DebuggerDisplay("AvaloniaTransferView: ViewModel = {ViewModel}")]
+[ViewContract("Avalonia")]
 public sealed class AvaloniaTransferView : UserControl, IViewFor<TransferViewModel>
 {
     /// <summary>Gets or sets the view model the view shows.</summary>

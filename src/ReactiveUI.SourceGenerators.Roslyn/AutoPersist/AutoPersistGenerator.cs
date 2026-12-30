@@ -73,18 +73,50 @@ public sealed class AutoPersistGenerator : IIncrementalGenerator
         {
             token.ThrowIfCancellationRequested();
 
-            if (member is not IPropertySymbol { IsStatic: false, DeclaredAccessibility: Accessibility.Public } property)
-            {
-                continue;
-            }
-
-            if (HasAttribute(property, DataMemberAttributeName))
+            if (member is IPropertySymbol { IsStatic: false, DeclaredAccessibility: Accessibility.Public } property
+                && property.HasAttributeWithFullyQualifiedMetadataName(DataMemberAttributeName))
             {
                 propertyNames.Add(property.Name);
+            }
+            else if (member is IFieldSymbol { IsStatic: false, IsImplicitlyDeclared: false } field
+                     && field.HasAttributeWithFullyQualifiedMetadataName(AttributeDefinitions.ReactiveAttributeType)
+                     && (field.HasAttributeWithFullyQualifiedMetadataName(DataMemberAttributeName) || ForwardsDataMember(field, context.SemanticModel.Compilation, token)))
+            {
+                // The property is written by a sibling generator and has no symbol in this compilation.
+                propertyNames.Add(field.GetGeneratedPropertyName());
             }
         }
 
         return new(TargetInfo.From(classSymbol), hasDataContract, propertyNames.ToEquatableArray());
+    }
+
+    /// <summary>Resolves property-targeted attributes in the file declaring the field, including its aliases.</summary>
+    /// <param name="field">The reactive field whose property will receive the attributes.</param>
+    /// <param name="compilation">The compilation containing all parts of the type.</param>
+    /// <param name="token">Cancels syntax and symbol lookup.</param>
+    /// <returns>Whether the generated property has an explicit data member attribute.</returns>
+    private static bool ForwardsDataMember(IFieldSymbol field, Compilation compilation, CancellationToken token)
+    {
+        var declaration = (FieldDeclarationSyntax)field.DeclaringSyntaxReferences[0].GetSyntax(token).Parent!.Parent!;
+        foreach (var list in declaration.AttributeLists)
+        {
+            if (list.Target?.Identifier.IsKind(SyntaxKind.PropertyKeyword) != true)
+            {
+                continue;
+            }
+
+            var model = compilation.GetSemanticModel(declaration.SyntaxTree);
+            foreach (var attribute in list.Attributes)
+            {
+                if (model.GetSymbolInfo(attribute, token).TryGetAttributeTypeSymbol(out var type)
+                    && type.HasFullyQualifiedMetadataName(DataMemberAttributeName))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Checks whether a type or any of its base types carries the specified attribute.</summary>
@@ -95,25 +127,7 @@ public sealed class AutoPersistGenerator : IIncrementalGenerator
     {
         for (var current = typeSymbol; current is not null; current = current.BaseType)
         {
-            if (HasAttribute(current, attributeMetadataName))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /// <summary>Checks whether a symbol directly carries the specified attribute.</summary>
-    /// <param name="symbol">The symbol to inspect.</param>
-    /// <param name="attributeMetadataName">The full metadata name of the attribute.</param>
-    /// <returns><see langword="true"/> if found; otherwise <see langword="false"/>.</returns>
-    private static bool HasAttribute(ISymbol symbol, string attributeMetadataName)
-    {
-        foreach (var attribute in symbol.GetAttributes())
-        {
-            // C# gives an attribute that does not resolve an error type, never a null class.
-            if (attribute.AttributeClass!.ToDisplayString() == attributeMetadataName)
+            if (current.HasAttributeWithFullyQualifiedMetadataName(attributeMetadataName))
             {
                 return true;
             }
@@ -155,7 +169,7 @@ public sealed class AutoPersistGenerator : IIncrementalGenerator
         else
         {
             _ = writer.EndLine().OpenBlock();
-            foreach (var name in info.PersistablePropertyNames)
+            foreach (var name in info.PersistablePropertyNames.AsSpan())
             {
                 _ = writer.Append(SymbolDisplay.FormatLiteral(name, quote: true)).Line(",");
             }

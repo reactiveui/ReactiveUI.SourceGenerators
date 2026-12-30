@@ -16,22 +16,36 @@ namespace TestNs
             [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
             public global::System.Collections.ObjectModel.ObservableCollection<string>? InnerCollection
             {
-                get => _innerCollection;
+                get
+                {
+                    if (_innerCollectionCollectionChangedHandler is null)
+                    {
+                        _innerCollectionCollectionChangedHandler = (_, _) => this.RaisePropertyChanged(nameof(InnerCollection));
+                        if (_innerCollection != null)
+                        {
+                            _innerCollection.CollectionChanged += _innerCollectionCollectionChangedHandler;
+                        }
+                    }
+                    return _innerCollection;
+                }
                 set
                 {
-                    var handler = _innerCollectionCollectionChangedHandler ??= (_, _) => this.RaisePropertyChanged(nameof(InnerCollection));
-                    if (_innerCollection != null)
+                    var previous = InnerCollection;
+                    if (global::System.Object.ReferenceEquals(previous, value))
                     {
-                        _innerCollection.CollectionChanged -= handler;
+                        return;
+                    }
+                    if (previous != null)
+                    {
+                        previous.CollectionChanged -= _innerCollectionCollectionChangedHandler;
                     }
 
-                    _innerCollection = value;
-                    this.RaisePropertyChanged(nameof(InnerCollection));
-
+                    this._innerCollection = value;
                     if (value != null)
                     {
-                        value.CollectionChanged += handler;
+                        value.CollectionChanged += _innerCollectionCollectionChangedHandler;
                     }
+                    this.RaisePropertyChanged(nameof(InnerCollection));
                 }
             }
         }

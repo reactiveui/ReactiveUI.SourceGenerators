@@ -5,7 +5,6 @@
 using Microsoft.CodeAnalysis.CSharp;
 using ReactiveUI.Binding.Analyzer.Analyzers;
 using ReactiveUI.Binding.Analyzer.Tests.Helpers;
-using ReactiveUI.Binding.SourceGenerators.Helpers;
 
 namespace ReactiveUI.Binding.Analyzer.Tests;
 
@@ -123,22 +122,17 @@ public class DispatchReachAnalyzerTests
         await Assert.That(diagnostics.Any(static d => d.Id == DiagnosticId)).IsFalse();
     }
 
-    /// <summary>
-    /// The reach of a dispatch overload decides nothing where the call site is claimed outright, so a build
-    /// that lists the generated namespace is not warned - on the compiler that can honour the listing. On one
-    /// that cannot, the overloads are still what serves the call and the warning stands.
-    /// </summary>
+    /// <summary>Pre-C# 10 callers still use namespace lookup even if the build opts into interceptors.</summary>
     /// <returns>A task representing the asynchronous test operation.</returns>
     [Test]
-    public async Task ListingTheGeneratedNamespace_IsReportedOnlyWhereInterceptionCannotBeHonoured()
+    public async Task ListingTheGeneratedNamespace_StillReportsUnreachableLegacyCalls()
     {
         var diagnostics = await AnalyzerTestHelper.GetDiagnosticsAsync<DispatchReachAnalyzer>(
             SourceIn(UnrelatedNamespace, GrantsInternals),
             AnalyzerTestHelper.InterceptingParseOptionsFor(LanguageVersion.CSharp7_3),
             RootNamespace);
 
-        await Assert.That(diagnostics.Any(static d => d.Id == DiagnosticId))
-            .IsEqualTo(!InterceptableLocationReader.IsSupported);
+        await Assert.That(diagnostics.Any(static d => d.Id == DiagnosticId)).IsTrue();
     }
 
     /// <summary>

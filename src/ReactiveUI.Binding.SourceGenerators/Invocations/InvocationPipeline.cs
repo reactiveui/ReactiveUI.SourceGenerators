@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System.Runtime.CompilerServices;
 using Microsoft.CodeAnalysis;
 using ReactiveUI.Binding.SourceGenerators.CodeGeneration;
 using ReactiveUI.Binding.SourceGenerators.Models;
@@ -23,32 +24,15 @@ internal static class InvocationPipeline
     /// <param name="languageFeatures">The consumer compilation's C# language-feature snapshot.</param>
     /// <param name="hintName">The name of the file the emitter's output is added as.</param>
     /// <param name="emit">Produces the file's text, or null when this API claimed no call site.</param>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static void Register<TInvocation>(
         in IncrementalGeneratorInitializationContext context,
         IncrementalValuesProvider<TInvocation> invocations,
         IncrementalValueProvider<LanguageFeatures> languageFeatures,
         string hintName,
         Func<TInvocation[], ClassBindingInfo[], LanguageFeatures, string?> emit)
-        where TInvocation : IClaimableCallSite
-    {
-        var combined = invocations.Collect().Combine(languageFeatures);
-
-        context.RegisterSourceOutput(
-            combined,
-            (ctx, data) =>
-            {
-                var source = HostedCallSiteEmitter.Compose(
-                    RoslynArray.Unwrap(data.Left),
-                    data.Right,
-                    (calls, features) => emit(calls, [], features));
-                if (source is null)
-                {
-                    return;
-                }
-
-                CodeGeneratorHelpers.AddGeneratedSource(ctx, hintName, source, data.Right);
-            });
-    }
+        where TInvocation : IClaimableCallSite =>
+        Register(in context, invocations, languageFeatures, hintName, (calls, features) => emit(calls, [], features));
 
     /// <summary>Registers a pipeline whose emitter reads only the call sites.</summary>
     /// <typeparam name="TInvocation">The per-call-site model this API extracts.</typeparam>
@@ -75,7 +59,11 @@ internal static class InvocationPipeline
             combined,
             (ctx, data) =>
             {
-                var source = HostedCallSiteEmitter.Compose(RoslynArray.Unwrap(data.Left), data.Right, emit);
+                var calls = RoslynArray.Unwrap(data.Left);
+                var source = HostedCallSiteEmitter.Compose(
+                    data.Right.SupportsCallerArgExpr ? calls : DistinctLocations(calls),
+                    data.Right,
+                    emit);
                 if (source is null)
                 {
                     return;
@@ -83,5 +71,33 @@ internal static class InvocationPipeline
 
                 CodeGeneratorHelpers.AddGeneratedSource(ctx, hintName, source, data.Right);
             });
+    }
+
+    /// <summary>Eliminates duplicate file-and-line workers without losing conflicting selectors or distinct locations.</summary>
+    /// <typeparam name="TInvocation">A value-equatable call-site model including its mapped location.</typeparam>
+    /// <param name="calls">The extracted calls for one API.</param>
+    /// <returns>The same array when all calls are distinct, or the first occurrence of each call.</returns>
+    private static TInvocation[] DistinctLocations<TInvocation>(TInvocation[] calls)
+    {
+        if (calls.Length < 2)
+        {
+            return calls;
+        }
+
+        var seen = new HashSet<TInvocation>();
+        List<TInvocation>? kept = null;
+        for (var i = 0; i < calls.Length; i++)
+        {
+            if (seen.Add(calls[i]))
+            {
+                kept?.Add(calls[i]);
+            }
+            else
+            {
+                kept ??= [with(calls.Length), .. calls.AsSpan(0, i)];
+            }
+        }
+
+        return kept?.ToArray() ?? calls;
     }
 }

@@ -87,8 +87,10 @@ namespace ReactiveUI.SourceGenerators
     {
         public ReactiveCommandAttribute() { }
         public ReactiveUI.SourceGenerators.PropertyAccessModifier AccessModifier { get; set; }
+        public bool AwaitValueTask { get; set; }
         public string? BackgroundScheduler { get; set; }
         public string? CanExecute { get; set; }
+        public string? Name { get; set; }
         public string? OutputScheduler { get; set; }
         public bool RunInBackground { get; set; }
     }

@@ -25,6 +25,7 @@ internal static class AnalyzerFuzzHarness
     private static readonly ImmutableArray<DiagnosticAnalyzer> Analyzers =
     [
         new ReactiveAttributeMisuseAnalyzer(),
+        new ReactiveFieldAnalyzer(),
         new ReactiveCommandAnalyzer(),
         new ControlHostAnalyzer(),
         new PropertyToReactiveFieldAnalyzer(),
@@ -36,7 +37,12 @@ internal static class AnalyzerFuzzHarness
     ];
 
     /// <summary>Every code fix of the attribute family.</summary>
-    private static readonly CodeFixProvider[] Fixers = [new PropertyToReactiveFieldCodeFixProvider(), new ReactiveAttributeMisuseCodeFixProvider()];
+    private static readonly CodeFixProvider[] Fixers =
+    [
+        new PropertyToReactiveFieldCodeFixProvider(),
+        new ReactiveAttributeMisuseCodeFixProvider(),
+        new ReactiveFieldCodeFixProvider(),
+    ];
 
     /// <summary>Samples programs and checks each one with <see cref="VerifyAsync"/>.</summary>
     /// <param name="programs">The program generator.</param>

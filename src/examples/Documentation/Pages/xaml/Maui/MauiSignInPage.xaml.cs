@@ -11,6 +11,7 @@ namespace ReactiveUI.Binding.Documentation.Xaml;
 /// generator reads the page to bind them.
 /// </summary>
 [System.Diagnostics.DebuggerDisplay("MauiSignInPage: ViewModel = {ViewModel}")]
+[ViewContract("MAUI")]
 public partial class MauiSignInPage : ContentPage, IViewFor<SignInViewModel>
 {
     /// <summary>Initializes a new instance of the <see cref="MauiSignInPage"/> class.</summary>

@@ -1014,6 +1014,7 @@ internal static class BindingEmitterHelpers
     {
         var extraArguments = FormatDispatchArguments(api, group);
 
+        var callerPaths = CallerPath.Resolve(group.Invocations);
         for (var i = 0; i < group.Invocations.Length; i++)
         {
             var inv = group.Invocations[i];
@@ -1021,7 +1022,7 @@ internal static class BindingEmitterHelpers
                 sb,
                 i,
                 inv.CallerLineNumber,
-                inv.CallerFilePath,
+                callerPaths[i],
                 api.WorkerMethodPrefix + BindingMethodSuffix(inv),
                 api.WorkerArguments + extraArguments);
         }

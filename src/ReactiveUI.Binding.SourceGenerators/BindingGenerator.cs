@@ -437,8 +437,7 @@ public class BindingGenerator : IIncrementalGenerator
                 // An interceptor claims its call site outright, so where one can be emitted there is no namespace
                 // for lookup to reach and no import to scope. Each intercepting file declares its own file-local
                 // interception attribute, which needs C# 11.
-                var supportsInterceptors = InterceptableLocationReader.IsInterceptionEnabled(parseOptions)
-                    && languageVersion >= LanguageVersion.CSharp11;
+                var supportsInterceptors = InterceptableLocationReader.IsInterceptionEnabled(parseOptions);
                 var (generatedNamespace, generatedClassName) =
                     SelectGeneratedPlacement(configOptions, compilation, supportsInterceptors, supportsGlobalUsings, sharedNamespace);
 

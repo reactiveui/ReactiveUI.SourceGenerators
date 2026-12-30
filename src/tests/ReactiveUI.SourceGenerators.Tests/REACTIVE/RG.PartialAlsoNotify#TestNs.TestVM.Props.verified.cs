@@ -16,8 +16,13 @@ namespace TestNs
             get => _test4;
             set
             {
-                this.RaiseAndSetIfChanged(ref _test4, value);
-                this.RaisePropertyChanged(nameof(OtherNotifyProperty));
+                if (!global::System.Collections.Generic.EqualityComparer<int>.Default.Equals(_test4, value))
+                {
+                    this.RaisePropertyChanging();
+                    _test4 = value;
+                    this.RaisePropertyChanged();
+                    this.RaisePropertyChanged("OtherNotifyProperty");
+                }
             }
         }
     }

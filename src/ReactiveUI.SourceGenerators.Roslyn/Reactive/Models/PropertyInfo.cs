@@ -14,6 +14,7 @@ namespace ReactiveUI.SourceGenerators.Models;
 /// <param name="IsReferenceTypeOrUnconstrainedTypeParameter">Whether the property type is nullable-reference compatible.</param>
 /// <param name="IncludeMemberNotNullOnSetAccessor">Whether the setter should have a <c>MemberNotNull</c> attribute.</param>
 /// <param name="ForwardedAttributes">The attributes copied to the generated property.</param>
+/// <param name="GetAccessModifier">The getter with any narrower visibility from the partial declaration.</param>
 /// <param name="SetAccessModifier">The generated setter's access modifier.</param>
 /// <param name="Inheritance">The generated property's inheritance modifier.</param>
 /// <param name="UseRequired">The generated property's required modifier.</param>
@@ -29,6 +30,7 @@ internal sealed record PropertyInfo(
     bool IsReferenceTypeOrUnconstrainedTypeParameter,
     bool IncludeMemberNotNullOnSetAccessor,
     EquatableArray<string> ForwardedAttributes,
+    string GetAccessModifier,
     string SetAccessModifier,
     string Inheritance,
     string UseRequired,

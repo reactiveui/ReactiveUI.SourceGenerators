@@ -115,8 +115,7 @@ internal static class ObservationExtractor
             ? GenericResult.TypeParameterName
             : ComputeReturnTypeFullName(methodSymbol, propertyPaths, hasSelector);
 
-        var filePath = invocation.SyntaxTree.FilePath;
-        var lineNumber = SyntaxHelpers.CallerLineNumber(invocation, ct);
+        var (filePath, lineNumber) = SyntaxHelpers.CallerLocation(invocation, ct);
 
         return new(
             filePath,

@@ -359,6 +359,15 @@ Every `Unsafe` overload carries `[RequiresUnreferencedCode]`. The plain overload
 RXUIBIND021 reports every plain call that nothing was generated for, whatever the reason. RXUIBIND001, RXUIBIND006,
 RXUIBIND009 and RXUIBIND022 name some of the reasons.
 
+When the compiler supplies the file and line as the dispatch key, put calls with different selectors to the
+same overload on separate lines. RXUIBIND023 points to the conflicting calls. A code fix splits adjacent
+statements when it can do so safely. For paths mapped with `#line`, the generated test uses enough of each
+path to distinguish files with the same name.
+
+Two calls such as `model.WhenChanged(x => x.Name)` and `model.WhenChanged(person => person.Name)` can share
+the same generated observation method. Each subscription still receives its own values and can be disposed
+independently.
+
 The `Unsafe` overloads take the path as an expression tree, `Expression<Func<TSource, TValue>>`, because reflection
 needs the tree to find the members. An expression tree does not convert to a delegate, so a stored expression only
 compiles against an `Unsafe` overload.
@@ -384,7 +393,7 @@ follows its rules for what each one writes, so these members bind like any other
 | `[Reactive]` on a partial property | The property you declared. |
 | `[ReactiveCollection]` on a field | A public read-write property, named the same way. |
 | `[BindableDerivedList]` on a field | A read-only property, named the same way, with the accessibility `AccessModifier` gives it. |
-| `[ReactiveCommand]` on a method | A `ReactiveCommand<TInput, TOutput>` property named from the method, with `Async` dropped and `Command` added. |
+| `[ReactiveCommand]` on a method | A `ReactiveCommand<TInput, TOutput>` property. An explicit `Name` supplies the whole name. The default drops `Async` for awaited methods and adds `Command`. Set `AwaitValueTask = true` to bind the awaited result. |
 | `[IReactiveObject]` on a class | The class implements `IReactiveObject`, so its properties raise change notifications. |
 
 ```csharp
@@ -403,8 +412,9 @@ profile.WhenAnyValue(x => x.DisplayName);                  // generated
 view.BindCommand(profile, x => x.SaveCommand, v => v.Save); // generated
 ```
 
-A member any other source generator adds is not seen. RXUIBIND021 reports each call that binds one, because the call
-throws when it runs. Declare the member yourself as a partial property, or call the `Unsafe` overload.
+Another generator's output is invisible during binding discovery. RXUIBIND021 points to the missing member
+even when a supported call in the same file uses the same overload. Declare the member in source as a partial
+property, or use the `Unsafe` overload where reflection is available.
 
 ### Observing from code a generator writes
 
@@ -690,12 +700,18 @@ The attribute takes these options.
 | Option | Effect |
 |--------|--------|
 | `InitialValue` | What the property returns until you assign its helper. For a `string` property it is the value, such as `"none"`. For any other type it is a C# expression, such as `"1.5d"`, evaluated once. A non-nullable `string` property with no initial value returns `string.Empty`. |
+| `InitialValueMember` | The name of an accessible static field, readable property or parameterless method on the declaring type or a base type. Its value is read once per instance. Choose this option or `InitialValue`. |
 | `ReadOnly` | Makes the helper field `readonly`, so only a constructor can assign it. |
 | `UseProtected` | Makes the helper field `protected` rather than `private`, so a derived type can assign it. |
 
 ```csharp
 [ObservableAsProperty(InitialValue = "Loading", ReadOnly = true)]
 public partial string Status { get; }
+
+private static int DefaultCount => 10;
+
+[ObservableAsProperty(InitialValueMember = nameof(DefaultCount))]
+public partial int Count { get; }
 ```
 
 ReactiveUI's older source generator also accepted `[ObservableAsProperty]` on a field, on a method that returns an
@@ -772,6 +788,11 @@ var full = ViewLocator.GetCurrent().ResolveView(vm);
 1. The generated lookup. It is a type switch with no reflection.
 2. A mapping you added at run time with `Map<TViewModel, TView>()`.
 3. The service locator, `Splat.AppLocator.Current`. Only the generic `ResolveView<T>` and `ResolveViewUnsafe` ask it.
+
+The most recently registered assembly gets the first lookup. Within an assembly, a view for a derived model
+is tried before one for its base type. The base view remains available as a fallback. If two views target the
+same model and contract, give each a different contract or mark a view you construct yourself with
+`[ExcludeFromViewRegistration]`.
 
 `ResolveView` with a view model held as an `object` stops after the mappings. Asking the service locator would close
 `IViewFor<>` over the view model's runtime type, which an ahead-of-time build cannot do. So a view registered only as
@@ -971,8 +992,11 @@ The analyzer ships inside the runtime packages. It reports these diagnostics.
 | RXUIBIND018 | Warning | `[ObservableAsProperty]` marks something other than a partial get-only instance property, so nothing is generated. For a field, a method or an observable property, a code fix rewrites it as a partial property (C# 13). |
 | RXUIBIND019 | Warning | A method marked `[ObservableAsProperty]` takes parameters, so it cannot supply a property's values. |
 | RXUIBIND020 | Info | A view is registered as `IViewFor<T>` in the service locator, and this project has no generated view and no `Map` for `T`. `ResolveView` with a view model held as an `object` does not find it. Add it with `Map`, or call `ResolveViewUnsafe`. |
-| RXUIBIND021 | Warning | Nothing was generated for the call, so it throws when it runs. A lambda the generator cannot read, or a member another source generator adds, are common causes. Name each member directly, declare a generated member as a partial property, or call the `Unsafe` overload. |
+| RXUIBIND021 | Error or warning | No generated implementation matches this call. A member supplied only by another generator produces a warning. Declare that member as a partial property so the binding generator can see it. |
 | RXUIBIND022 | Error | The selector is not a property path: it has a statement body, computes a value, reads something other than its own parameter, or puts `?.` ahead of a plain value. Write one expression that reads properties from the parameter. |
+| RXUIBIND023 | Error | File and line dispatch cannot distinguish the selectors. Put the conflicting calls on separate lines. |
+| RXUIBIND024 | Warning | Two views in one assembly share a model and contract. Use a different contract or exclude one from registration. |
+| RXUIBIND025 | Error | The initial value is invalid or cannot be converted to the property type. Check the expression, the static member and its accessibility. |
 
 The package's build targets report one error of their own.
 

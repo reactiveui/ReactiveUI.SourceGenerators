@@ -20,7 +20,7 @@ jobs:
       actions: write # delete the per-OS coverage artifacts after the merge
       pull-requests: write # post the Snyk summary comment
       security-events: write # upload the CodeQL results
-    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@7b6d4d8e912a0f5a1af799a0faeff0fe578e0b67 # main
+    uses: reactiveui/actions-common/.github/workflows/workflow-common-setup-and-build.yml@4b9228be72dacbf00a4648cafa4946b92f9fa853 # main
     with:
       configuration: Release
       productNamespacePrefix: "ReactiveUI"
@@ -30,9 +30,6 @@ jobs:
       installWorkloads: true
       # ReactiveUI.Binding.Apple.Tests runs the key-value observing and AppKit types, which need a macOS runner.
       # detect-changes turns the macOS leg on because that project declares the macOS target frameworks.
-      # The .NET 11 macOS SDK builds apps with Xcode 27.2, which only the xcode-27 image carries.
-      macosRunner: xcode-27
-      xcodeVersion: "27.2"
       sonarProjectKey: ReactiveUI.Binding.SourceGenerators
       sonarOrganization: reactiveui
       sonarExclusions: '**/tests/**,**/benchmarks/**,**/TestResults/**'
@@ -56,16 +53,45 @@ jobs:
   trimmed:
     uses: ./.github/workflows/trimmed.yml
 
+  windows-examples:
+    name: Run the Windows binding examples
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6
+        with:
+          dotnet-version: 11.0.x
+      - run: dotnet workload restore examples/Platforms/PlatformBindingsVerification/PlatformBindingsVerification.csproj
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net47
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net471
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net472
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net48
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net481
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net10.0
+      - run: dotnet run --project examples/Platforms/ToPropertyVerification -c Release -f net11.0
+      - run: dotnet run --project examples/Platforms/PlatformBindingsVerification -c Release -f net10.0-windows10.0.19041.0 -- --verify
+      # The shared MAUI models pull in the Windows App SDK. Carry its runtime with the sample
+      # so startup never waits for an interactive installation prompt on a clean runner.
+      - name: Run the WPF threading example
+        timeout-minutes: 10
+        run: dotnet run --project examples/Documentation/Pages/threading -c Release -f net10.0-windows10.0.19041.0 -p:Platform=x64 -p:WindowsAppSDKSelfContained=true -v minimal
+
   # The branch ruleset requires only this check. It waits for every other job and fails when any of them
   # failed or was cancelled, so skipped jobs and matrix legs count correctly and a new job needs no ruleset change.
   ci-result:
     name: ci-result
     if: always()
-    needs: [build, native-aot, trimmed]
+    needs: [build, native-aot, trimmed, windows-examples]
     runs-on: ubuntu-latest
     permissions: {}
     steps:
       - name: Require every job
-        uses: reactiveui/actions-common/.github/actions/ci-result@7b6d4d8e912a0f5a1af799a0faeff0fe578e0b67 # main
+        uses: reactiveui/actions-common/.github/actions/ci-result@4b9228be72dacbf00a4648cafa4946b92f9fa853 # main
         with:
           needs: ${{ toJSON(needs) }}

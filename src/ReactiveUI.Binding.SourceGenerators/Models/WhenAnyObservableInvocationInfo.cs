@@ -34,8 +34,11 @@ internal sealed record WhenAnyObservableInvocationInfo(
     bool HasSelector,
     EquatableArray<string> ExpressionTexts,
     InterceptorLocation Interceptor,
-    GenericResult GenericResult) : IClaimableCallSite
+    GenericResult GenericResult) : IObservationCallSite
 {
+    /// <inheritdoc/>
+    bool IObservationCallSite.IsBeforeChange => false;
+
     /// <summary>
     /// Gets or initializes the class the call's generated code is declared in, when only that class can name the
     /// call's types. Null when generated code can name them from its own class.

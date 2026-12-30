@@ -61,7 +61,8 @@ For .NET Framework 4.8 and older, add [Polyfill](https://github.com/SimonCropp/P
 | `[BindableDerivedList]` | A derived list for a `ReadOnlyObservableCollection<T>` field |
 | `[ReactiveCollection]` | Change notifications for an `ObservableCollection<T>` field |
 | `[RoutedControlHost]`, `[ViewModelControlHost]` | WinForms hosts that show the view for a view model |
-| `[RegisterView]`, `[RegisterView<T>]` | Reflection-free view registration. From C# 9 each assembly registers its views as it loads; otherwise each gets its own `RegisterGeneratedViewsFrom{Assembly}(IReactiveUIBuilder)` extension method || `[AutoPersist]` | A static `AutoPersistMetadata` property capturing `[DataContract]` / `[DataMember]` metadata at compile time |
+| `[RegisterView]`, `[RegisterView<T>]` | Reflection-free view registration. From C# 9 each assembly registers its views as it loads. Earlier versions get a `RegisterGeneratedViewsFrom{Assembly}(IReactiveUIBuilder)` extension method. |
+| `[AutoPersist]` | A static `AutoPersistMetadata` property that lists the data members declared on the type, including generated reactive properties. |
 | `[ReactiveValidation]` | A `ConfigureValidation()` method wiring DataAnnotations attributes onto `ReactiveProperty<T>` properties without reflection |
 | `[WireUpControls]`, `[WireUpResource]`, `[IgnoreResource]` | A compile-time `WireUpControls()` / `WireUpControls(View)` method for Android using `FindViewById<T>(Resource.Id.*)`; nothing in a build without Android |
 
@@ -121,11 +122,21 @@ private string _third;
 private string _fourth;
 ```
 
+Write through the generated property so observers receive changes. RXUISG0027 points to direct field writes and
+offers to use the property when its setter is accessible. An equal assignment raises no notifications. On a change,
+the setter reports its own name first and then each distinct dependent property in declaration order. RXUISG0023
+identifies a dependency that does not name a readable instance property.
+
+On a class marked `[AutoPersist]`, both `[DataMember]` and `[property: DataMember]` on a reactive field contribute
+the generated property name. Pass the class's `AutoPersistMetadata` to `AutoPersist`. Inherited properties stay
+outside that list. The [profile draft example](../examples/Documentation/Pages/sourcegenerators/ProfileDraft.cs)
+uses both forms.
+
 ### From a partial property
 
-Partial properties need C# 13 and Visual Studio 17.14 or later. Leave both accessors empty. `virtual`, `override`,
-`required` and a `private` or `protected` set accessor are written on the property itself. C# 14 also allows an
-initializer.
+Partial properties need C# 13 and Visual Studio 17.14 or later. Leave both accessors empty. Declare `required`,
+`new`, `virtual` or `sealed override` on the property and specify the visibility of `get`, `set` or `init` on the
+accessor itself. C# 14 also allows an initializer.
 
 ```csharp
 public partial class MyReactiveClass : ReactiveObject
@@ -137,10 +148,30 @@ public partial class MyReactiveClass : ReactiveObject
 
 ### With other source generators
 
-Roslyn does not order generators, and each one sees the original compilation. Code that one generator writes is
-invisible to the others in the same project. For example, the `System.Text.Json` generator does not see a
-`[JsonPropertyName]` that `[Reactive]` adds. To serialize `[Reactive]` properties with that generator, define the types
-in assembly `A` and the `JsonSerializerContext` in assembly `B`, which references `A`.
+Each generator sees the source you declare. To use `System.Text.Json` source generation in the same project,
+put the JSON attributes directly on a partial property.
+
+```csharp
+using System.Text.Json.Serialization;
+using ReactiveUI.SourceGenerators;
+
+[IReactiveObject]
+public partial class Contact
+{
+    [Reactive]
+    [JsonPropertyName("display_name")]
+    public partial string? Name { get; set; }
+}
+
+[JsonSerializable(typeof(Contact))]
+internal sealed partial class ContactJsonContext : JsonSerializerContext;
+```
+
+Use **Convert to a reactive partial property** on a private reactive field to make the declaration visible
+to both generators. The code fix keeps the generated accessors and forwarded attributes. It leaves the field
+alone when references to its storage remain, a field-only attribute would be lost or the language version
+cannot represent its initializer. For field declarations, put the JSON context in a project that references
+the compiled model.
 
 ## Reactive commands
 
@@ -173,6 +204,30 @@ private IObservable<bool> _canSearch;
 private void Search() { }
 ```
 
+The condition can be a field, readable property or parameterless method that supplies an `IObservable<bool>`.
+Concrete implementations such as `ReactiveProperty<bool>` work too. With a binding runtime that provides
+`ObservedProperty.Create`, a Boolean instance property supplies its current value and subsequent notifications.
+RXUISG0024 identifies an unavailable, ambiguous or incompatible condition. The generator skips that command.
+
+### Naming and asynchronous results
+
+The default name adds `Command` and drops a trailing `Async` for methods the command awaits. Set `Name` to supply
+the entire property name, including any suffix you want. Bindings use that name too. RXUISG0025 points to
+conflicting declarations and RXUISG0026 flags an invalid identifier.
+
+```csharp
+[ReactiveCommand(Name = "Publish", CanExecute = nameof(Reviewed), AwaitValueTask = true)]
+private ValueTask<string> PublishAsync(CancellationToken cancellationToken)
+{
+    cancellationToken.ThrowIfCancellationRequested();
+    return ValueTask.FromResult(FullName);
+}
+```
+
+By default a method returning `ValueTask<T>` publishes the value task itself. `AwaitValueTask = true` makes the
+command publish `T` and route exceptions through `ThrownExceptions`. A method returning a stream publishes its
+elements. A collection of streams remains a single result.
+
 ### Schedulers and background work
 
 `RunInBackground` runs a synchronous method on ReactiveUI's background scheduler. A task-returning method starts with
@@ -202,9 +257,9 @@ private void Hidden() { }
 private void Save() { }
 ```
 
-A `[ReactiveCommand]` method with more than one parameter besides a `CancellationToken` (RXUISG0002), an `async void`
-method (RXUISG0008) and a scheduler name that does not resolve (RXUISG0021) are reported, because the generator skips
-them.
+A command takes at most one input. An awaited method may also take a final `CancellationToken`. RXUISG0002
+flags unsupported signatures, including misplaced tokens, generic methods and by-reference parameters.
+RXUISG0008 reports `async void` and RXUISG0021 reports an unresolved scheduler.
 
 ## Views
 
@@ -240,6 +295,11 @@ public partial class MyReactiveClass : ReactiveObject
     private ObservableCollection<string> _myCollection;
 }
 ```
+
+The first read of a `[ReactiveCollection]` property subscribes to a collection supplied by a field initializer.
+Replacing the collection detaches the old one and subscribes to the replacement before notifying observers.
+Assigning the same instance again leaves the subscription alone. To observe edits that keep the same collection
+reference, listen to the view model's `Changed` stream.
 
 ### `IReactiveObject` for classes that cannot derive from `ReactiveObject`
 
@@ -289,6 +349,11 @@ public partial class MyReactiveClass : ReactiveObject
     public partial string MyProperty { get; }
 }
 ```
+
+Use `[ObservableAsProperty(InitialValueMember = nameof(DraftStatus))]` to read an accessible static field,
+property or parameterless method once per instance before the helper is assigned. Use `InitialValue` for a
+literal string or, for other property types, a C# expression. Choose one option. RXUIBIND025 reports invalid
+initial values at the attribute.
 
 ### Generated code and intercepted calls
 

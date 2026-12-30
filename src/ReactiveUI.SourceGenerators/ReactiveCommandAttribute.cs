@@ -13,7 +13,13 @@ namespace ReactiveUI.SourceGenerators;
 [DebuggerDisplay("ReactiveCommandAttribute: CanExecute = {CanExecute}, RunInBackground = {RunInBackground}, AccessModifier = {AccessModifier}")]
 public sealed class ReactiveCommandAttribute : Attribute
 {
-    /// <summary>Gets or sets the name of the <c>IObservable&lt;bool&gt;</c> member that decides whether the command can execute.</summary>
+    /// <summary>Gets or sets the complete property name. By default the generator adds <c>Command</c> to the method stem.</summary>
+    public string? Name { get; set; }
+
+    /// <summary>Gets or sets a value indicating whether to await a ValueTask and publish its result instead of the awaitable.</summary>
+    public bool AwaitValueTask { get; set; }
+
+    /// <summary>Gets or sets the name of a Boolean stream or a notifying Boolean property that controls execution.</summary>
     public string? CanExecute { get; set; }
 
     /// <summary>Gets or sets the scheduler the command delivers its results on.</summary>
