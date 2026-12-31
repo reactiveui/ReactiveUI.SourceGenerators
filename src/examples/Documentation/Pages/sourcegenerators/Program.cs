@@ -21,6 +21,8 @@ SourceGeneratorsExamples.ObserveFromGeneratedCode();
 
 SourceGeneratorsExamples.TrackReviewCollections();
 
+RegisterViewExamples.FindRegisteredViews();
+
 ProfileEditingExamples.RoundTripContact();
 
 ProfileEditingExamples.ReviewDraft();

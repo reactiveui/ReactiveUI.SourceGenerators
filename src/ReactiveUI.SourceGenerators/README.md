@@ -61,10 +61,37 @@ For .NET Framework 4.8 and older, add [Polyfill](https://github.com/SimonCropp/P
 | `[BindableDerivedList]` | A derived list for a `ReadOnlyObservableCollection<T>` field |
 | `[ReactiveCollection]` | Change notifications for an `ObservableCollection<T>` field |
 | `[RoutedControlHost]`, `[ViewModelControlHost]` | WinForms hosts that show the view for a view model |
-| `[RegisterView]`, `[RegisterView<T>]` | Reflection-free view registration. From C# 9 each assembly registers its views as it loads. Earlier versions get a `RegisterGeneratedViewsFrom{Assembly}(IReactiveUIBuilder)` extension method. |
+| `[RegisterView]`, `[RegisterView<T>]` | Reflection-free view registration with the view locator and with Splat, as `IViewFor<T>`. From C# 9 each assembly registers its views as it loads. Earlier versions get a `RegisterGeneratedViewsFrom{Assembly}(IReactiveUIBuilder)` extension method. |
 | `[AutoPersist]` | A static `AutoPersistMetadata` property that lists the data members declared on the type, including generated reactive properties. |
 | `[ReactiveValidation]` | A `ConfigureValidation()` method wiring DataAnnotations attributes onto `ReactiveProperty<T>` properties without reflection |
 | `[WireUpControls]`, `[WireUpResource]`, `[IgnoreResource]` | A compile-time `WireUpControls()` / `WireUpControls(View)` method for Android using `FindViewById<T>(Resource.Id.*)`; nothing in a build without Android |
+
+## View registration
+
+`[RegisterView]` views are found by `IViewLocator` and by `AppLocator.Current.GetService<IViewFor<T>>()`, under their
+contract. A singleton view is the same instance through both.
+
+```csharp
+[RegisterView]
+public sealed class HomeView : IViewFor<HomeViewModel> { /* ... */ }
+
+IViewFor<HomeViewModel>? view = AppLocator.Current.GetService<IViewFor<HomeViewModel>>();
+```
+
+From C# 9 there is nothing to call. Each assembly registers its views in the current Splat resolver as it loads, and in
+each resolver set later with `AppLocator.SetLocator`.
+
+The last registration for a view model and contract wins, as it does elsewhere in Splat:
+
+- A view you register after the generated one replaces it, in Splat and in `IViewLocator`.
+- When two assemblies register a view for the same view model and contract, the one that loads last wins.
+- The views are registered into a new resolver when you set it. To replace one, register yours after `SetLocator`.
+  This also applies to `UseMicrosoftDependencyResolver`, which sets the resolver.
+- An assembly that loads late registers its views then, over any you registered earlier for the same view model and
+  contract.
+
+A container that is already built takes no more registrations. Set the resolver before you build the container to have
+the views in it. `IViewLocator` finds them either way.
 
 ## Roslyn and Visual Studio support
 

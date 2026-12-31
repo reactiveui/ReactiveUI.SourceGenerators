@@ -2,6 +2,7 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Runtime.CompilerServices;
@@ -20,8 +21,9 @@ namespace ReactiveUI.SourceGenerators;
 /// <remarks>
 /// Every assembly that uses the attribute gets its own registration, so an application can reference any number of
 /// them. From C# 9, on a framework that has <c>ModuleInitializerAttribute</c>, a module initializer hands the views to
-/// ReactiveUI.Binding's <c>DefaultViewLocator</c> and nothing has to be called. Otherwise the assembly gets a builder
-/// extension method whose name carries the assembly's name, such as <c>RegisterGeneratedViewsFromMyApp</c>.
+/// ReactiveUI.Binding's <c>DefaultViewLocator</c> and registers them in Splat as <c>IViewFor&lt;T&gt;</c>, so nothing has
+/// to be called. Otherwise the assembly gets a builder extension method whose name carries the assembly's name, such as
+/// <c>RegisterGeneratedViewsFromMyApp</c>, which registers them in Splat.
 /// </remarks>
 [Generator(LanguageNames.CSharp)]
 public sealed class RegisterViewGenerator : IIncrementalGenerator
@@ -37,6 +39,12 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
 
     /// <summary>The name used for an assembly that has none.</summary>
     private const string AnonymousAssemblyName = "Anonymous";
+
+    /// <summary>The modifiers of every generated member of the module initializer class.</summary>
+    private const string PrivateStatic = "private static ";
+
+    /// <summary>The generated type that remembers resolvers without keeping them alive.</summary>
+    private const string ResolverTable = "global::System.Runtime.CompilerServices.ConditionalWeakTable<object, object>";
 
     /// <summary>The metadata name of the attribute that marks a module initializer.</summary>
     private const string ModuleInitializerAttributeMetadataName = "System.Runtime.CompilerServices.ModuleInitializerAttribute";
@@ -333,14 +341,26 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
         return builder.ToEquatableArray();
     }
 
-    /// <summary>Generates the module initializer that hands this assembly's views to the view locator.</summary>
+    /// <summary>Generates the module initializer that registers this assembly's views.</summary>
     /// <param name="views">The collected view registrations.</param>
     /// <param name="target">The registration target.</param>
     /// <returns>The generated C# source.</returns>
     /// <remarks>
+    /// <para>
     /// The class is internal and sits in a namespace named after the assembly, so no other assembly declares the same
     /// type, even one granted <c>InternalsVisibleTo</c>. Each view asks the service locator first, so a view registered
-    /// there replaces the generated one.
+    /// there after the generated one replaces it.
+    /// </para>
+    /// <para>
+    /// A module initializer runs before the application configures Splat, or long after when an assembly loads late.
+    /// Registering through <c>RegisterResolverCallbackChanged</c> covers the current resolver and every one set later.
+    /// That callback does not run while notifications are suppressed, so the initializer registers directly then.
+    /// </para>
+    /// <para>
+    /// The last registration wins, as in Splat. The callback also runs when a resolver is set again or a resolver scope
+    /// ends, so each assembly remembers the resolvers it has registered in. Registering again would put the generated
+    /// view above one the application registered since.
+    /// </para>
     /// </remarks>
     private static string GenerateModuleInitializerSource(EquatableArray<RegisteredViewInfo> views, in RegisterViewTarget target)
     {
@@ -364,20 +384,24 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
         {
             if (span[i].IsSingleton)
             {
-                _ = writer.Append("private static ").Append(span[i].ViewTypeName).Append("? __singletonView_").Append(i).EndStatement()
+                _ = writer.Append(PrivateStatic).Append(span[i].ViewTypeName).Append("? __singletonView_").Append(i).EndStatement()
                     .BlankLine();
             }
         }
 
-        _ = writer.Summary("Registers the view dispatch function with the view locator.")
-            .Line("[global::System.Runtime.CompilerServices.ModuleInitializer]")
-            .Line("internal static void RegisterViews()")
-            .OpenBlock()
-            .Append(locator).Line(".SetGeneratedViewDispatch(ResolveView);")
-            .CloseBlock()
-            .BlankLine()
-            .Summary("Resolves the view registered for a view model and contract.")
-            .Append("private static ").Append(viewNamespace).Line(".IViewFor? ResolveView(object instance, string contract)")
+        AppendModuleInitializer(writer, locator);
+        AppendServiceRegistrations(writer, span, viewNamespace);
+
+        for (var i = 0; i < span.Length; i++)
+        {
+            if (span[i].IsSingleton)
+            {
+                AppendSingletonAccessor(writer, span[i], i);
+            }
+        }
+
+        _ = writer.Summary("Resolves the view registered for a view model and contract.")
+            .Append(PrivateStatic).Append(viewNamespace).Line(".IViewFor? ResolveView(object instance, string contract)")
             .OpenBlock();
 
         for (var i = 0; i < span.Length; i++)
@@ -417,13 +441,7 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
 
         if (view.IsSingleton)
         {
-            _ = writer.Append("if (__singletonView_").Append(index).Line(" == null)")
-                .OpenBlock()
-                .Append("global::System.Threading.Interlocked.CompareExchange(ref __singletonView_").Append(index)
-                .Append(", new ").Append(view.ViewTypeName).Line("(), null);")
-                .CloseBlock()
-                .BlankLine()
-                .Append("return __singletonView_").Append(index).EndStatement();
+            _ = writer.Append("return GetSingletonView_").Append(index).Line("();");
         }
         else
         {
@@ -433,6 +451,104 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
         _ = writer.CloseBlock()
             .BlankLine();
     }
+
+    /// <summary>Writes the module initializer and the table of resolvers it has registered in.</summary>
+    /// <param name="writer">The writer, at the class's member level.</param>
+    /// <param name="locator">The fully qualified view locator type.</param>
+    private static void AppendModuleInitializer(SourceWriter writer, string locator) =>
+        _ = writer.Summary("The resolvers that hold this assembly's views.")
+            .Append(PrivateStatic).Append("readonly ").Append(ResolverTable).Line(" RegisteredResolvers =")
+            .Indent()
+            .Append("new ").Append(ResolverTable).Line("();")
+            .Outdent()
+            .BlankLine()
+            .Summary("Registers this assembly's views with the view locator and the service locator.")
+            .Line("[global::System.Runtime.CompilerServices.ModuleInitializer]")
+            .Line("internal static void RegisterViews()")
+            .OpenBlock()
+            .Append(locator).Line(".SetGeneratedViewDispatch(ResolveView);")
+            .Line("global::Splat.AppLocator.RegisterResolverCallbackChanged(RegisterServices);")
+            .Line("if (!global::Splat.AppLocator.AreResolverCallbackChangedNotificationsEnabled())")
+            .OpenBlock()
+            .Line("RegisterServices();")
+            .CloseBlock()
+            .CloseBlock()
+            .BlankLine();
+
+    /// <summary>Writes the method that registers the views in the current Splat resolver.</summary>
+    /// <param name="writer">The writer, at the class's member level.</param>
+    /// <param name="views">The view registrations.</param>
+    /// <param name="viewNamespace">The fully qualified namespace of <c>IViewFor&lt;T&gt;</c>.</param>
+    /// <remarks>
+    /// A view is converted through <see cref="object"/> because <c>[RegisterView&lt;T&gt;]</c> does not require the view
+    /// to implement <c>IViewFor&lt;T&gt;</c>.
+    /// </remarks>
+    private static void AppendServiceRegistrations(SourceWriter writer, ReadOnlySpan<RegisteredViewInfo> views, string viewNamespace)
+    {
+        _ = writer.Summary("Registers the views in the current service locator.")
+            .Line("private static void RegisterServices()")
+            .OpenBlock()
+            .Line("var resolver = global::Splat.AppLocator.CurrentMutable;")
+            .Line("lock (RegisteredResolvers)")
+            .OpenBlock()
+            .Line("object registered;")
+            .Line("if (RegisteredResolvers.TryGetValue(resolver, out registered))")
+            .OpenBlock()
+            .Line("return;")
+            .CloseBlock()
+            .BlankLine()
+            .Line("RegisteredResolvers.Add(resolver, resolver);")
+            .CloseBlock()
+            .BlankLine()
+            .Line("try")
+            .OpenBlock();
+
+        for (var i = 0; i < views.Length; i++)
+        {
+            var view = views[i];
+            var service = $"{viewNamespace}.IViewFor<{view.ViewModelTypeName}>";
+            var contract = view.Contract is null ? null : SymbolDisplay.FormatLiteral(view.Contract, quote: true);
+
+            _ = writer.Append("resolver.").Append(view.IsSingleton ? "RegisterLazySingleton" : "Register")
+                .Append('<').Append(service).Append(">(static () => (object)");
+            _ = view.IsSingleton
+                ? writer.Append("GetSingletonView_").Append(i).Append("()")
+                : writer.Append("new ").Append(view.ViewTypeName).Append("()");
+            _ = writer.Append(" as ").Append(service);
+            if (contract is not null)
+            {
+                _ = writer.Append(", ").Append(contract);
+            }
+
+            _ = writer.Line(");");
+        }
+
+        _ = writer.CloseBlock()
+            .Line("catch (global::System.InvalidOperationException)")
+            .OpenBlock()
+            .Line("// A container that is already built takes no more registrations. The view locator still creates these views.")
+            .CloseBlock()
+            .CloseBlock()
+            .BlankLine();
+    }
+
+    /// <summary>Writes the method that creates a singleton view once, for both locators to share.</summary>
+    /// <param name="writer">The writer, at the class's member level.</param>
+    /// <param name="view">The view registration.</param>
+    /// <param name="index">The registration's index, which names the field and the method.</param>
+    private static void AppendSingletonAccessor(SourceWriter writer, RegisteredViewInfo view, int index) =>
+        _ = writer.Summary("Creates the single instance of a view on first use.")
+            .Append(PrivateStatic).Append(view.ViewTypeName).Append(" GetSingletonView_").Append(index).Line("()")
+            .OpenBlock()
+            .Append("if (__singletonView_").Append(index).Line(" == null)")
+            .OpenBlock()
+            .Append("global::System.Threading.Interlocked.CompareExchange(ref __singletonView_").Append(index)
+            .Append(", new ").Append(view.ViewTypeName).Line("(), null);")
+            .CloseBlock()
+            .BlankLine()
+            .Append("return __singletonView_").Append(index).EndStatement()
+            .CloseBlock()
+            .BlankLine();
 
     /// <summary>Generates the builder extension method that registers this assembly's views.</summary>
     /// <param name="views">The collected view registrations.</param>
