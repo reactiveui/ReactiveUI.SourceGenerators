@@ -7,10 +7,11 @@ using System.Diagnostics;
 
 namespace ReactiveUI.SourceGenerators;
 
-/// <summary>Registers a view with the view locator without runtime assembly scanning.</summary>
+/// <summary>Registers a view with the view locator and Splat without runtime assembly scanning.</summary>
 /// <remarks>
 /// From C# 9, when the view locator accepts generated lookups, each assembly registers its views as it loads. Otherwise
 /// call the assembly's own <c>RegisterGeneratedViewsFrom{Assembly}</c> extension method on the ReactiveUI builder.
+/// The last registration for a view model and contract wins, as in Splat.
 /// </remarks>
 [Conditional(KeepAttributes.Symbol)]
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = true, Inherited = false)]

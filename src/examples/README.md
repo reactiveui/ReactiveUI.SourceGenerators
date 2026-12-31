@@ -9,6 +9,7 @@ Run the console projects to compare their output with the docs. The MAUI app sho
 | `Platforms/PlatformBindingsVerification` | A self-check of `ToProperty` feeding a real WPF, WinForms or MAUI control from a background thread. Run it with `--verify`. |
 | [MAUI counter](TestApps/TestMauiApplication/MainPage.xaml.cs) | Tap the button to run a generated command and update its caption. The page uses `[IViewFor<MainViewModel>]` and attaches both bindings while it is visible. |
 | [Review queue](Documentation/Pages/sourcegenerators/ReviewQueue.cs) | Replace a batch with `[ReactiveCollection]` and expose completed reviews through `[BindableDerivedList]`. |
+| [Registered views](Documentation/Pages/sourcegenerators/RegisterViewExamples.cs) | Find `[RegisterView]` views in Splat and in the view locator, with no registration call. |
 | [Windows Forms hosts](TestApps/TestWinFormsApplication) | Display the view for a view model or router with `[ViewModelControlHost]` and `[RoutedControlHost]`. |
 
 With the MAUI Android workload and an Android device or emulator, launch the counter from `src` with

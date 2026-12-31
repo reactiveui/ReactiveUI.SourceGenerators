@@ -96,6 +96,12 @@ public sealed partial class RegisterViewGeneratorTests
         await Assert.That(generatedSource!).Contains("if (instance is global::TestNs.FirstViewModel && contract.Length == 0)");
         await Assert.That(generatedSource!).Contains("if (instance is global::TestNs.FirstViewModel && contract == \"Dialog\")");
         await Assert.That(generatedSource!).Contains("private static global::TestNs.SecondView? __singletonView_");
+        await Assert.That(generatedSource!).Contains("global::Splat.AppLocator.RegisterResolverCallbackChanged(RegisterServices);");
+        await Assert.That(generatedSource!).Contains(
+            "resolver.Register<global::ReactiveUI.Binding.IViewFor<global::TestNs.FirstViewModel>>("
+            + "static () => (object)new global::TestNs.FirstDialogView() as global::ReactiveUI.Binding.IViewFor<global::TestNs.FirstViewModel>, \"Dialog\");");
+        await Assert.That(generatedSource!).Contains(
+            "resolver.RegisterLazySingleton<global::ReactiveUI.Binding.IViewFor<global::TestNs.SecondViewModel>>(static () => (object)GetSingletonView_");
         await Assert.That(generatedSource!).DoesNotContain("AbstractIgnoredView");
         await Assert.That(generatedSource!).DoesNotContain("IReactiveUIBuilder");
     }
