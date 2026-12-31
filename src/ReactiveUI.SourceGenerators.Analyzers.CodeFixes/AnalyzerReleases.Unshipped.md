@@ -11,3 +11,5 @@ RXUISG0025 | ReactiveUI.SourceGenerators.CodeFixers.ReactiveCommandAnalyzer | Er
 RXUISG0026 | ReactiveUI.SourceGenerators.CodeFixers.ReactiveCommandAnalyzer | Error | A command name override must be a valid identifier
 RXUISG0027 | ReactiveUI.SourceGenerators.CodeFixers.ReactiveFieldAnalyzer | Warning | Write through the generated property to notify subscribers
 RXUISG0028 | ReactiveUI.SourceGenerators.CodeFixers.ReactiveFieldAnalyzer | Hidden | Declare a reactive partial property in source
+RXUISG0029 | ReactiveUI.SourceGenerators.CodeFixers.ViewRegistrationAnalyzer | Warning | View registration attributes disagree
+RXUISG0030 | ReactiveUI.SourceGenerators.CodeFixers.ViewRegistrationAnalyzer | Warning | [RegisterView] view model is ambiguous

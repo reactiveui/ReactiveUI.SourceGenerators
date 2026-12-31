@@ -91,11 +91,23 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
             return input.Left.IsEmpty ? (RegisterViewTarget?)null : GetTarget(input.Right);
         });
 
+        var unmarkedViews = context.SyntaxProvider
+            .CreateSyntaxProvider(
+                static (node, _) => node is ClassDeclarationSyntax { BaseList: not null },
+                static (ctx, token) => UnmarkedViewInfo.From(
+                    ctx.SemanticModel.GetDeclaredSymbol((ClassDeclarationSyntax)ctx.Node, token)!,
+                    ctx.SemanticModel.Compilation,
+                    token))
+            .Where(static view => view is not null)
+            .Select(static (view, _) => view!)
+            .Collect()
+            .Select(static (views, _) => EquatableArray<UnmarkedViewInfo>.FromRoslyn(views));
+
         context.RegisterSourceOutput(
-            allViews.Combine(target),
+            allViews.Combine(target).Combine(unmarkedViews),
             static (spc, input) =>
             {
-                if (input.Right is not { } registration)
+                if (input.Left.Right is not { } registration)
                 {
                     return;
                 }
@@ -103,8 +115,8 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
                 spc.AddSource(
                     "GeneratedViewRegistrations.g.cs",
                     registration.RegistersOnModuleLoad
-                        ? GenerateModuleInitializerSource(input.Left, registration)
-                        : GenerateBuilderSource(input.Left, registration));
+                        ? GenerateModuleInitializerSource(DispatchedViews(input.Left.Left, input.Right), registration)
+                        : GenerateBuilderSource(input.Left.Left, registration));
             });
     }
 
@@ -245,11 +257,11 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
         AttributeData attribute,
         bool isGeneric)
     {
-        var viewModelTypeName = isGeneric
-            ? GetGenericViewModelTypeName(attribute)
-            : InferViewModelTypeName(classSymbol);
+        var viewModel = isGeneric
+            ? GetGenericViewModelType(attribute)
+            : InferViewModelType(classSymbol);
 
-        if (viewModelTypeName is null)
+        if (viewModel is null)
         {
             return null;
         }
@@ -269,27 +281,28 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
             }
         }
 
-        return new(viewTypeName, viewModelTypeName, contract, isSingleton);
+        return new(viewTypeName, viewModel.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat), contract, isSingleton)
+        { Specificity = UnmarkedViewInfo.SpecificityOf(viewModel) };
     }
 
-    /// <summary>Gets the view model type name from <c>RegisterViewAttribute&lt;TViewModel&gt;</c>.</summary>
+    /// <summary>Gets the view model type from <c>RegisterViewAttribute&lt;TViewModel&gt;</c>.</summary>
     /// <param name="attribute">The attribute data.</param>
-    /// <returns>The fully qualified view model type name.</returns>
+    /// <returns>The view model type.</returns>
     /// <remarks>The attribute was matched by its generic metadata name, so its class exists and has one type argument.</remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static string GetGenericViewModelTypeName(AttributeData attribute) =>
-        attribute.AttributeClass!.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+    private static ITypeSymbol GetGenericViewModelType(AttributeData attribute) =>
+        attribute.AttributeClass!.TypeArguments[0];
 
-    /// <summary>Infers the view model type name from an implemented <c>IViewFor&lt;T&gt;</c> interface or <c>[IViewFor&lt;T&gt;]</c> attribute.</summary>
+    /// <summary>Infers the view model type from an implemented <c>IViewFor&lt;T&gt;</c> interface or <c>[IViewFor&lt;T&gt;]</c> attribute.</summary>
     /// <param name="classSymbol">The view class symbol.</param>
-    /// <returns>The fully qualified view model type name, or <see langword="null"/>.</returns>
-    private static string? InferViewModelTypeName(INamedTypeSymbol classSymbol)
+    /// <returns>The view model type, or <see langword="null"/>.</returns>
+    private static ITypeSymbol? InferViewModelType(INamedTypeSymbol classSymbol)
     {
         foreach (var iface in classSymbol.AllInterfaces)
         {
             if (iface.Name == "IViewFor" && iface.TypeArguments.Length == 1)
             {
-                return iface.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                return iface.TypeArguments[0];
             }
         }
 
@@ -297,7 +310,7 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
         {
             if (attr.AttributeClass is { Name: "IViewForAttribute", TypeArguments.Length: 1 } attrClass)
             {
-                return attrClass.TypeArguments[0].ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
+                return attrClass.TypeArguments[0];
             }
         }
 
@@ -341,6 +354,82 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
         return builder.ToEquatableArray();
     }
 
+    /// <summary>
+    /// Adds to the marked views the unmarked ones whose view model derives from a marked view's. The view locator asks
+    /// this assembly's lookups in no fixed order, so without them a marked base view could answer for a derived view model.
+    /// </summary>
+    /// <param name="marked">The marked views.</param>
+    /// <param name="unmarked">The views without <c>[RegisterView]</c>.</param>
+    /// <returns>The marked views followed by the unmarked ones that are needed.</returns>
+    private static EquatableArray<RegisteredViewInfo> DispatchedViews(
+        EquatableArray<RegisteredViewInfo> marked,
+        EquatableArray<UnmarkedViewInfo> unmarked)
+    {
+        var views = new List<RegisteredViewInfo>(marked.AsSpan().ToArray());
+        var claimed = new HashSet<ViewKey>();
+        var bases = new HashSet<ViewKey>();
+        foreach (var view in views)
+        {
+            var key = new ViewKey(view.ViewModelTypeName, view.Contract);
+            _ = claimed.Add(key);
+            _ = bases.Add(key);
+        }
+
+        foreach (var candidate in unmarked.AsSpan())
+        {
+            if (DerivesFromAny(candidate, bases) && claimed.Add(new(candidate.View.ViewModelTypeName, candidate.View.Contract)))
+            {
+                views.Add(candidate.View);
+            }
+        }
+
+        return new(views.ToArray());
+    }
+
+    /// <summary>Checks whether a view's view model derives from one a marked view serves under the same contract.</summary>
+    /// <param name="candidate">The view without <c>[RegisterView]</c>.</param>
+    /// <param name="bases">The view models and contracts of the marked views.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool DerivesFromAny(UnmarkedViewInfo candidate, HashSet<ViewKey> bases)
+    {
+        foreach (var supertype in candidate.ViewModelSupertypes.AsSpan())
+        {
+            if (bases.Contains(new(supertype, candidate.View.Contract)))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Orders the dispatch branches, the most derived view model first. Of two views for one view model and contract,
+    /// only the last is kept, as the last registration wins in Splat.
+    /// </summary>
+    /// <param name="views">The dispatched views.</param>
+    /// <returns>The indexes of the views, in branch order.</returns>
+    private static List<int> BranchOrder(ReadOnlySpan<RegisteredViewInfo> views)
+    {
+        var last = new Dictionary<ViewKey, int>(views.Length);
+        for (var i = 0; i < views.Length; i++)
+        {
+            last[new(views[i].ViewModelTypeName, views[i].Contract)] = i;
+        }
+
+        var order = new List<int>(last.Values);
+        var specificity = new int[views.Length];
+        for (var i = 0; i < views.Length; i++)
+        {
+            specificity[i] = views[i].Specificity;
+        }
+
+        order.Sort((left, right) => specificity[left] == specificity[right]
+            ? left.CompareTo(right)
+            : specificity[right].CompareTo(specificity[left]));
+        return order;
+    }
+
     /// <summary>Generates the module initializer that registers this assembly's views.</summary>
     /// <param name="views">The collected view registrations.</param>
     /// <param name="target">The registration target.</param>
@@ -382,7 +471,7 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
         var span = views.AsSpan();
         for (var i = 0; i < span.Length; i++)
         {
-            if (span[i].IsSingleton)
+            if (span[i] is { IsSingleton: true, CanConstruct: true })
             {
                 _ = writer.Append(PrivateStatic).Append(span[i].ViewTypeName).Append("? __singletonView_").Append(i).EndStatement()
                     .BlankLine();
@@ -394,7 +483,7 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
 
         for (var i = 0; i < span.Length; i++)
         {
-            if (span[i].IsSingleton)
+            if (span[i] is { IsSingleton: true, CanConstruct: true })
             {
                 AppendSingletonAccessor(writer, span[i], i);
             }
@@ -404,7 +493,7 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
             .Append(PrivateStatic).Append(viewNamespace).Line(".IViewFor? ResolveView(object instance, string contract)")
             .OpenBlock();
 
-        for (var i = 0; i < span.Length; i++)
+        foreach (var i in BranchOrder(span))
         {
             AppendResolverBranch(writer, span[i], i, locator);
         }
@@ -439,17 +528,41 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
             .CloseBlock()
             .BlankLine();
 
-        if (view.IsSingleton)
-        {
-            _ = writer.Append("return GetSingletonView_").Append(index).Line("();");
-        }
-        else
-        {
-            _ = writer.Append("return new ").Append(view.ViewTypeName).Line("();");
-        }
-
+        AppendNewView(writer, view, index, locator);
         _ = writer.CloseBlock()
             .BlankLine();
+    }
+
+    /// <summary>
+    /// Writes the return of a view the service locator did not hold. A view the dispatch cannot construct returns
+    /// nothing, so the request falls through to the view of a base view model.
+    /// </summary>
+    /// <param name="writer">The writer, inside the branch that matched the view.</param>
+    /// <param name="view">The view registration.</param>
+    /// <param name="index">The registration's index, which names its singleton accessor.</param>
+    /// <param name="locator">The fully qualified view locator type.</param>
+    private static void AppendNewView(SourceWriter writer, RegisteredViewInfo view, int index, string locator)
+    {
+        if (!view.CanConstruct)
+        {
+            return;
+        }
+
+        _ = writer.Append("return ");
+        if (view.IsDeclaredByAttribute)
+        {
+            _ = writer.Append("(object)");
+        }
+
+        _ = view.IsSingleton
+            ? writer.Append("GetSingletonView_").Append(index).Append("()")
+            : writer.Append("new ").Append(view.ViewTypeName).Append("()");
+        if (view.IsDeclaredByAttribute)
+        {
+            _ = writer.Append(" as ").Append(locator, 0, locator.Length - "DefaultViewLocator".Length).Append("IViewFor");
+        }
+
+        _ = writer.EndStatement();
     }
 
     /// <summary>Writes the module initializer and the table of resolvers it has registered in.</summary>
@@ -506,6 +619,11 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
         for (var i = 0; i < views.Length; i++)
         {
             var view = views[i];
+            if (view.IsUnmarked)
+            {
+                continue;
+            }
+
             var service = $"{viewNamespace}.IViewFor<{view.ViewModelTypeName}>";
             var contract = view.Contract is null ? null : SymbolDisplay.FormatLiteral(view.Contract, quote: true);
 
@@ -618,4 +736,9 @@ public sealed class RegisterViewGenerator : IIncrementalGenerator
 
         return writer.ToStringAndReturn();
     }
+
+    /// <summary>One view model under one contract.</summary>
+    /// <param name="ViewModelTypeName">The fully qualified view model type.</param>
+    /// <param name="Contract">The contract, or <see langword="null"/> for none.</param>
+    private readonly record struct ViewKey(string ViewModelTypeName, string? Contract);
 }

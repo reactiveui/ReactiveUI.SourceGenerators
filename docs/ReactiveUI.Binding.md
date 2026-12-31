@@ -766,7 +766,7 @@ Three attributes change what is registered.
 |-----------|--------|
 | `[ViewContract("name")]` | Registers the view under a contract, so one view model can have several views. Pass the contract to `ResolveView`. |
 | `[SingleInstanceView]` | Keeps one instance instead of creating a view each time. Do not use it for a view that appears more than once in the tree. |
-| `[ExcludeFromViewRegistration]` | Leaves the view out of the generated registration. |
+| `[ExcludeFromViewRegistration]` | Leaves the view out of the generated registration. A view that also has `[RegisterView]` is still registered for what that attribute names. |
 
 A view that ReactiveUI.SourceGenerators completes with `[IViewFor<T>]` or `[IViewFor("TypeName")]` is registered too.
 That generator adds `IViewFor<T>` to the class, so the generated lookup checks for the interface when it resolves the
@@ -790,8 +790,12 @@ var full = ViewLocator.GetCurrent().ResolveView(vm);
 3. The service locator, `Splat.AppLocator.Current`. Only the generic `ResolveView<T>` and `ResolveViewUnsafe` ask it.
 
 The most recently registered assembly gets the first lookup. Within an assembly, a view for a derived model
-is tried before one for its base type. The base view remains available as a fallback. If two views target the
-same model and contract, give each a different contract or mark a view you construct yourself with
+is tried before one for its base type. The base view remains available as a fallback.
+
+When two views in an assembly target the same model and contract, a view marked `[RegisterView]` wins over one
+without it. Of two marked views, the one whose full type name sorts last wins. Of two unmarked views, the first one
+declared wins. RXUIBIND024 names both views and the winner. It also reports a view that competes with one in a
+referenced assembly. Give each view a different contract, or mark a view you construct yourself with
 `[ExcludeFromViewRegistration]`.
 
 `ResolveView` with a view model held as an `object` stops after the mappings. Asking the service locator would close
@@ -995,7 +999,7 @@ The analyzer ships inside the runtime packages. It reports these diagnostics.
 | RXUIBIND021 | Error or warning | No generated implementation matches this call. A member supplied only by another generator produces a warning. Declare that member as a partial property so the binding generator can see it. |
 | RXUIBIND022 | Error | The selector is not a property path: it has a statement body, computes a value, reads something other than its own parameter, or puts `?.` ahead of a plain value. Write one expression that reads properties from the parameter. |
 | RXUIBIND023 | Error | File and line dispatch cannot distinguish the selectors. Put the conflicting calls on separate lines. |
-| RXUIBIND024 | Warning | Two views in one assembly share a model and contract. Use a different contract or exclude one from registration. |
+| RXUIBIND024 | Warning | Two views share a model and contract, in one assembly or across a reference. The message names both views and says which one wins. Give one its own contract or remove its registration. |
 | RXUIBIND025 | Error | The initial value is invalid or cannot be converted to the property type. Check the expression, the static member and its accessibility. |
 
 The package's build targets report one error of their own.

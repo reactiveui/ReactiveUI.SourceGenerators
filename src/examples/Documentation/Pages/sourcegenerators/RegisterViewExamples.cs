@@ -3,6 +3,7 @@
 // See the LICENSE file in the project root for full license information.
 
 using Splat;
+using AwardBadgeViewModel = ReactiveUI.Binding.Documentation.SourceGenerators.RegisteredViews.AwardBadgeViewModel;
 using BadgeViewModel = ReactiveUI.Binding.Documentation.SourceGenerators.RegisteredViews.BadgeViewModel;
 using PrintedBadgeView = ReactiveUI.Binding.Documentation.SourceGenerators.RegisteredViews.PrintedBadgeView;
 
@@ -22,6 +23,9 @@ public static class RegisterViewExamples
         Console.WriteLine(compact?.GetType().Name);
         Console.WriteLine(ReferenceEquals(compact, locator.ResolveView(new BadgeViewModel(), RegisteredViews.CompactContract)));
 
+        // A derived view model gets its own view, not the view of its base.
+        Console.WriteLine(locator.ResolveView(new AwardBadgeViewModel(), null)?.GetType().Name);
+
         // The last registration wins.
         AppLocator.CurrentMutable.Register<IViewFor<BadgeViewModel>>(static () => new PrintedBadgeView());
 
@@ -31,6 +35,7 @@ public static class RegisterViewExamples
         // BadgeView
         // CompactBadgeView
         // True
+        // AwardBadgeView
         // PrintedBadgeView
     }
 }

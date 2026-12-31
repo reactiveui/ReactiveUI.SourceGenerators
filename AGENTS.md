@@ -150,13 +150,18 @@ The attribute family records its released rules in `AnalyzerReleases.Shipped.md`
 - `[IViewFor]` adds `IViewFor<T>` to the class. The binding family reads the same attribute by metadata name and
   registers the view, so a view found both ways registers once. `[RegisterView]` registers a view from the attribute
   family.
+- Both families write a view lookup, and `DefaultViewLocator` asks them in no fixed order, so they have to choose the
+  same view. `RegisterViewGenerator.BranchOrder` and the binding family's `ViewRegistrationPlan` hold the rules. Change
+  them together. The `[RegisterView]` lookup also answers with an unmarked view when its view model derives from a
+  marked view's. That view is not registered in Splat.
 - Attributes are public types in `ReactiveUI.SourceGenerators`, marked `[Conditional(KeepAttributes.Symbol)]`. The
   generators read them from source.
 - A generator reports a diagnostic only when its input cannot be generated from (`RXUISG0009`, `RXUISG0012`,
   `RXUISG0013`, `RXUISG0018`, `RXUISG0019`). Other `RXUISG*` rules live in `ReactiveUI.SourceGenerators.Analyzers.CodeFixes`:
   `PropertyToReactiveFieldAnalyzer` (RXUISG0016), `ReactiveAttributeMisuseAnalyzer` (RXUISG0020, RXUISG0023),
   `ReactiveCommandAnalyzer` (RXUISG0002, RXUISG0008, RXUISG0021, RXUISG0024 to RXUISG0026), `ControlHostAnalyzer`
-  (RXUISG0022), `ReactiveFieldAnalyzer` (RXUISG0027, RXUISG0028) and their code fixes.
+  (RXUISG0022), `ReactiveFieldAnalyzer` (RXUISG0027, RXUISG0028), `ViewRegistrationAnalyzer` (RXUISG0029, RXUISG0030)
+  and their code fixes.
 - Generated code never calls an API the binding generator has to intercept (`WhenAny*`, `Bind`, `OneWayBind`,
   `BindCommand`), because one generator cannot see another's output.
 - Generated output compiles at C# 12 and uses block-scoped namespaces.
@@ -187,8 +192,7 @@ dotnet restore ReactiveUI.SourceGenerators.slnf
 
 **Build through the solution filters.** The `.slnx` holds every project, for the IDE. Two filters split it:
 
-- `ReactiveUI.SourceGenerators.slnf` holds every project except the Uno ones and
-  `examples/Documentation/Pages/setup/reactive`. `dotnet` builds it on any OS.
+- `ReactiveUI.SourceGenerators.slnf` holds every project except the Uno ones. `dotnet` builds it on any OS.
 - `ReactiveUI.SourceGenerators.Uno.slnf` holds the Uno.Sdk projects and their tests. Their Windows head needs
   MSBuild, so CI builds this filter in its own Windows job (`msbuildSolutionFile` in reactiveui/actions-common). On
   Linux and macOS, `dotnet build` builds the other Uno heads.
@@ -489,6 +493,17 @@ contract, so a contract no view claims returns null from the lookup. Each view's
 locator first. It then uses the cached instance for a `[SingleInstanceView]` view, or calls the parameterless
 constructor. A view with no parameterless constructor resolves to null. `[ExcludeFromViewRegistration]` leaves
 a view out.
+
+`ViewRegistrationPlan` picks one view for each view model and contract. A view marked `[RegisterView]` wins over an
+unmarked one. Of two marked views, the one whose type name sorts last wins, as the last registration does in Splat. Of
+two unmarked views, the first declared wins. A view marked both `[RegisterView]` and `[ExcludeFromViewRegistration]`
+still answers for what `[RegisterView]` names. `ViewClaims` in the analyzer follows the same rules to name the winner in
+RXUIBIND024.
+
+The file also records each registration as an `AssemblyMetadata` attribute with the key `ReactiveUI.Binding.View`.
+`ViewRegistrationRecord` writes and reads the value. The analyzer reads it from referenced assemblies to report a view
+that competes across assemblies. `[RegisterView]` is not kept in the compiled assembly, so this record is the only trace
+of its contract.
 
 A view is skipped when it, or a type it is nested in, is an open generic. A closed subclass of a generic view
 base registers through its own `IViewFor<T>` interface.
@@ -1137,7 +1152,7 @@ Not all platforms support before-change notifications (WPF DP, WinUI DP, WinForm
 | RXUIBIND021 | Error | Binding call has no generated binding (a warning when another generator writes the member it names) |
 | RXUIBIND022 | Error | Selector is not a property path |
 | RXUIBIND023 | Error | Distinct selectors share a file and line in one dispatch overload |
-| RXUIBIND024 | Warning | Multiple views claim the same model and contract in one assembly |
+| RXUIBIND024 | Warning | Multiple views claim the same model and contract, in one assembly or across a reference |
 | RXUIBIND025 | Error | Invalid initial value for an observable-backed property |
 
 ## Code Style & Quality Requirements

@@ -289,7 +289,7 @@ public class ViewDispatchRegistrationTests
             GeneratedClassName: "__ReactiveUIGeneratedBindings");
         var builder = new SourceWriter();
 
-        ViewLocatorDispatchGenerator.GenerateSource(builder, registrations, features);
+        ViewLocatorDispatchGenerator.GenerateSource(builder, registrations, [], features);
         var generated = builder.ToString();
 
         var compilation = TestHelper.CreateCompilation(

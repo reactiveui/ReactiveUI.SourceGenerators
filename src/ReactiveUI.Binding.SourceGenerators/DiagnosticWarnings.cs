@@ -140,7 +140,17 @@ internal static class DiagnosticWarnings
     internal static readonly DiagnosticDescriptor CompetingViews = new(
         "RXUIBIND024",
         "Competing view registrations",
-        "Multiple views for '{0}' share the same contract. Specify a distinct [ViewContract] or use [ExcludeFromViewRegistration].",
+        "'{0}' and '{1}' are both views for '{2}' {3}, and '{4}' wins. Give one of them its own contract, or remove its registration.",
+        UsageCategory,
+        DiagnosticSeverity.Warning,
+        true,
+        customTags: WellKnownDiagnosticTags.CompilationEnd);
+
+    /// <summary>RXUIBIND024: a view of this assembly claims a model and contract that a referenced assembly's view claims.</summary>
+    internal static readonly DiagnosticDescriptor CompetingViewsAcrossAssemblies = new(
+        "RXUIBIND024",
+        "Competing view registrations",
+        "'{0}' and '{1}' from '{2}' are both views for '{3}' {4}, and the assembly that loads last wins. Give one of them its own contract, or remove its registration.",
         UsageCategory,
         DiagnosticSeverity.Warning,
         true,

@@ -2,6 +2,8 @@
 // ReactiveUI and Contributors licenses this file to you under the MIT license.
 // See the LICENSE file in the project root for full license information.
 
+using ReactiveUI.SourceGenerators.Helpers;
+
 namespace ReactiveUI.Binding.SourceGenerators.Models;
 
 /// <summary>
@@ -29,4 +31,10 @@ internal sealed record ViewRegistrationInfo(
 {
     /// <summary>Gets the number of less specific classes and interfaces assignable from the view model.</summary>
     public int Specificity { get; init; }
+
+    /// <summary>Gets what the view's <c>[RegisterView]</c> attributes ask for; empty for a view without one.</summary>
+    public EquatableArray<MarkedViewRegistration> Marked { get; init; }
+
+    /// <summary>Gets a value indicating whether the view is marked <c>[ExcludeFromViewRegistration]</c>.</summary>
+    public bool IsExcluded { get; init; }
 }

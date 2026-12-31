@@ -4,6 +4,8 @@
 #nullable enable annotations
 #nullable disable warnings
 
+[assembly: global::System.Reflection.AssemblyMetadataAttribute("ReactiveUI.Binding.View", "global::TestApp.HasA|global::TestApp.HasAView|")]
+
 namespace ReactiveUI.Binding.Generated.Interceptors.TestAssembly
 {
     internal static partial class __ReactiveUIGeneratedBindings

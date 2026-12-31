@@ -39,6 +39,9 @@ public class AnalyzerBenchmarks
     /// <summary>The analyzer for WinForms hosts written without <c>ObservedProperty</c>.</summary>
     private readonly ControlHostAnalyzer _controlHostAnalyzer = new();
 
+    /// <summary>The analyzer for view registration attributes that disagree.</summary>
+    private readonly ViewRegistrationAnalyzer _viewRegistrationAnalyzer = new();
+
     /// <summary>Reports the diagnostics the suppressors silence.</summary>
     private readonly DiagnosticAnalyzer _source = SuppressibleDiagnosticSource.Instance;
 
@@ -46,7 +49,8 @@ public class AnalyzerBenchmarks
     private Compilation _compilation = null!;
 
     /// <summary>Gets the corpus names.</summary>
-    public static IEnumerable<string> Corpora => ["Reactive", "ReactiveCommand", "RoutedControlHost", GeneratorHarness.AllCorpus];
+    public static IEnumerable<string> Corpora =>
+        ["Reactive", "ReactiveCommand", "RoutedControlHost", GeneratorCatalog.RegisterViewCorpus, GeneratorHarness.AllCorpus];
 
     /// <summary>Gets or sets the corpus: one generator's mock file, or every mock file.</summary>
     [ParamsSource(nameof(Corpora))]
@@ -85,6 +89,12 @@ public class AnalyzerBenchmarks
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     [Benchmark]
     public Task<int> AnalyzeControlHost() => CountAsync(_controlHostAnalyzer);
+
+    /// <summary>Runs the analyzer for view registration attributes that disagree.</summary>
+    /// <returns>The number of diagnostics reported.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    [Benchmark]
+    public Task<int> AnalyzeViewRegistration() => CountAsync(_viewRegistrationAnalyzer);
 
     /// <summary>Runs the suppressor for CS0657 on <c>[Reactive]</c> fields.</summary>
     /// <returns>The number of diagnostics suppressed.</returns>

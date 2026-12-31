@@ -24,15 +24,15 @@
 
   <ItemGroup>
     <!-- Testing Framework. The tests run on Microsoft Testing Platform, so do not add Microsoft.NET.Test.Sdk. -->
-    <PackageVersion Include="TUnit" Version="1.95.10"/>
+    <PackageVersion Include="TUnit" Version="1.96.0"/>
 
     <!-- Property-based tests. -->
     <PackageVersion Include="CsCheck" Version="5.0.2"/>
 
     <!-- Roslyn Framework -->
     <PackageVersion Include="Microsoft.CodeAnalysis.Analyzers" Version="5.13.0"/>
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0"/>
-    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.12.0"/>
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0"/>
+    <PackageVersion Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="5.13.0"/>
 
     <!-- Test Infrastructure -->
     <PackageVersion Include="Basic.Reference.Assemblies.Net110" Version="1.8.15"/>

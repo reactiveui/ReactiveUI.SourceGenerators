@@ -38,7 +38,8 @@ public class ServiceLocatorViewAnalyzer : DiagnosticAnalyzer
 
     /// <summary>The diagnostics this analyzer reports.</summary>
     private static readonly ImmutableArray<DiagnosticDescriptor> ReportedDiagnostics =
-        new[] { DiagnosticWarnings.ServiceLocatorOnlyView, DiagnosticWarnings.CompetingViews }.ToImmutableArray();
+        new[] { DiagnosticWarnings.ServiceLocatorOnlyView, DiagnosticWarnings.CompetingViews, DiagnosticWarnings.CompetingViewsAcrossAssemblies }
+            .ToImmutableArray();
 
     /// <inheritdoc/>
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => ReportedDiagnostics;
@@ -84,11 +85,8 @@ public class ServiceLocatorViewAnalyzer : DiagnosticAnalyzer
         /// <summary>The service locator registrations of a view, with the view model each is for.</summary>
         private readonly ConcurrentQueue<(ITypeSymbol ViewModel, Location Location)> _registrations = new();
 
-        /// <summary>The first declaration for each model and contract in this compilation.</summary>
-        private readonly ConcurrentDictionary<(string Model, string Contract), Location> _views = new();
-
-        /// <summary>Each conflicting declaration, once even if the view was found through two routes.</summary>
-        private readonly ConcurrentDictionary<Location, string> _conflicts = new();
+        /// <summary>The view models and contracts the views claim.</summary>
+        private readonly ViewClaims _claims = new();
 
         /// <summary>Gets the lean runtime's <c>[ExcludeFromViewRegistration]</c>, or null when it is not referenced.</summary>
         public INamedTypeSymbol? LeanExclude { get; init; }
@@ -96,34 +94,61 @@ public class ServiceLocatorViewAnalyzer : DiagnosticAnalyzer
         /// <summary>Gets the System.Reactive runtime's <c>[ExcludeFromViewRegistration]</c>, or null when it is not referenced.</summary>
         public INamedTypeSymbol? ReactiveExclude { get; init; }
 
-        /// <summary>Records the view model of a class the generator registers a view for.</summary>
+        /// <summary>Records what a class the generators register a view for claims.</summary>
         /// <param name="type">The declared type.</param>
         /// <param name="compilation">The assembly whose dispatch must be able to name the view.</param>
-        /// <remarks>A class marked <c>[ExcludeFromViewRegistration]</c> gets no generated view, so it is skipped.</remarks>
+        /// <remarks>
+        /// A class marked <c>[ExcludeFromViewRegistration]</c> gets no view from the binding generator, so it is skipped
+        /// unless <c>[RegisterView]</c> registers it.
+        /// </remarks>
         public void CollectView(INamedTypeSymbol type, Compilation compilation)
         {
-            if (type is not { TypeKind: TypeKind.Class, IsAbstract: false } || IsExcluded(type))
+            if (type is not { TypeKind: TypeKind.Class, IsAbstract: false })
             {
                 return;
             }
 
-            foreach (var iface in type.AllInterfaces)
+            var excluded = IsExcluded(type);
+            if (HasRegisterView(type))
             {
-                if (ViewModelOf(iface) is not { } viewModel)
-                {
-                    continue;
-                }
+                CollectMarkedView(type, compilation, excluded);
+                return;
+            }
 
-                RecordView(type, viewModel, compilation);
+            if (excluded)
+            {
+                return;
+            }
+
+            if (InterfaceViewModel(type) is { } declared)
+            {
+                RecordView(type, declared, compilation, ContractOf(type), isMarked: false, isDeclaredByAttribute: false);
                 return;
             }
 
             foreach (var attribute in type.GetAttributes())
             {
-                if (attribute.AttributeClass is { TypeArguments: [var viewModel] } attributeClass
-                    && SymbolEqualityComparer.Default.Equals(attributeClass.OriginalDefinition, viewAttribute))
+                if (AttributeViewModel(attribute) is { } viewModel)
                 {
-                    RecordView(type, viewModel, compilation);
+                    RecordView(type, viewModel, compilation, ContractOf(type), isMarked: false, isDeclaredByAttribute: true);
+                }
+            }
+        }
+
+        /// <summary>Reports each registration whose view model this project neither generates a view for nor maps.</summary>
+        /// <param name="context">The compilation end context.</param>
+        public void Report(CompilationAnalysisContext context)
+        {
+            _claims.Report(context);
+
+            foreach (var (viewModel, location) in _registrations)
+            {
+                if (!_covered.ContainsKey(viewModel))
+                {
+                    context.ReportDiagnostic(Diagnostic.Create(
+                        DiagnosticWarnings.ServiceLocatorOnlyView,
+                        location,
+                        viewModel.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
                 }
             }
         }
@@ -140,27 +165,6 @@ public class ServiceLocatorViewAnalyzer : DiagnosticAnalyzer
             else if (Array.IndexOf(RegistrationMethods, method.Name) >= 0 && method.ContainingNamespace.ToDisplayString() == "Splat")
             {
                 CollectRegistration(invocation);
-            }
-        }
-
-        /// <summary>Reports each registration whose view model this project neither generates a view for nor maps.</summary>
-        /// <param name="context">The compilation end context.</param>
-        public void Report(CompilationAnalysisContext context)
-        {
-            foreach (var conflict in _conflicts)
-            {
-                context.ReportDiagnostic(Diagnostic.Create(DiagnosticWarnings.CompetingViews, conflict.Key, conflict.Value));
-            }
-
-            foreach (var (viewModel, location) in _registrations)
-            {
-                if (!_covered.ContainsKey(viewModel))
-                {
-                    context.ReportDiagnostic(Diagnostic.Create(
-                        DiagnosticWarnings.ServiceLocatorOnlyView,
-                        location,
-                        viewModel.ToDisplayString(SymbolDisplayFormat.MinimallyQualifiedFormat)));
-                }
             }
         }
 
@@ -190,11 +194,89 @@ public class ServiceLocatorViewAnalyzer : DiagnosticAnalyzer
             return string.Empty;
         }
 
-        /// <summary>Keeps both source locations when two generated mappings would compete.</summary>
+        /// <summary>Checks for <c>[RegisterView]</c>.</summary>
+        /// <param name="type">The view.</param>
+        /// <returns><see langword="true"/> when the view carries it.</returns>
+        private static bool HasRegisterView(INamedTypeSymbol type)
+        {
+            foreach (var attribute in type.GetAttributes())
+            {
+                if (MarkedViewAttributes.IsRegisterView(attribute))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Records the claims of a view marked <c>[RegisterView]</c>.</summary>
+        /// <param name="type">The view.</param>
+        /// <param name="compilation">The assembly containing the view.</param>
+        /// <param name="excluded">Whether the view is also marked <c>[ExcludeFromViewRegistration]</c>.</param>
+        private void CollectMarkedView(INamedTypeSymbol type, Compilation compilation, bool excluded)
+        {
+            var declared = InterfaceViewModel(type);
+            foreach (var attribute in type.GetAttributes())
+            {
+                declared ??= AttributeViewModel(attribute);
+            }
+
+            foreach (var attribute in type.GetAttributes())
+            {
+                if (MarkedViewAttributes.IsRegisterView(attribute) && MarkedViewAttributes.ViewModelOf(attribute, declared) is { } viewModel)
+                {
+                    RecordView(type, viewModel, compilation, MarkedViewAttributes.ContractOf(attribute) ?? string.Empty, isMarked: true, isDeclaredByAttribute: false);
+                }
+            }
+
+            // The binding generator also registers the view under its [ViewContract].
+            var viewContract = ContractOf(type);
+            if (!excluded && viewContract.Length > 0 && declared is not null)
+            {
+                RecordView(type, declared, compilation, viewContract, isMarked: true, isDeclaredByAttribute: false);
+            }
+        }
+
+        /// <summary>Gets the view model of the first <c>IViewFor&lt;T&gt;</c> a class implements.</summary>
+        /// <param name="type">The class.</param>
+        /// <returns>The view model, or <see langword="null"/>.</returns>
+        private ITypeSymbol? InterfaceViewModel(INamedTypeSymbol type)
+        {
+            foreach (var iface in type.AllInterfaces)
+            {
+                if (ViewModelOf(iface) is { } viewModel)
+                {
+                    return viewModel;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Gets the view model an <c>[IViewFor&lt;T&gt;]</c> names.</summary>
+        /// <param name="attribute">The attribute.</param>
+        /// <returns>The view model, or <see langword="null"/> for another attribute.</returns>
+        private ITypeSymbol? AttributeViewModel(AttributeData attribute) =>
+            attribute.AttributeClass is { TypeArguments: [var viewModel] } attributeClass
+            && SymbolEqualityComparer.Default.Equals(attributeClass.OriginalDefinition, viewAttribute)
+                ? viewModel
+                : null;
+
+        /// <summary>Records a view's claim, and that its view model has a generated view.</summary>
         /// <param name="view">The view class.</param>
-        /// <param name="model">The associated model.</param>
+        /// <param name="model">The view model.</param>
         /// <param name="compilation">The assembly containing the generated resolver.</param>
-        private void RecordView(INamedTypeSymbol view, ITypeSymbol model, Compilation compilation)
+        /// <param name="contract">The contract; an empty string for none.</param>
+        /// <param name="isMarked">Whether <c>[RegisterView]</c> makes the claim.</param>
+        /// <param name="isDeclaredByAttribute">Whether the view model comes from <c>[IViewFor]</c>.</param>
+        private void RecordView(
+            INamedTypeSymbol view,
+            ITypeSymbol model,
+            Compilation compilation,
+            string contract,
+            bool isMarked,
+            bool isDeclaredByAttribute)
         {
             if (!ExtractorValidation.IsReachableFromGeneratedCode(view, compilation))
             {
@@ -202,16 +284,13 @@ public class ServiceLocatorViewAnalyzer : DiagnosticAnalyzer
             }
 
             _covered[model] = true;
-            var name = model.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
-            var location = view.Locations[0];
-            var first = _views.GetOrAdd((name, ContractOf(view)), location);
-            if (first.Equals(location))
-            {
-                return;
-            }
-
-            _conflicts[first] = name;
-            _conflicts[location] = name;
+            _claims.Add(new(
+                model.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                contract,
+                view.ToDisplayString(),
+                view.Locations[0],
+                isMarked,
+                isDeclaredByAttribute));
         }
 
         /// <summary>Records a service locator registration of a view, named by type argument or by a <c>typeof</c> argument.</summary>
