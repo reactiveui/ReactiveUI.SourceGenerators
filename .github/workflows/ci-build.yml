@@ -48,10 +48,10 @@ jobs:
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   native-aot:
-    uses: ./.github/workflows/native-aot.yml
+    uses: $/.github/workflows/native-aot.yml
 
   trimmed:
-    uses: ./.github/workflows/trimmed.yml
+    uses: $/.github/workflows/trimmed.yml
 
   windows-examples:
     name: Run the Windows binding examples

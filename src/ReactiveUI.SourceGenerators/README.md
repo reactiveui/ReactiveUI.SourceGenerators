@@ -93,6 +93,19 @@ The last registration for a view model and contract wins, as it does elsewhere i
 A container that is already built takes no more registrations. Set the resolver before you build the container to have
 the views in it. `IViewLocator` finds them either way.
 
+`IViewLocator` picks one view for each view model and contract in an assembly:
+
+- The view of a derived view model comes before the view of its base.
+- A view marked `[RegisterView]` comes before a view without it.
+- Of two marked views, the one whose full type name sorts last wins.
+
+Two warnings point out a `[RegisterView]` that does not do what the view's other attributes say:
+
+| ID | Reported when |
+|----|---------------|
+| RXUISG0029 | `[RegisterView]` disagrees with `[ViewContract]`, `[SingleInstanceView]`, `[ExcludeFromViewRegistration]` or another `[RegisterView]` on the same view. |
+| RXUISG0030 | A view of several view models has a plain `[RegisterView]`, which registers it for the first one only. Use `[RegisterView<TViewModel>]` for each. |
+
 ## Roslyn and Visual Studio support
 
 The package ships three analyzer bands. Your compiler picks the highest band at or below its own Roslyn version.

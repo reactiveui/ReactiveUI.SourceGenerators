@@ -74,6 +74,7 @@ jobs:
         with:
           ref: ${{ inputs.sourceRef }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Setup .NET Environment
         uses: reactiveui/actions-common/.github/actions/dotnet-environment@4b9228be72dacbf00a4648cafa4946b92f9fa853 # main

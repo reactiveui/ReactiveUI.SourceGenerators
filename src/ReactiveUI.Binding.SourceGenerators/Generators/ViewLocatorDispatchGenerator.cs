@@ -102,14 +102,15 @@ internal static class ViewLocatorDispatchGenerator
             return;
         }
 
-        // Deduplicate by (ViewModel FQN, Contract) pair — first occurrence wins
-        var deduplicated = Deduplicate(registrations);
+        // One view for each view model and contract.
+        var deduplicated = ViewRegistrationPlan.Create(registrations);
+        var records = ViewRegistrationPlan.Describe(registrations);
 
         const int DispatchPreambleCapacity = 2_048;
         const int PerRegistrationCapacity = 512;
 
         var sb = SourceWriter.Rent(DispatchPreambleCapacity + (deduplicated.Count * PerRegistrationCapacity));
-        GenerateSource(sb, deduplicated, features);
+        GenerateSource(sb, deduplicated, records, features);
         CodeGeneratorHelpers.AddGeneratedSource(
             context,
             "ViewDispatch.g.cs",
@@ -120,14 +121,20 @@ internal static class ViewLocatorDispatchGenerator
     /// <summary>Generates the full source output into the writer.</summary>
     /// <param name="sb">The writer, at the start of the file.</param>
     /// <param name="registrations">The deduplicated registrations.</param>
+    /// <param name="records">What this assembly registers, recorded as assembly metadata.</param>
     /// <param name="features">The consumer compilation's language-feature and generation-option snapshot.</param>
-    internal static void GenerateSource(SourceWriter sb, List<ViewRegistrationInfo> registrations, in LanguageFeatures features)
+    internal static void GenerateSource(
+        SourceWriter sb,
+        List<ViewRegistrationInfo> registrations,
+        List<string> records,
+        in LanguageFeatures features)
     {
         var supportsNullable = features.SupportsNullable;
+        _ = sb.FileHeader(features.EmitGeneratedCodeMarkers, supportsNullable)
+            .BlankLine();
+        EmitRegistrationRecords(sb, records);
         CodeGeneratorHelpers.OpenGeneratedClass(
-            sb.FileHeader(features.EmitGeneratedCodeMarkers, supportsNullable)
-                .BlankLine()
-                .OpenNamespace(features.GeneratedNamespace),
+            sb.OpenNamespace(features.GeneratedNamespace),
             features);
 
         // Singleton cache fields for [SingleInstanceView] views
@@ -172,24 +179,21 @@ internal static class ViewLocatorDispatchGenerator
         }
     }
 
-    /// <summary>Deduplicates view registrations by (view model fully qualified name, contract) pair.</summary>
-    /// <param name="registrations">The raw registrations.</param>
-    /// <returns>A deduplicated list of registrations.</returns>
-    private static List<ViewRegistrationInfo> Deduplicate(ViewRegistrationInfo[] registrations)
+    /// <summary>Records what this assembly registers, for the projects that reference it.</summary>
+    /// <param name="sb">The writer, at the start of a line outside any namespace.</param>
+    /// <param name="records">The registration records.</param>
+    private static void EmitRegistrationRecords(SourceWriter sb, List<string> records)
     {
-        var seen = new HashSet<ViewRegistrationKey>();
-        var result = new List<ViewRegistrationInfo>(registrations.Length);
-
-        for (var i = 0; i < registrations.Length; i++)
+        for (var i = 0; i < records.Count; i++)
         {
-            var reg = registrations[i];
-            if (seen.Add(new(reg.ViewModelFullyQualifiedName, reg.Contract)))
-            {
-                result.Add(reg);
-            }
+            _ = sb.Append("[assembly: global::System.Reflection.AssemblyMetadataAttribute(\"").Append(ViewRegistrationRecord.MetadataName)
+                .Append("\", ").Append(SymbolDisplay.FormatLiteral(records[i], true)).Line(")]");
         }
 
-        return result;
+        if (records.Count > 0)
+        {
+            _ = sb.BlankLine();
+        }
     }
 
     /// <summary>Declares the module initializer attribute for a consumer whose framework does not ship it.</summary>

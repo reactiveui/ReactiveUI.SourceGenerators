@@ -32,6 +32,7 @@
       "examples\\Documentation\\Pages\\threading\\threading.csproj",
       "examples\\Documentation\\Pages\\setup\\setup.csproj",
       "examples\\Documentation\\Pages\\setup\\aot\\aot.csproj",
+      "examples\\Documentation\\Pages\\setup\\reactive\\ReactiveTodoRow.csproj",
       "examples\\Documentation\\Pages\\unsafe\\unsafe.csproj",
       "examples\\Documentation\\Pages\\sourcegenerators\\sourcegenerators.csproj",
       "examples\\Documentation\\Pages\\xaml\\xaml.csproj",

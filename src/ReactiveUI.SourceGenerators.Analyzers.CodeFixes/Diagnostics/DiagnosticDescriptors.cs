@@ -129,4 +129,54 @@ internal static class DiagnosticDescriptors
         isEnabledByDefault: true,
         description: "Warns when `[Reactive]` is placed on a property or type that is not `partial`.",
         helpLinkUri: "https://www.reactiveui.net/docs/handbook/view-models/boilerplate-code.html");
+
+    /// <summary>A view names one contract on [RegisterView] and another on [ViewContract].</summary>
+    internal static readonly DiagnosticDescriptor ViewContractsDisagreeRule = new(
+        id: "RXUISG0029",
+        title: "View registration attributes disagree",
+        messageFormat: "'{0}' is registered for '{1}' {2} by [RegisterView] and under the contract '{3}' by [ViewContract], so it answers both. Give both the same contract, or remove one.",
+        category: typeof(ViewRegistrationAnalyzer).FullName,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        helpLinkUri: "https://www.reactiveui.net/docs/handbook/view-models/boilerplate-code.html");
+
+    /// <summary>[RegisterView] does not keep the single instance [SingleInstanceView] asks for.</summary>
+    internal static readonly DiagnosticDescriptor ViewSingletonIgnoredRule = new(
+        id: "RXUISG0029",
+        title: "View registration attributes disagree",
+        messageFormat: "'{0}' has [SingleInstanceView], but [RegisterView] for '{1}' {2} creates a new view for each request. Set IsSingleton = true, or remove [SingleInstanceView].",
+        category: typeof(ViewRegistrationAnalyzer).FullName,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        helpLinkUri: "https://www.reactiveui.net/docs/handbook/view-models/boilerplate-code.html");
+
+    /// <summary>[ExcludeFromViewRegistration] has no effect on a view [RegisterView] registers with no contract.</summary>
+    internal static readonly DiagnosticDescriptor ViewExclusionIgnoredRule = new(
+        id: "RXUISG0029",
+        title: "View registration attributes disagree",
+        messageFormat: "[ExcludeFromViewRegistration] does not stop [RegisterView]: '{0}' is still registered for '{1}' {2}. Remove one of the two attributes.",
+        category: typeof(ViewRegistrationAnalyzer).FullName,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        helpLinkUri: "https://www.reactiveui.net/docs/handbook/view-models/boilerplate-code.html");
+
+    /// <summary>Two [RegisterView] attributes disagree about IsSingleton.</summary>
+    internal static readonly DiagnosticDescriptor ViewRegisteredTwiceRule = new(
+        id: "RXUISG0029",
+        title: "View registration attributes disagree",
+        messageFormat: "'{0}' is registered for '{1}' {2} both as a singleton and as a new view for each request. Keep one of the two [RegisterView] attributes.",
+        category: typeof(ViewRegistrationAnalyzer).FullName,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        helpLinkUri: "https://www.reactiveui.net/docs/handbook/view-models/boilerplate-code.html");
+
+    /// <summary>[RegisterView] without a type argument on a view of several view models.</summary>
+    internal static readonly DiagnosticDescriptor AmbiguousViewModelRule = new(
+        id: "RXUISG0030",
+        title: "[RegisterView] view model is ambiguous",
+        messageFormat: "'{0}' is a view for both '{1}' and '{2}', and [RegisterView] registers it for '{1}' only. Use [RegisterView<TViewModel>] for each view model it serves.",
+        category: typeof(ViewRegistrationAnalyzer).FullName,
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true,
+        helpLinkUri: "https://www.reactiveui.net/docs/handbook/view-models/boilerplate-code.html");
 }

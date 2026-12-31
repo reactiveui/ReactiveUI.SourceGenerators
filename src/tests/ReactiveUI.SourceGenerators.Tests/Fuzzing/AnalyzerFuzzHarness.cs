@@ -29,6 +29,7 @@ internal static class AnalyzerFuzzHarness
         new ReactiveCommandAnalyzer(),
         new ControlHostAnalyzer(),
         new PropertyToReactiveFieldAnalyzer(),
+        new ViewRegistrationAnalyzer(),
         new ReactiveAttributeWithFieldTargetDiagnosticSuppressor(),
         new ReactiveAttributeWithPropertyTargetDiagnosticSuppressor(),
         new ReactiveCommandMethodDoesNotNeedToBeStaticDiagnosticSuppressor(),

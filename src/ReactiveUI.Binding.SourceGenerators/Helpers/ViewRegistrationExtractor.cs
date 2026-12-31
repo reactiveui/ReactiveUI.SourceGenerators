@@ -6,6 +6,7 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using ReactiveUI.Binding.SourceGenerators.Models;
+using ReactiveUI.SourceGenerators.Helpers;
 
 namespace ReactiveUI.Binding.SourceGenerators.Helpers;
 
@@ -180,7 +181,10 @@ internal static class ViewRegistrationExtractor
     /// <param name="compilation">The consumer compilation.</param>
     /// <param name="isSingleInstance">Whether the view keeps one instance regardless of <c>[SingleInstanceView]</c>.</param>
     /// <param name="isDeclaredByAttribute">Whether the view was found through <c>[IViewFor]</c>.</param>
-    /// <returns>The registration, or <see langword="null"/> when the view is marked <c>[ExcludeFromViewRegistration]</c>.</returns>
+    /// <returns>
+    /// The registration, or <see langword="null"/> when the view is marked <c>[ExcludeFromViewRegistration]</c> and
+    /// has no <c>[RegisterView]</c>.
+    /// </returns>
     private static ViewRegistrationInfo? Describe(
         INamedTypeSymbol view,
         ITypeSymbol viewModel,
@@ -189,7 +193,9 @@ internal static class ViewRegistrationExtractor
         bool isSingleInstance,
         bool isDeclaredByAttribute)
     {
-        if (FindAttribute(view, prefix + ExcludeAttributeName, compilation) is not null)
+        var isExcluded = FindAttribute(view, prefix + ExcludeAttributeName, compilation) is not null;
+        var marked = ReadMarked(view, viewModel, compilation);
+        if (isExcluded && marked.IsEmpty)
         {
             return null;
         }
@@ -204,7 +210,55 @@ internal static class ViewRegistrationExtractor
             HasAccessibleParameterlessConstructor(view),
             contract,
             isSingleInstance || FindAttribute(view, prefix + SingleInstanceAttributeName, compilation) is not null,
-            isDeclaredByAttribute) { Specificity = Specificity(viewModel) };
+            isDeclaredByAttribute) { Specificity = Specificity(viewModel), Marked = marked, IsExcluded = isExcluded };
+    }
+
+    /// <summary>Reads what each <c>[RegisterView]</c> on a view asks for.</summary>
+    /// <param name="view">The view type.</param>
+    /// <param name="viewModel">The view model the view declares, which the non-generic attribute names.</param>
+    /// <param name="compilation">The consumer compilation.</param>
+    /// <returns>One entry per attribute whose view model generated code can name.</returns>
+    private static EquatableArray<MarkedViewRegistration> ReadMarked(INamedTypeSymbol view, ITypeSymbol viewModel, Compilation compilation)
+    {
+        var attributes = view.GetAttributes();
+        List<MarkedViewRegistration>? found = null;
+        for (var i = 0; i < attributes.Length; i++)
+        {
+            var attribute = attributes[i];
+            if (!MarkedViewAttributes.IsRegisterView(attribute)
+                || MarkedViewAttributes.ViewModelOf(attribute, viewModel) is not { } model
+                || !ExtractorValidation.IsReachableFromGeneratedCode(model, compilation))
+            {
+                continue;
+            }
+
+            (found ??= []).Add(new(
+                model.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
+                MarkedViewAttributes.ContractOf(attribute),
+                MarkedViewAttributes.IsSingleton(attribute),
+                Specificity(model),
+                Implements(view, model)));
+        }
+
+        return found is null ? default : new(found.ToArray());
+    }
+
+    /// <summary>Checks whether a view's source implements <c>IViewFor&lt;T&gt;</c> of a view model.</summary>
+    /// <param name="view">The view type.</param>
+    /// <param name="viewModel">The view model type.</param>
+    /// <returns><see langword="true"/> when it does.</returns>
+    private static bool Implements(INamedTypeSymbol view, ITypeSymbol viewModel)
+    {
+        var interfaces = view.AllInterfaces;
+        for (var i = 0; i < interfaces.Length; i++)
+        {
+            if (interfaces[i] is { Name: "IViewFor", TypeArguments: [var argument] } && SymbolEqualityComparer.Default.Equals(argument, viewModel))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>Counts distinct supertypes without formatting or retaining their symbols.</summary>

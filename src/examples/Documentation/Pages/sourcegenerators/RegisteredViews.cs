@@ -13,7 +13,10 @@ public static class RegisteredViews
     internal const string CompactContract = "compact";
 
     /// <summary>Describes a badge.</summary>
-    public sealed class BadgeViewModel : ReactiveObject;
+    public class BadgeViewModel : ReactiveObject;
+
+    /// <summary>Describes a badge given as an award.</summary>
+    public sealed class AwardBadgeViewModel : BadgeViewModel;
 
     /// <summary>The default badge view, a new one for each request.</summary>
     [RegisterView]
@@ -28,6 +31,21 @@ public static class RegisteredViews
         {
             get => ViewModel;
             set => ViewModel = (BadgeViewModel?)value;
+        }
+    }
+
+    /// <summary>The award badge view. The view locator finds it without <c>[RegisterView]</c>.</summary>
+    [System.Diagnostics.DebuggerDisplay("Award badge view = {ViewModel}")]
+    public sealed class AwardBadgeView : IViewFor<AwardBadgeViewModel>
+    {
+        /// <inheritdoc/>
+        public AwardBadgeViewModel? ViewModel { get; set; }
+
+        /// <inheritdoc/>
+        object? IViewFor.ViewModel
+        {
+            get => ViewModel;
+            set => ViewModel = (AwardBadgeViewModel?)value;
         }
     }
 

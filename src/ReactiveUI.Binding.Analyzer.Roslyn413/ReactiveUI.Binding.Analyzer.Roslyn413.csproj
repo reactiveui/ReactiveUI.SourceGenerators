@@ -32,6 +32,8 @@
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\DiagnosticWarnings.cs" Link="DiagnosticWarnings.cs"/>
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Constants.cs" Link="Constants.cs"/>
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Helpers\ExtractorValidation.cs" Link="Helpers\ExtractorValidation.cs"/>
+    <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Helpers\MarkedViewAttributes.cs" Link="Helpers\MarkedViewAttributes.cs"/>
+    <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Helpers\ViewRegistrationRecord.cs" Link="Helpers\ViewRegistrationRecord.cs"/>
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Helpers\PathSyntax.cs" Link="Helpers\PathSyntax.cs"/>
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Helpers\ObservableAsPropertyOptions.cs" Link="Helpers\ObservableAsPropertyOptions.cs"/>
     <Compile Include="..\ReactiveUI.Binding.SourceGenerators\Helpers\NativeCommandMembers.cs" Link="Helpers\NativeCommandMembers.cs"/>
