@@ -103,8 +103,8 @@
     <PackageVersion Include="System.Text.Json" Version="10.0.16" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))"/>
 
     <!-- Test App Dependencies-->
-    <PackageVersion Include="ReactiveUI" Version="29.0.0"/>
-    <PackageVersion Include="ReactiveUI.Reactive" Version="29.0.0"/>
-    <PackageVersion Include="ReactiveUI.Maui" Version="29.0.0"/>
+    <PackageVersion Include="ReactiveUI" Version="29.0.1"/>
+    <PackageVersion Include="ReactiveUI.Reactive" Version="29.0.1"/>
+    <PackageVersion Include="ReactiveUI.Maui" Version="29.0.1"/>
   </ItemGroup>
 </Project>
