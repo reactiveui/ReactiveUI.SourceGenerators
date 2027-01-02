@@ -93,7 +93,7 @@
     <PackageVersion Include="Avalonia.Fonts.Inter" Version="12.2.2"/>
     <PackageVersion Include="Avalonia.Diagnostics" Version="11.3.24"/>
     <PackageVersion Include="Avalonia.Desktop" Version="12.2.2"/>
-    <PackageVersion Include="ReactiveUI.Avalonia" Version="12.1.9"/>
+    <PackageVersion Include="ReactiveUI.Avalonia" Version="12.2.0"/>
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="11.0.1" Condition="$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))"/>
     <PackageVersion Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" Condition="!$([MSBuild]::IsTargetFrameworkCompatible('$(TargetFramework)', 'net11.0'))"/>
 
